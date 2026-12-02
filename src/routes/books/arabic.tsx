@@ -4,7 +4,7 @@ import { BookLinkContent, BookShelf } from "@/components/BookShelf";
 import { arabicBooks } from "@/data/site";
 
 export const Route = createFileRoute("/books/arabic")({
-  head: () => meta("كتب المنهج العربي", "كتب المناهج العربية لجميع المواد للسادس الإعدادي."),
+  head: () => meta("كتب المنهج العربي"),
   component: ArabicBooksPage,
 });
 

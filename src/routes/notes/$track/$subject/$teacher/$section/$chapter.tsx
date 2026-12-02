@@ -14,11 +14,10 @@ export const Route = createFileRoute("/notes/$track/$subject/$teacher/$section/$
     if (params.subject === "french") {
       const curriculum = subject?.sections.find((s) => s.slug === params.section);
       const item = curriculum?.children?.find((c) => c.slug === params.chapter);
-      return meta(item?.label ?? "القسم غير موجود", "ملازم الفرنسي.");
+      return meta(item?.label ?? "القسم غير موجود");
     }
     return meta(
       subject?.sections.find((s) => s.slug === params.chapter)?.label ?? "الفصل غير موجود",
-      "ملازم وواجبات الفصل.",
     );
   },
   component: ChapterPage,

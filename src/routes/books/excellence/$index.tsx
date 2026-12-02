@@ -6,10 +6,7 @@ import { excellenceBooks } from "@/data/site";
 
 export const Route = createFileRoute("/books/excellence/$index")({
   head: ({ params }) =>
-    meta(
-      excellenceBooks[Number(params.index)]?.label ?? "الكتاب غير موجود",
-      "عرض وتحميل كتب منهج المتميزين داخل موقع مفاتيح النجاح.",
-    ),
+    meta(excellenceBooks[Number(params.index)]?.label ?? "الكتاب غير موجود"),
   component: BookDetailPage,
 });
 

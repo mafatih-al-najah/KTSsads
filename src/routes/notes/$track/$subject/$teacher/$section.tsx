@@ -18,7 +18,7 @@ export const Route = createFileRoute("/notes/$track/$subject/$teacher/$section")
       params.subject === "french"
         ? (frenchCurricula[params.section] ?? "القسم غير موجود")
         : (kinds[params.section] ?? "القسم غير موجود");
-    return meta(title, "اختر القسم.");
+    return meta(title);
   },
   component: KindPage,
 });

@@ -4,7 +4,7 @@ import { PdfViewer } from "@/components/PdfViewer";
 import { pdfFiles } from "@/data/site";
 
 export const Route = createFileRoute("/minimums")({
-  head: () => meta("الحدود الدنيا دفعة 2026", "ملف الحدود الدنيا للقبول المركزي لدفعة 2026 معروض مباشرة على الموقع."),
+  head: () => meta("الحدود الدنيا دفعة 2026"),
   component: () => (
     <>
       <PageHero title="الحدود الدنيا دفعة 2026 (متميزين)" />

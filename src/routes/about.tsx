@@ -5,7 +5,7 @@ import { tg } from "@/data/site";
 import { sanitizeSafeUrl } from "@/lib/security";
 
 export const Route = createFileRoute("/about")({
-  head: () => meta("من نحن", "تعرّف على قناة مفاتيح النجاح التعليمية ورسالتها لطلاب العراق."),
+  head: () => meta("من نحن"),
   component: () => {
     const ownerUrl = sanitizeSafeUrl(tg("O770ooo"), { allowRelative: false });
     const groupUrl = sanitizeSafeUrl(tg("sad6thss"), { allowRelative: false });

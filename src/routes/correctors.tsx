@@ -5,7 +5,7 @@ import { correctors, tg } from "@/data/site";
 import { sanitizeSafeUrl } from "@/lib/security";
 
 export const Route = createFileRoute("/correctors")({
-  head: () => meta("المصححون", "تواصل مباشرة مع مصحح خاص لتصحيح إجاباتك ومتابعة مستواك."),
+  head: () => meta("المصححون"),
   component: () => (
     <>
       <PageHero

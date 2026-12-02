@@ -27,8 +27,7 @@ const items: ContactItem[] = [
 ];
 
 export const Route = createFileRoute("/contact")({
-  head: () =>
-    meta("تواصل معنا", "تواصل مع إدارة قناة مفاتيح النجاح عبر التليكرام أو الواتساب أو البريد."),
+  head: () => meta("تواصل معنا"),
   component: () => (
     <>
       <PageHero title="تواصل معنا" subtitle="نحن هنا للإجابة على أسئلتك" />

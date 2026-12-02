@@ -6,10 +6,7 @@ import { arabicBooks } from "@/data/site";
 
 export const Route = createFileRoute("/books/arabic/$index")({
   head: ({ params }) =>
-    meta(
-      arabicBooks[Number(params.index)]?.label ?? "الكتاب غير موجود",
-      "عرض وتحميل كتب المنهج العربي داخل موقع مفاتيح النجاح.",
-    ),
+    meta(arabicBooks[Number(params.index)]?.label ?? "الكتاب غير موجود"),
   component: BookDetailPage,
 });
 

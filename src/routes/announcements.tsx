@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { sanitizeSafeUrl } from "@/lib/security";
 
 export const Route = createFileRoute("/announcements")({
-  head: () =>
-    meta("الإعلانات", "إعلانات المدرسين والتسجيل عبر التليكرام وآخر أخبار قناة مفاتيح النجاح."),
+  head: () => meta("الإعلانات"),
   component: Announcements,
 });
 

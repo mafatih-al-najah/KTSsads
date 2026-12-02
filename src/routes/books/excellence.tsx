@@ -4,7 +4,7 @@ import { BookLinkContent, BookShelf } from "@/components/BookShelf";
 import { excellenceBooks } from "@/data/site";
 
 export const Route = createFileRoute("/books/excellence")({
-  head: () => meta("كتب منهج المتميزين", "كتب منهج مدارس المتميزين لجميع المواد."),
+  head: () => meta("كتب منهج المتميزين"),
   component: ExcellenceBooksPage,
 });
 

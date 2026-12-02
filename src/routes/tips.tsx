@@ -4,7 +4,7 @@ import { meta, PageHero } from "@/components/SiteShell";
 import { tips } from "@/data/site";
 
 export const Route = createFileRoute("/tips")({
-  head: () => meta("نصائح الطلاب", "نصائح دراسية مجرّبة لطلاب السادس الإعدادي للوصول إلى التفوق."),
+  head: () => meta("نصائح الطلاب"),
   component: () => (
     <>
       <PageHero title="نصائح الطلاب" subtitle="خطوات بسيطة تصنع فرقاً كبيراً" />

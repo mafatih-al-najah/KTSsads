@@ -5,8 +5,7 @@ import { site, tg } from "@/data/site";
 import { sanitizeSafeUrl } from "@/lib/security";
 
 export const Route = createFileRoute("/donate")({
-  head: () =>
-    meta("تبرع وادعم الموقع", "ادعم قناة مفاتيح النجاح لنستمر في تقديم المحتوى المجاني للطلاب."),
+  head: () => meta("تبرع وادعم الموقع"),
   component: () => {
     const safeDonateUrl = sanitizeSafeUrl(tg(site.donateUsername), { allowRelative: false });
     return (

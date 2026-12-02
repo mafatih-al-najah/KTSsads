@@ -4,7 +4,7 @@ import { meta, PageHero } from "@/components/SiteShell";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
 
 export const Route = createFileRoute("/notes")({
-  head: () => meta("الملازم", "ملازم المدرسين والكتب المؤشرة لطلاب المنهج العراقي."),
+  head: () => meta("الملازم"),
   component: NotesPage,
 });
 

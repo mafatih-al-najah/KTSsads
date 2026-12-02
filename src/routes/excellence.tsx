@@ -4,8 +4,7 @@ import { meta, PageHero } from "@/components/SiteShell";
 import { site, pdfFiles } from "@/data/site";
 
 export const Route = createFileRoute("/excellence")({
-  head: () =>
-    meta("امتيازات المتميزين 2026", "امتيازات طلاب المتميزين لدفعة 2026 معروضة مباشرة على الموقع."),
+  head: () => meta("امتيازات المتميزين 2026"),
   component: () => (
     <>
       <PageHero title="امتيازات المتميزين 2026" subtitle="تصفح الملف مباشرة من داخل الموقع" />

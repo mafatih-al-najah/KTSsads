@@ -4,7 +4,7 @@ import { ResourceLibrary } from "@/components/ResourceLibrary";
 import { indicatedBooks } from "@/data/site";
 
 export const Route = createFileRoute("/notes/indicated")({
-  head: () => meta("الكتب المؤشرة", "ملازم ومنهجيات الكتب المؤشرة من قبل الوزارة."),
+  head: () => meta("الكتب المؤشرة"),
   component: () => (
     <>
       <PageHero title="الكتب المؤشرة" />

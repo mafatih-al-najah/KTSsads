@@ -4,7 +4,7 @@ import { meta, PageHero } from "@/components/SiteShell";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
 
 export const Route = createFileRoute("/books")({
-  head: () => meta("الكتب", "كتب المنهج العربي ومنهج المتميزين."),
+  head: () => meta("الكتب"),
   component: BooksPage,
 });
 

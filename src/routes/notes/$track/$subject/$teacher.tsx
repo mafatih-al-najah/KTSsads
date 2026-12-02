@@ -13,7 +13,6 @@ export const Route = createFileRoute("/notes/$track/$subject/$teacher")({
     const teacher = subjectTeachers[params.subject]?.find((t) => t.slug === params.teacher);
     return meta(
       teacher ? `${teacher.name} — ${subject?.subject ?? ""}` : "المدرس غير موجود",
-      "الفصول والواجبات.",
     );
   },
   component: TeacherPage,

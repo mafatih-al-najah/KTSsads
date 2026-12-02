@@ -11,7 +11,7 @@ export const Route = createFileRoute("/notes/$track/$subject")({
     const subject = notesTracks
       .find((t) => t.slug === params.track)
       ?.structure.find((s) => s.slug === params.subject);
-    return meta(subject?.subject ?? "المادة غير موجودة", "الفصول والواجبات.");
+    return meta(subject?.subject ?? "المادة غير موجودة");
   },
   component: SubjectPage,
 });
