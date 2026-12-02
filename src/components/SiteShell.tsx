@@ -360,15 +360,12 @@ export function PageHero({ title, subtitle }: { title: string; subtitle?: string
   );
 }
 
-export const meta = (title: string, description?: string) => ({
+export const meta = (title: string) => ({
   meta: [
     { title: `${title} | مفاتيح النجاح` },
-    ...(description
-      ? [
-          { name: "description", content: description },
-          { property: "og:description", content: description },
-        ]
-      : []),
+    { name: "description", content: title },
+    { property: "og:description", content: title },
+    { name: "twitter:description", content: title },
     { property: "og:title", content: `${title} | مفاتيح النجاح` },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
