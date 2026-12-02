@@ -375,13 +375,14 @@ export const subjectTeachers: SubjectTeachers = {
     { slug: "hussein-mohammed", name: "حسين محمد", photo: "" },
     { slug: "issam-alshamri", name: "عصام الشمري", photo: "" },
     { slug: "hayder-diwan", name: "حيدر ديوان", photo: "" },
-    { slug: "mohammed-ziad", name: "محمد زياد", photo: "" },
+    { slug: "mohammed-ziyad", name: "محمد زياد", photo: "" },
     { slug: "ali-alkhaqani", name: "علي الخاقاني", photo: "" },
   ],
   biology: [
-    { slug: "nora", name: "نورا", photo: "" },
+    { slug: "nora", name: "نورا الدايني", photo: "" },
     { slug: "qusay-alnadawi", name: "قصي النداوي", photo: "" },
     { slug: "nadia-alnaimi", name: "نادية النعيمي", photo: "" },
+    { slug: "mohammed-alanzi", name: "محمد العنزي", photo: "" },
   ],
   chemistry: [
     { slug: "hussein-alhashimi", name: "حسين الهاشمي", photo: "" },
@@ -391,7 +392,7 @@ export const subjectTeachers: SubjectTeachers = {
   math: [
     { slug: "hayder-abdulaimma", name: "حيدر عبد الائمة", photo: "" },
     { slug: "hayder-walid", name: "حيدر وليد", photo: "" },
-    { slug: "qusay-amairi", name: "قصي عميري", photo: "" },
+    { slug: "qusay-amairi", name: "قصي العميري", photo: "" },
     { slug: "yousif-aljafari", name: "يوسف الجعفري", photo: "" },
   ],
   arabic: [
@@ -541,7 +542,7 @@ export const chapterNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "",
+            url: "https://drive.google.com/file/d/1hxtzSfeSUpaQ5MX9bIVcFC6K8oR-W0tZ/view?usp=drivesdk",
             telegramUrl: "https://telegram.me/mafatee7_test_bot?start=7259897256",
           },
         ],
@@ -553,7 +554,7 @@ export const chapterNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "",
+            url: "https://drive.google.com/file/d/12wWKiELpxnU-lqPXQuR94LpB8p7YJPmH/view?usp=drivesdk",
             telegramUrl: "https://telegram.me/mafatee7_test_bot?start=3323249882",
           },
         ],
@@ -565,7 +566,7 @@ export const chapterNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "",
+            url: "https://drive.google.com/file/d/1g1kwn6WjNhm5UDAeNEa9VY-0ZQ_R9LVS/view?usp=drivesdk",
             telegramUrl: "https://telegram.me/mafatee7_test_bot?start=1975932053",
           },
         ],
@@ -577,7 +578,7 @@ export const chapterNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "",
+            url: "https://drive.google.com/file/d/13LfZJH1B_2RXWPKo-LzfjX59fqXpgTwT/view?usp=drivesdk",
             telegramUrl: "https://telegram.me/mafatee7_test_bot?start=8308226031",
           },
         ],
@@ -589,16 +590,296 @@ export const chapterNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "",
+            url: "https://drive.google.com/file/d/1pzIFL3S-d9rCV3atxnpeaOm46HHNI-mr/view?usp=drivesdk",
             telegramUrl: "https://telegram.me/mafatee7_test_bot?start=2711266843",
           },
         ],
       },
     ],
   },
-  math: {},
+  math: {
+    "chapter-1": [
+      {
+        label: "ملزمة الفصل الأول (متميزين)",
+        teacher: "حيدر عبد الائمة",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1Zprib0TQNs5bwm1gdWWXDzViaRIh95T5/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ملزمة الفصل الأول (متميزين)",
+        teacher: "حيدر وليد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1sT2xgwrk1PF2nfElPTFnrshzEd02juHt/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "الملزمة الأساسية — الفصل الأول (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1FHL7NGXyemnhByRr_zMDJ2Kj4M_7GD96/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ثنائية الوزاريات — الفصل الأول (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1bn1PPiDcTyA0kFWdFtkYpBl9ZnMwCHnZ/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ثنائية الإثرائيات — الفصل الأول (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1E2y6LpjJ6_FW9EJfRNzTTmDa5tPuYjQM/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "الملزمة الأساسية — الفصل الأول (متميزين)",
+        teacher: "يوسف الجعفري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1RRysRBeF6Se2cSxutq_wVq8dJaDLNsnc/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "وزاريات الفصل الأول (متميزين)",
+        teacher: "يوسف الجعفري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1U81DmzXfC9rAGJ3u1EBVAHnnU9dsZotH/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-2": [
+      {
+        label: "ملزمة الفصل الثاني (متميزين)",
+        teacher: "حيدر عبد الائمة",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/19O8OeYyP624Xqvsa7f67gOo1xvFdVuQX/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ملزمة الفصل الثاني (متميزين)",
+        teacher: "حيدر وليد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1s915ZO5MbxgL5uM_52_gfsCfPdV-5oUM/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "الملزمة الأساسية — الفصل الثاني (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1BJqh91VMbaY6RchK6lOQ8railUEws6W2/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ثنائية الوزاريات — الفصل الثاني (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1CkJm_S3cewcHTaGh94uqUQPermCOuOOx/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ثنائية الإثرائيات — الفصل الثاني (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1eSRzHv0VQQunw527RnJyrQPcYmC5X9V8/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "الملزمة الأساسية — الفصل الثاني (متميزين)",
+        teacher: "يوسف الجعفري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/10EoSIFGE8QwTMR_ydgV6eUKaGn53og-p/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "وزاريات الفصل الثاني (متميزين)",
+        teacher: "يوسف الجعفري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/149nJyUaKkMcaxZL9JxCWhcpMkDIB9muF/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-3": [
+      {
+        label: "ملزمة الفصل الثالث (متميزين)",
+        teacher: "حيدر عبد الائمة",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/14GWOjlKhiuVlr_7Qh8feCSbeUQMv1gVw/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ملزمة الفصل الثالث (متميزين)",
+        teacher: "حيدر وليد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1EGuGMKRKc8k0wqzHenNJhjN6ng2o7y3N/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "الملزمة الأساسية — الفصل الثالث (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1ktRUl9WZeqtAZ256sCNwMRURtYBxkge9/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ثنائية الوزاريات — الفصل الثالث (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1mhRVk1sQPi4oDf4UP3BLOYzfPNXjhc0e/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ثنائية الإثرائيات — الفصل الثالث (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1wO94izkPlhfFtmiqlxITkE11yIw2Qp-8/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "الملزمة الأساسية — الفصل الثالث (متميزين)",
+        teacher: "يوسف الجعفري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1h7Vcg3X8Ra3O4NnhVmhvxok6GsoFVuAP/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-5": [
+      {
+        label: "ملزمة الفصل السادس — الهندسة الفضائية (متميزين)",
+        teacher: "حيدر وليد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1_7REF2_KV7nk5n3G4apHIvoKBmGUyqST/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
   english: {},
-  chemistry: {},
+  chemistry: {
+    "chapter-1": [
+      {
+        label: "ملزمة الفصل الأول (متميزين)",
+        teacher: "حسين الهاشمي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1K8vRvkkIQTMC5vHfLxXg7DRU4kSEPtfJ/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-2": [
+      {
+        label: "ملزمة الفصل الثاني (متميزين)",
+        teacher: "حسين الهاشمي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1mlIB2Ng0ouk5jloKZgBPi5L6Tecv2YHY/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-3": [
+      {
+        label: "ملزمة الفصل الثالث (متميزين)",
+        teacher: "حسين الهاشمي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1NXu0MD0oZETWzKpcmZGlTW-C3qIYl62d/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
   physics: {
     "chapter-1": [
       {
@@ -614,23 +895,12 @@ export const chapterNotes: NotesBySection = {
         ],
       },
       {
-        label: "كلاميات الفصل الأول (٢)",
-        teacher: "عصام الشمري",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1404Gn_s0YI5WxrGKr3NysfDOZyhjWMLz/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "ملزمة الفصل الأول",
+        label: "ملزمة الفصل الأول (متميزين)",
         teacher: "علي الخاقاني",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1zIxFUlP4QT163fGo-vEeYu3BHbwNv32l/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1zIxFUlP4QT163fGo-vEeYu3BHbwNv32l/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -650,23 +920,12 @@ export const chapterNotes: NotesBySection = {
         ],
       },
       {
-        label: "كلاميات الفصل الثاني (٢)",
-        teacher: "عصام الشمري",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1jXC55Y4TwKh6WQItHtz5Hj_SiJ8TI2Ss/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "ملزمة الفصل الثاني",
+        label: "ملزمة الفصل الثاني (متميزين)",
         teacher: "علي الخاقاني",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1rM9oZ09rXgiQLmjdNRlGoQOJezSrj_lr/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1rM9oZ09rXgiQLmjdNRlGoQOJezSrj_lr/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -685,21 +944,178 @@ export const chapterNotes: NotesBySection = {
           },
         ],
       },
+    ],
+  },
+  biology: {
+    "chapter-1": [
       {
-        label: "كلاميات الفصل الثالث (٢)",
-        teacher: "عصام الشمري",
+        label: "ملزمة الفصل الأول (متميزين)",
+        teacher: "محمد العنزي",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1mm8eO8fC7pXT9VnRUEBfuC-KLEJdLuzp/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1jddNzPxpvYJnCmhkYzuMt-T9Pln-E4CS/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كبسولة المخططات — الفصول 1 و 2 (متميزين)",
+        teacher: "محمد العنزي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1ZpClNaIF9Wu4t_MAxd2B5eisZBn6Pm0n/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كبسولة الرسومات — الفصول 1 و 2 (متميزين)",
+        teacher: "محمد العنزي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/16JRZn9MrwkS9KrJUikgrKP7ij83Pndik/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-2": [
+      {
+        label: "ملزمة الفصل الثاني (متميزين)",
+        teacher: "محمد العنزي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "/assets/aistudio/_____________________________ddb94170.pdf",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كبسولة المخططات — الفصول 1 و 2 (متميزين)",
+        teacher: "محمد العنزي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1ZpClNaIF9Wu4t_MAxd2B5eisZBn6Pm0n/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كبسولة الرسومات — الفصول 1 و 2 (متميزين)",
+        teacher: "محمد العنزي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/16JRZn9MrwkS9KrJUikgrKP7ij83Pndik/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-3": [
+      {
+        label: "ملزمة الفصول 3 و 4 (متميزين)",
+        teacher: "محمد العنزي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1YOYCCAbYsqhjkMlGyo6h45H4VsCx63-u/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-4": [
+      {
+        label: "ملزمة الفصول 3 و 4 (متميزين)",
+        teacher: "محمد العنزي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1YOYCCAbYsqhjkMlGyo6h45H4VsCx63-u/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
       },
     ],
   },
-  biology: {},
-  islamic: {},
+  islamic: {
+    "unit-1": [
+      {
+        label: "ملزمة الإسلامية الكاملة 2027",
+        teacher: "ساجد العكيلي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1vWSmi1UByXk2QwKY0GXQ2YwBhCEkkH55/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-2": [
+      {
+        label: "ملزمة الإسلامية الكاملة 2027",
+        teacher: "ساجد العكيلي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1vWSmi1UByXk2QwKY0GXQ2YwBhCEkkH55/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-3": [
+      {
+        label: "ملزمة الإسلامية الكاملة 2027",
+        teacher: "ساجد العكيلي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1vWSmi1UByXk2QwKY0GXQ2YwBhCEkkH55/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-4": [
+      {
+        label: "ملزمة الإسلامية الكاملة 2027",
+        teacher: "ساجد العكيلي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1vWSmi1UByXk2QwKY0GXQ2YwBhCEkkH55/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-5": [
+      {
+        label: "ملزمة الإسلامية الكاملة 2027",
+        teacher: "ساجد العكيلي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1vWSmi1UByXk2QwKY0GXQ2YwBhCEkkH55/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
   french: {
     "old-curriculum/basic-booklet": [
       {
@@ -708,7 +1124,7 @@ export const chapterNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1Fug5DYnGKkROOcMhNOiBCPTYpvhiSvrd/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1Fug5DYnGKkROOcMhNOiBCPTYpvhiSvrd/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -719,7 +1135,7 @@ export const chapterNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1l5jViEFCGXgA2wcYEs-RAfGp40sXzPoI/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1l5jViEFCGXgA2wcYEs-RAfGp40sXzPoI/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -730,7 +1146,7 @@ export const chapterNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1icz6OkgxxPT8lbQhEifUhOW5VfPRFRdr/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1icz6OkgxxPT8lbQhEifUhOW5VfPRFRdr/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -738,12 +1154,12 @@ export const chapterNotes: NotesBySection = {
     ],
     "old-curriculum/old-ministerial": [
       {
-        label: "وزاريات المنهج القديم",
+        label: "وزاريات المنهج القديم مع الحلول",
         teacher: "عثمان النعيمي",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1mFea6C1N9suWHXi3rOSOz9Ajk6bNZKCl/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1mFea6C1N9suWHXi3rOSOz9Ajk6bNZKCl/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -754,6 +1170,47 @@ export const chapterNotes: NotesBySection = {
 
 // ⭐ ملازم المتميزين — خانة «الواجبات» (نفس مفاتيح الفصول)
 export const homeworkNotes: NotesBySection = {
+  chemistry: {
+    "chapter-1": [
+      {
+        label: "واجبات الفصل الأول (متميزين)",
+        teacher: "حسين الهاشمي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1MTXY7Oz_KBABZYrinmjUDj6RYnvhjGcE/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-2": [
+      {
+        label: "واجبات الفصل الثاني (متميزين)",
+        teacher: "حسين الهاشمي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1kFSK9NHjmhnPKM4jbXHPBRyvuDCugS6v/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-3": [
+      {
+        label: "واجبات الفصل الثالث (متميزين)",
+        teacher: "حسين الهاشمي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1lc-i3BevA9HRyLtGOIpt0XoPDfNmoocE/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
   physics: {
     "chapter-1": [
       {
@@ -763,7 +1220,7 @@ export const homeworkNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1lwfsBL3kG-cZ_31C3GuVIZ1MqwTB1-CE/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1lwfsBL3kG-cZ_31C3GuVIZ1MqwTB1-CE/view?usp=drivesdk",
             telegramUrl: "https://telegram.me/mafatee7_test_bot?start=3438340348",
           },
         ],
@@ -777,7 +1234,7 @@ export const homeworkNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1kjmcY_OiiWXPNWLSjXHo4MisPlgdecXt/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1kjmcY_OiiWXPNWLSjXHo4MisPlgdecXt/view?usp=drivesdk",
             telegramUrl: "https://telegram.me/mafatee7_test_bot?start=6631657380",
           },
         ],
@@ -791,48 +1248,22 @@ export const homeworkNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "",
+            url: "https://drive.google.com/file/d/1ldCo9_U_Md8yuvYnGv-6IM6OF5mLcwcq/view?usp=drivesdk",
             telegramUrl: "https://telegram.me/mafatee7_test_bot?start=9242938591",
           },
         ],
       },
     ],
   },
-};
-
-// 📘 ملازم المنهج العربي — خانة «الفصول»
-export const arabicCurriculumChapterNotes: NotesBySection = {
-  physics: {
+  biology: {
     "chapter-1": [
       {
-        label: "كلاميات الفصل الأول",
-        teacher: "عصام الشمري",
+        label: "واجبات الفصول 1 و 2 (متميزين)",
+        teacher: "محمد العنزي",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1wqDxEnbywThVeFcbksuxhYyDPfLyqWJu/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "كلاميات الفصل الأول",
-        teacher: "حيدر ديوان",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1FcNtrJxO5ljPMVUeBR136Bm1Lj6a_vxh/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "ملزمة الفصل الأول",
-        teacher: "محمد زياد",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1neDfqCbUQX7frr0gdsCetjgbQYafHlz3/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1IBG6CiFlxcS4NBHV-Bljitu-Xo5EG8ZP/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -840,45 +1271,266 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
     ],
     "chapter-2": [
       {
-        label: "كلاميات الفصل الثاني",
-        teacher: "عصام الشمري",
+        label: "واجبات الفصول 1 و 2 (متميزين)",
+        teacher: "محمد العنزي",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1zdDi-KCL5CV3XmQ4HhUq_SPNyP-mtsV6/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1IBG6CiFlxcS4NBHV-Bljitu-Xo5EG8ZP/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
+};
+
+// 📘 ملازم المنهج العربي — خانة «الفصول» (نفس الشكل والمفاتيح)
+export const arabicCurriculumChapterNotes: NotesBySection = {
+  arabic: {
+    "part-one/grammar": [
+      {
+        label: "ملزمة أستاذنا — أسلوب الاستفهام",
+        teacher: "عقيل الزبيدي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1hxtzSfeSUpaQ5MX9bIVcFC6K8oR-W0tZ/view?usp=drivesdk",
+            telegramUrl: "https://telegram.me/mafatee7_test_bot?start=7259897256",
+          },
+        ],
+      },
+      {
+        label: "ملزمة أستاذنا — أسلوب النفي",
+        teacher: "عقيل الزبيدي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/12wWKiELpxnU-lqPXQuR94LpB8p7YJPmH/view?usp=drivesdk",
+            telegramUrl: "https://telegram.me/mafatee7_test_bot?start=3323249882",
+          },
+        ],
+      },
+      {
+        label: "ملزمة أستاذنا — أسلوب التوكيد",
+        teacher: "عقيل الزبيدي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1g1kwn6WjNhm5UDAeNEa9VY-0ZQ_R9LVS/view?usp=drivesdk",
+            telegramUrl: "https://telegram.me/mafatee7_test_bot?start=1975932053",
+          },
+        ],
+      },
+      {
+        label: "ملزمة أستاذنا — أسلوب التقديم والتأخير",
+        teacher: "عقيل الزبيدي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/13LfZJH1B_2RXWPKo-LzfjX59fqXpgTwT/view?usp=drivesdk",
+            telegramUrl: "https://telegram.me/mafatee7_test_bot?start=8308226031",
+          },
+        ],
+      },
+      {
+        label: "ملزمة أستاذنا — أسلوب النداء",
+        teacher: "عقيل الزبيدي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1pzIFL3S-d9rCV3atxnpeaOm46HHNI-mr/view?usp=drivesdk",
+            telegramUrl: "https://telegram.me/mafatee7_test_bot?start=2711266843",
+          },
+        ],
+      },
+    ],
+  },
+  math: {
+    "chapter-3": [
+      {
+        label: "الملزمة الأساسية — الفصل الثالث (عربي)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1uJgrJtAwNsWJ4qThoOzzgaHvft0bl75W/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
       },
       {
-        label: "كلاميات الفصل الثاني",
-        teacher: "حيدر ديوان",
+        label: "ثنائية الوزاريات — الفصل الثالث (عربي)",
+        teacher: "قصي العميري",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1OJrZ47q8w7wIWUKx00tg7oRajqoVDqTi/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1d9j_7k9keV4wGVWPQWqKOv8LrlNC-xBg/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
       },
       {
-        label: "كلاميات وزارية الفصل الثاني",
+        label: "ثنائية الإثرائيات — الفصل الثالث (عربي)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1iMlT753yRYKku9LfNshYry1TGEfmD_7x/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
+  physics: {
+    "chapter-1": [
+      {
+        label: "مسائل الفصل الأول (عربي)",
         teacher: "حسين محمد",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1mnDSBnnoaQJkfOZQ4sQxOAMOXMHOiKBF/view?usp=sharing",
+            url: "https://drive.google.com/file/d/18o6tTEpujjChLm6x37-oI3p68xJOxhAn/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
       },
       {
-        label: "ملزمة الفصل الثاني",
+        label: "كلاميات الفصل الأول (عربي)",
+        teacher: "حيدر ديوان",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1FcNtrJxO5ljPMVUeBR136Bm1Lj6a_vxh/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الأول (عربي)",
+        teacher: "حيدر ديوان",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1ZrC4bWifuWz5SpH2T3ynOKx-zWnJ8anK/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كلاميات الفصل الأول (عربي)",
+        teacher: "عصام الشمري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1wqDxEnbywThVeFcbksuxhYyDPfLyqWJu/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الأول (عربي)",
+        teacher: "عصام الشمري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1fUDAiqdtQ2jkRV28EEW3pJnD5VLVueF7/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "فيزياء الفصل الأول (عربي)",
         teacher: "محمد زياد",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1RMUTG1Jsb7FBEK5d68IaoARR63kzIGlE/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1neDfqCbUQX7frr0gdsCetjgbQYafHlz3/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-2": [
+      {
+        label: "مسائل الفصل الثاني (عربي)",
+        teacher: "حسين محمد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1GwuXkiaFo1ElSJkspo8Y-Wqr8jTQ46ET/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "وزاريات كلاميات الفصل الثاني (عربي)",
+        teacher: "حسين محمد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1mnDSBnnoaQJkfOZQ4sQxOAMOXMHOiKBF/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كلاميات الفصل الثاني (عربي)",
+        teacher: "حيدر ديوان",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1OJrZ47q8w7wIWUKx00tg7oRajqoVDqTi/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الثاني (عربي)",
+        teacher: "حيدر ديوان",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1hemy6AxQCrZFvbn93LalZsUCEEjYQshu/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كلاميات الفصل الثاني (عربي)",
+        teacher: "عصام الشمري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1zdDi-KCL5CV3XmQ4HhUq_SPNyP-mtsV6/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الثاني (عربي)",
+        teacher: "عصام الشمري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1L1QsBIrUWlY1WBb3lX-EQvgbHo_ufb0h/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "فيزياء الفصل الثاني (عربي)",
+        teacher: "محمد زياد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1RMUTG1Jsb7FBEK5d68IaoARR63kzIGlE/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -886,34 +1538,67 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
     ],
     "chapter-3": [
       {
-        label: "كلاميات الفصل الثالث",
-        teacher: "عصام الشمري",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1laiy9KiybHZgpcMgEN418O4UkOZh0jU5/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "كلاميات الفصل الثالث",
-        teacher: "حيدر ديوان",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1zfAaAIu5h2KbpEcEbOknqqp9vTK6Qhfo/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "كلاميات وزارية الفصل الثالث",
+        label: "مسائل الفصل الثالث (عربي)",
         teacher: "حسين محمد",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1HhFeFW0ge_Bexx9aqU1WAMaWObR_TLxt/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1FiBJE43ebmdTqMAfFEkkPdM_ST11o_Fl/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "وزاريات الفصل الثالث (عربي)",
+        teacher: "حسين محمد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1HhFeFW0ge_Bexx9aqU1WAMaWObR_TLxt/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كلاميات الفصل الثالث (عربي)",
+        teacher: "حيدر ديوان",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1zfAaAIu5h2KbpEcEbOknqqp9vTK6Qhfo/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الثالث (عربي)",
+        teacher: "حيدر ديوان",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1IsyEoBGKazWfLNMJaJ4QVP6Mx0gITLBx/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كلاميات الفصل الثالث (عربي)",
+        teacher: "عصام الشمري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1laiy9KiybHZgpcMgEN418O4UkOZh0jU5/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الثالث (عربي)",
+        teacher: "عصام الشمري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/13PnjE1oh3S265KZBKzINVXCGonRqtGQV/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -921,12 +1606,45 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
     ],
     "chapter-4": [
       {
-        label: "كلاميات وزارية الفصل الرابع",
+        label: "وزاريات كلاميات الفصل الرابع (عربي)",
         teacher: "حسين محمد",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1hjbJpoX7MXBlrI5uW16qdY1xC50ZRtZL/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1hjbJpoX7MXBlrI5uW16qdY1xC50ZRtZL/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصول 4، 5، 6، 7 (عربي)",
+        teacher: "حسين محمد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1xyl0bbVNkaao1QzhYjJH1CNtDdD32a_n/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كلاميات الفصل الرابع (عربي)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1x1CuOJX_Sba52PkPVjQUnT4WpSxUa-sr/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الرابع (عربي)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1VJQECunyMwFfDTlRjeZecDH06s4U3G-8/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -934,23 +1652,45 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
     ],
     "chapter-5": [
       {
-        label: "كلاميات الفصل الخامس",
-        teacher: "دلير الخالدي",
+        label: "وزاريات كلاميات الفصل الخامس (عربي)",
+        teacher: "حسين محمد",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1ESUGZzuYal3CKCbAYpUx-_e1G9anwSRT/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1CA64WMfU-JaoFo1Hc8-mJVrhnECfAuCJ/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
       },
       {
-        label: "كلاميات وزارية الفصل الخامس",
+        label: "مسائل الفصول 4، 5، 6، 7 (عربي)",
         teacher: "حسين محمد",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1CA64WMfU-JaoFo1Hc8-mJVrhnECfAuCJ/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1xyl0bbVNkaao1QzhYjJH1CNtDdD32a_n/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كلاميات الفصل الخامس (عربي)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1ESUGZzuYal3CKCbAYpUx-_e1G9anwSRT/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الخامس (عربي)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1lC_nfdrSDvX3sc22IYMPUGcba_plc34J/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -958,23 +1698,45 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
     ],
     "chapter-6": [
       {
-        label: "كلاميات الفصل السادس",
-        teacher: "دلير الخالدي",
+        label: "وزاريات كلاميات الفصل السادس (عربي)",
+        teacher: "حسين محمد",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1JlntZ4vTMa2LSKbVr2Kg1IM4aKDL7XpU/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1Vuas7LsS7NGhIpvxNZwqXh0tK1060D_b/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
       },
       {
-        label: "كلاميات وزارية الفصل السادس",
+        label: "مسائل الفصول 4، 5، 6، 7 (عربي)",
         teacher: "حسين محمد",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1Vuas7LsS7NGhIpvxNZwqXh0tK1060D_b/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1xyl0bbVNkaao1QzhYjJH1CNtDdD32a_n/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كلاميات الفصل السادس (عربي)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1JlntZ4vTMa2LSKbVr2Kg1IM4aKDL7XpU/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل السادس (عربي)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1KjMdfHNlb84NMc3bJw6duWAToWEA6G51/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -982,23 +1744,45 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
     ],
     "chapter-7": [
       {
-        label: "كلاميات الفصل السابع",
-        teacher: "دلير الخالدي",
+        label: "وزاريات كلاميات الفصل السابع (عربي)",
+        teacher: "حسين محمد",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1GdL2E3zUdJl_7z9uUWyf7PKFMWyPBVn3/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1wAiQhkvp6Ll9grNGNOXqN-w73sGBra2c/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
       },
       {
-        label: "كلاميات وزارية الفصل السابع",
+        label: "مسائل الفصول 4، 5، 6، 7 (عربي)",
         teacher: "حسين محمد",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1wAiQhkvp6Ll9grNGNOXqN-w73sGBra2c/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1xyl0bbVNkaao1QzhYjJH1CNtDdD32a_n/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "كلاميات الفصل السابع (عربي)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1GdL2E3zUdJl_7z9uUWyf7PKFMWyPBVn3/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل السابع (عربي)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1F7nN0yt-Q7lvJUh2vbhmTgoSyQFvll9f/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -1006,23 +1790,34 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
     ],
     "chapter-8": [
       {
-        label: "كلاميات الفصل الثامن",
-        teacher: "دلير الخالدي",
+        label: "وزاريات كلاميات الفصل الثامن (عربي)",
+        teacher: "حسين محمد",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1WQLFhV35J0RXWcWh3-4U1lGvMJ1UXQND/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1LVaseOdAg2zkK1WGgIVLdJxxnN57ZbFw/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
       },
       {
-        label: "كلاميات وزارية الفصل الثامن",
-        teacher: "حسين محمد",
+        label: "كلاميات الفصل الثامن (عربي)",
+        teacher: "دلير الخالدي",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1LVaseOdAg2zkK1WGgIVLdJxxnN57ZbFw/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1WQLFhV35J0RXWcWh3-4U1lGvMJ1UXQND/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الثامن (عربي)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1KWKND5IDV_yYa7W4S39lvezodBpd8t75/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -1030,23 +1825,147 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
     ],
     "chapter-9": [
       {
-        label: "كلاميات الفصل التاسع",
-        teacher: "دلير الخالدي",
+        label: "وزاريات كلاميات الفصل التاسع (عربي)",
+        teacher: "حسين محمد",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1-mGjrSgTRBRNt0hsph4s-78sQwD6ZaGC/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1TXXlURGZNKwo4Ax6eGQIUx9VFOho_YqW/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
       },
       {
-        label: "كلاميات وزارية الفصل التاسع",
-        teacher: "حسين محمد",
+        label: "كلاميات الفصل التاسع (عربي)",
+        teacher: "دلير الخالدي",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1TXXlURGZNKwo4Ax6eGQIUx9VFOho_YqW/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1-mGjrSgTRBRNt0hsph4s-78sQwD6ZaGC/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل التاسع (عربي)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1-4llropFCDOFEimU1hRG5nubPoLirxEf/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
+  biology: {
+    "chapter-1": [
+      {
+        label: "أحياء الفصل الأول",
+        teacher: "نورا الدايني",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1Du_WnnBFVlcKyd1z0XuOyi_J1fvxzqW2/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-2": [
+      {
+        label: "أحياء الفصل الثاني",
+        teacher: "نورا الدايني",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1XXjqkgg168Q6a9Kth6_CAmvRSIlYOnza/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-3": [
+      {
+        label: "أحياء الفصل الثالث",
+        teacher: "نورا الدايني",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1fU4GomkG76rlxhXlobVT57NFrdaQu5to/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
+  islamic: {
+    "unit-1": [
+      {
+        label: "ملزمة الإسلامية الكاملة 2027",
+        teacher: "ساجد العكيلي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1vWSmi1UByXk2QwKY0GXQ2YwBhCEkkH55/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-2": [
+      {
+        label: "ملزمة الإسلامية الكاملة 2027",
+        teacher: "ساجد العكيلي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1vWSmi1UByXk2QwKY0GXQ2YwBhCEkkH55/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-3": [
+      {
+        label: "ملزمة الإسلامية الكاملة 2027",
+        teacher: "ساجد العكيلي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1vWSmi1UByXk2QwKY0GXQ2YwBhCEkkH55/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-4": [
+      {
+        label: "ملزمة الإسلامية الكاملة 2027",
+        teacher: "ساجد العكيلي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1vWSmi1UByXk2QwKY0GXQ2YwBhCEkkH55/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-5": [
+      {
+        label: "ملزمة الإسلامية الكاملة 2027",
+        teacher: "ساجد العكيلي",
+        year: "2027",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1vWSmi1UByXk2QwKY0GXQ2YwBhCEkkH55/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -1061,7 +1980,7 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1Fug5DYnGKkROOcMhNOiBCPTYpvhiSvrd/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1Fug5DYnGKkROOcMhNOiBCPTYpvhiSvrd/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -1072,7 +1991,7 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1l5jViEFCGXgA2wcYEs-RAfGp40sXzPoI/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1l5jViEFCGXgA2wcYEs-RAfGp40sXzPoI/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -1083,7 +2002,7 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1icz6OkgxxPT8lbQhEifUhOW5VfPRFRdr/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1icz6OkgxxPT8lbQhEifUhOW5VfPRFRdr/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -1091,12 +2010,12 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
     ],
     "old-curriculum/old-ministerial": [
       {
-        label: "وزاريات المنهج القديم",
+        label: "وزاريات المنهج القديم مع الحلول",
         teacher: "عثمان النعيمي",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1mFea6C1N9suWHXi3rOSOz9Ajk6bNZKCl/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1mFea6C1N9suWHXi3rOSOz9Ajk6bNZKCl/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -1105,205 +2024,8 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
   },
 };
 
-// 📘 ملازم المنهج العربي — خانة «الواجبات» (المسائل)
-export const arabicCurriculumHomeworkNotes: NotesBySection = {
-  physics: {
-    "chapter-1": [
-      {
-        label: "مسائل الفصل الأول",
-        teacher: "عصام الشمري",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1fUDAiqdtQ2jkRV28EEW3pJnD5VLVueF7/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "مسائل الفصل الأول",
-        teacher: "حيدر ديوان",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1ZrC4bWifuWz5SpH2T3ynOKx-zWnJ8anK/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "مسائل الفصل الأول",
-        teacher: "حسين محمد",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/18o6tTEpujjChLm6x37-oI3p68xJOxhAn/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-    ],
-    "chapter-2": [
-      {
-        label: "مسائل الفصل الثاني",
-        teacher: "عصام الشمري",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1L1QsBIrUWlY1WBb3lX-EQvgbHo_ufb0h/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "مسائل الفصل الثاني",
-        teacher: "حيدر ديوان",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1hemy6AxQCrZFvbn93LalZsUCEEjYQshu/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "مسائل الفصل الثاني",
-        teacher: "حسين محمد",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1GwuXkiaFo1ElSJkspo8Y-Wqr8jTQ46ET/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-    ],
-    "chapter-3": [
-      {
-        label: "مسائل الفصل الثالث",
-        teacher: "عصام الشمري",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/13PnjE1oh3S265KZBKzINVXCGonRqtGQV/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "مسائل الفصل الثالث",
-        teacher: "حيدر ديوان",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1IsyEoBGKazWfLNMJaJ4QVP6Mx0gITLBx/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "مسائل الفصل الثالث",
-        teacher: "حسين محمد",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1FiBJE43ebmdTqMAfFEkkPdM_ST11o_Fl/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-    ],
-    "chapter-4": [
-      {
-        label: "مسائل الفصول الرابع إلى السابع",
-        teacher: "حسين محمد",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1xyl0bbVNkaao1QzhYjJH1CNtDdD32a_n/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-      {
-        label: "مسائل الفصل الرابع",
-        teacher: "دلير الخالدي",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1VJQECunyMwFfDTlRjeZecDH06s4U3G-8/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-    ],
-    "chapter-5": [
-      {
-        label: "مسائل الفصل الخامس",
-        teacher: "دلير الخالدي",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1lC_nfdrSDvX3sc22IYMPUGcba_plc34J/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-    ],
-    "chapter-6": [
-      {
-        label: "مسائل الفصل السادس",
-        teacher: "دلير الخالدي",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1KjMdfHNlb84NMc3bJw6duWAToWEA6G51/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-    ],
-    "chapter-7": [
-      {
-        label: "مسائل الفصل السابع",
-        teacher: "دلير الخالدي",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1F7nN0yt-Q7lvJUh2vbhmTgoSyQFvll9f/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-    ],
-    "chapter-8": [
-      {
-        label: "مسائل الفصل الثامن",
-        teacher: "دلير الخالدي",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1KWKND5IDV_yYa7W4S39lvezodBpd8t75/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-    ],
-    "chapter-9": [
-      {
-        label: "مسائل الفصل التاسع",
-        teacher: "دلير الخالدي",
-        parts: [
-          {
-            label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1-4llropFCDOFEimU1hRG5nubPoLirxEf/view?usp=sharing",
-            telegramUrl: "",
-          },
-        ],
-      },
-    ],
-  },
-};
+// 📘 ملازم المنهج العربي — خانة «الواجبات»
+export const arabicCurriculumHomeworkNotes: NotesBySection = {};
 
 export type NotesTrack = {
   slug: string;

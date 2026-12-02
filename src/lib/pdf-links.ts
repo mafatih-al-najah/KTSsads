@@ -1,11 +1,6 @@
 import { sanitizeSafeUrl } from "@/lib/security";
 
-export function pdfLinks(url: string) {
-  const source = sanitizeSafeUrl(url, { allowLocalHttp: true, allowRelative: true });
-  if (!source) {
-    return { preview: "", download: "", isDrive: false };
-  }
-
+function extractDriveFileId(source: string): string | null {
   let fileId: string | null = null;
   try {
     const parsed = new URL(source);
@@ -15,7 +10,17 @@ export function pdfLinks(url: string) {
   } catch {
     // Local PDF paths do not need conversion.
   }
-  if (fileId && /^[\w-]+$/.test(fileId)) {
+  return fileId && /^[\w-]+$/.test(fileId) ? fileId : null;
+}
+
+export function pdfLinks(url: string) {
+  const source = sanitizeSafeUrl(url, { allowLocalHttp: true, allowRelative: true });
+  if (!source) {
+    return { preview: "", download: "", isDrive: false };
+  }
+
+  const fileId = extractDriveFileId(source);
+  if (fileId) {
     return {
       preview: `https://drive.google.com/file/d/${fileId}/preview`,
       download: `https://drive.google.com/uc?export=download&id=${fileId}`,
@@ -23,4 +28,11 @@ export function pdfLinks(url: string) {
     };
   }
   return { preview: source, download: source, isDrive: false };
+}
+
+export function driveViewUrl(url: string): string {
+  const source = sanitizeSafeUrl(url, { allowLocalHttp: true, allowRelative: true });
+  if (!source) return "";
+  const fileId = extractDriveFileId(source);
+  return fileId ? `https://drive.google.com/file/d/${fileId}/view` : "";
 }

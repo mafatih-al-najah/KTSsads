@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   arabicCurriculumChapterNotes,
@@ -7,6 +9,7 @@ import {
   subjectTeachers,
   teacherStudyStructure,
 } from "@/data/site";
+import { driveViewUrl, pdfLinks } from "@/lib/pdf-links";
 
 describe("teacher study structure", () => {
   const sectionsFor = (slug: string) =>
@@ -83,5 +86,36 @@ describe("teacher study structure", () => {
       ["القواعد", "الأدب"],
       ["القواعد", "الأدب"],
     ]);
+  });
+
+  it("maps every uploaded note to an existing subject teacher and valid Drive or local PDF link", () => {
+    for (const track of notesTracks) {
+      for (const collection of [track.chapters, track.homework]) {
+        for (const [subjectSlug, sections] of Object.entries(collection)) {
+          const teacherNames = new Set((subjectTeachers[subjectSlug] ?? []).map((t) => t.name));
+          for (const resources of Object.values(sections ?? {})) {
+            for (const resource of resources ?? []) {
+              if (resource.teacher) {
+                expect(teacherNames.has(resource.teacher)).toBe(true);
+              }
+              for (const part of resource.parts) {
+                if (!part.url.trim()) continue;
+                const links = pdfLinks(part.url);
+                expect(links.preview).not.toBe("");
+                expect(links.download).not.toBe("");
+                if (links.isDrive) {
+                  expect(driveViewUrl(part.url)).toMatch(
+                    /^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view$/,
+                  );
+                } else if (part.url.startsWith("/")) {
+                  const filePath = resolve(process.cwd(), "public", part.url.replace(/^\/+/, ""));
+                  expect(existsSync(filePath)).toBe(true);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   });
 });

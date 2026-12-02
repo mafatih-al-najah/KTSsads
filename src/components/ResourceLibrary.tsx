@@ -82,7 +82,11 @@ export function ResourceLibrary({
       {resources.length ? (
         <div className="space-y-4">
           {resources.map((resource, index) => (
-            <ResourceItem key={resource.label} resource={resource} index={index} />
+            <ResourceItem
+              key={`${resource.label}-${resource.teacher ?? ""}-${index}`}
+              resource={resource}
+              index={index}
+            />
           ))}
         </div>
       ) : (

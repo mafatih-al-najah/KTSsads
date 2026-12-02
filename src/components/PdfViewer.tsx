@@ -1,6 +1,6 @@
-import { Download, FileText } from "lucide-react";
+import { Download, ExternalLink, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { pdfLinks } from "@/lib/pdf-links";
+import { driveViewUrl, pdfLinks } from "@/lib/pdf-links";
 import { DownloadChoices } from "@/components/DownloadChoices";
 
 export function PdfViewer({
@@ -15,6 +15,7 @@ export function PdfViewer({
   downloadUrl?: string;
 }) {
   const links = pdfLinks(url);
+  const driveOpenUrl = driveViewUrl(url);
   if (!links.preview)
     return (
       <div className="border-y py-16 text-center">
@@ -42,25 +43,35 @@ export function PdfViewer({
             </p>
           </div>
         </div>
-        {telegramUrl !== undefined ? (
-          <DownloadChoices
-            title={title}
-            parts={[{ label: title, url, telegramUrl }]}
-            className="btn-lime text-sm"
-          />
-        ) : (
-          <Button asChild className="btn-lime text-sm">
-            <a
-              href={downloadLinks.download || links.download}
-              download={downloadLinks.isDrive ? undefined : filename}
-              target={downloadLinks.isDrive ? "_blank" : undefined}
-              rel="noopener noreferrer"
-            >
-              <Download className="h-4 w-4" />
-              {downloadLinks.isDrive ? "تحميل عبر Google Drive" : "تحميل الملف"}
-            </a>
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {driveOpenUrl && (
+            <Button asChild variant="outline" className="rounded-full text-xs sm:text-sm">
+              <a href={driveOpenUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4" />
+                فتح في Google Drive
+              </a>
+            </Button>
+          )}
+          {telegramUrl !== undefined ? (
+            <DownloadChoices
+              title={title}
+              parts={[{ label: title, url, telegramUrl }]}
+              className="btn-lime text-sm"
+            />
+          ) : (
+            <Button asChild className="btn-lime text-sm">
+              <a
+                href={downloadLinks.download || links.download}
+                download={downloadLinks.isDrive ? undefined : filename}
+                target={downloadLinks.isDrive ? "_blank" : undefined}
+                rel="noopener noreferrer"
+              >
+                <Download className="h-4 w-4" />
+                {downloadLinks.isDrive ? "تحميل عبر Google Drive" : "تحميل الملف"}
+              </a>
+            </Button>
+          )}
+        </div>
       </div>
       <div className="bg-muted/25 p-2 sm:p-3 md:p-4">
         <iframe

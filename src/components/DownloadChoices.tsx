@@ -9,6 +9,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { downloadOptions, type ResourcePart } from "@/lib/download-options";
+import { pdfLinks } from "@/lib/pdf-links";
 
 function ProviderIcon({ provider }: { provider: "telegram" | "drive" }) {
   return provider === "telegram" ? (
@@ -74,7 +75,14 @@ export function DownloadChoices({
         )}
         <div className="grid gap-3">
           {downloadOptions(parts[selectedPart]).map(({ provider, href }) => {
-            const label = provider === "telegram" ? "تحميل عبر تليكرام" : "تحميل عبر Google Drive";
+            const partUrl = parts[selectedPart]?.url ?? "";
+            const isDriveFile = partUrl.trim() ? pdfLinks(partUrl).isDrive : true;
+            const label =
+              provider === "telegram"
+                ? "تحميل عبر تليكرام"
+                : isDriveFile || !href
+                  ? "تحميل عبر Google Drive"
+                  : "تحميل مباشر (PDF)";
             return href ? (
               <Button
                 key={provider}
