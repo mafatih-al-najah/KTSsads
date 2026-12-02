@@ -20,7 +20,7 @@ import { WelcomeHero } from "@/components/WelcomeHero";
 import { createAnchorClickHandler, smoothScrollToId, smoothScrollToTop } from "@/lib/smooth-scroll";
 
 export const Route = createFileRoute("/")({
-  head: () => meta("الرئيسية", "مفاتيح النجاح: ملازم، مصححون، إعلانات ونصائح لطلاب العراق 2026."),
+  head: () => meta("الرئيسية"),
   component: Index,
 });
 

@@ -80,7 +80,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "مفاتيح النجاح" },
-      { name: "description", content: "قناة مفاتيح النجاح التعليمية لطلاب العراق" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
