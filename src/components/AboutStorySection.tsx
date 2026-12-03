@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Palette, RotateCcw, X } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { keystrokeAudio } from "@/lib/keystroke-audio";
 
 export interface StoryMessage {
@@ -41,16 +41,6 @@ export const ABOUT_STORY_MESSAGES: readonly [StoryMessage, StoryMessage, StoryMe
     ],
     milestones: ["28 تعاون"],
   },
-] as const;
-
-const THEME_TEST_SWATCHES = [
-  { id: "default", name: "الأصلي", colors: ["#033030", "#4f68c8", "#d7f53c"] },
-  { id: "ocean", name: "محيطي", colors: ["#06263f", "#1f6fd0", "#7fdcff"] },
-  { id: "teal", name: "زمردي", colors: ["#033030", "#0f948c", "#d6fff5"] },
-  { id: "indigo", name: "نيلي", colors: ["#151a3d", "#4650cf", "#c9d0ff"] },
-  { id: "rose", name: "وردي", colors: ["#4a0f1e", "#d9306a", "#f5a070"] },
-  { id: "amber", name: "كهرماني", colors: ["#4a2a10", "#d9821a", "#f7e04a"] },
-  { id: "lavender", name: "لافندر", colors: ["#2a2440", "#7a68d0", "#e6dcff"] },
 ] as const;
 
 const HOLD_DURATION_MS = 4500;
@@ -95,13 +85,9 @@ type StoryPhase = "showcase" | "unified";
 
 interface AboutStorySectionProps {
   holdDurationMs?: number;
-  showThemeTester?: boolean;
 }
 
-export function AboutStorySection({
-  holdDurationMs = HOLD_DURATION_MS,
-  showThemeTester = true,
-}: AboutStorySectionProps) {
+export function AboutStorySection({ holdDurationMs = HOLD_DURATION_MS }: AboutStorySectionProps) {
   const [phase, setPhase] = useState<StoryPhase>("showcase");
   const [activeIndex, setActiveIndex] = useState(0);
   const [typedCount, setTypedCount] = useState(0);
@@ -110,9 +96,6 @@ export function AboutStorySection({
   const [holdProgressActive, setHoldProgressActive] = useState(false);
   const [replayEpoch, setReplayEpoch] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  const [testerOpen, setTesterOpen] = useState(true);
-  const [activePalette, setActivePalette] = useState("default");
 
   const typingTimerRef = useRef<number | null>(null);
   const holdTimerRef = useRef<number | null>(null);
@@ -158,35 +141,6 @@ export function AboutStorySection({
     mql.addEventListener?.("change", sync);
     return () => mql.removeEventListener?.("change", sync);
   }, [replayEpoch]);
-
-  // Sync palette tester with host document dataset.palette
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    const current = document.documentElement.dataset["palette"] || "default";
-    setActivePalette(current);
-
-    const observer = new MutationObserver(() => {
-      const next = document.documentElement.dataset["palette"] || "default";
-      setActivePalette(next);
-    });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-palette"],
-    });
-    return () => observer.disconnect();
-  }, []);
-
-  const applyThemePalette = useCallback((paletteId: string) => {
-    setActivePalette(paletteId);
-    if (typeof document !== "undefined") {
-      document.documentElement.dataset["palette"] = paletteId;
-    }
-    try {
-      localStorage.setItem("palette", paletteId);
-    } catch {
-      /* Storage may be unavailable in restricted contexts. */
-    }
-  }, []);
 
   const currentMessage =
     ABOUT_STORY_MESSAGES.find((_, idx) => idx === activeIndex) ?? ABOUT_STORY_MESSAGES[0];
@@ -360,13 +314,7 @@ export function AboutStorySection({
               id="about-story-heading"
               className="mt-3 max-w-2xl font-display text-[clamp(1.65rem,3.2vw,2.5rem)] font-black leading-[1.25] text-balance text-foreground"
             >
-              قصة بناء مساحة دراسية{" "}
-              <span
-                className="transition-colors duration-300"
-                style={{ color: "var(--story-primary)" }}
-              >
-                يعتمد عليها الطالب
-              </span>
+              قصة بناء مساحة دراسية <span className="text-gradient">يعتمد عليها الطالب</span>
             </h2>
           </header>
 
@@ -513,66 +461,6 @@ export function AboutStorySection({
           )}
         </div>
       </div>
-
-      {/* Temporary Floating Color-Swatch Tester for Theme Preview */}
-      {showThemeTester && (
-        <aside
-          aria-label="تجربة ألوان الثيم"
-          className="fixed bottom-3 left-3 z-40 sm:bottom-5 sm:left-5"
-        >
-          {testerOpen ? (
-            <div className="flex items-center gap-2 rounded-full border border-border/80 bg-card/95 px-3 py-1.5 text-card-foreground shadow-glow backdrop-blur-xl">
-              <span className="hidden items-center gap-1.5 whitespace-nowrap text-xs font-bold text-muted-foreground sm:inline-flex">
-                <Palette className="h-3.5 w-3.5 text-primary" />
-                لون الثيم
-              </span>
-              <div className="flex items-center gap-1.5" role="group" aria-label="اختيار لون الثيم">
-                {THEME_TEST_SWATCHES.map((swatch) => {
-                  const selected = activePalette === swatch.id;
-                  return (
-                    <button
-                      key={swatch.id}
-                      type="button"
-                      title={swatch.name}
-                      aria-label={`ثيم ${swatch.name}`}
-                      aria-pressed={selected}
-                      onClick={() => applyThemePalette(swatch.id)}
-                      className={`h-6 w-6 shrink-0 rounded-full transition-transform duration-150 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                        selected
-                          ? "ring-2 ring-primary ring-offset-2 ring-offset-card scale-105"
-                          : "ring-1 ring-black/15"
-                      }`}
-                      style={{
-                        background: `linear-gradient(135deg, ${swatch.colors[0]}, ${swatch.colors[1]}, ${swatch.colors[2]})`,
-                      }}
-                    />
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                onClick={() => setTesterOpen(false)}
-                aria-label="إخفاء شريط تجربة الألوان"
-                title="إخفاء"
-                className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setTesterOpen(true)}
-              aria-label="فتح شريط تجربة الألوان"
-              title="تجربة ألوان الثيم"
-              className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-border/80 bg-card/95 px-3.5 text-xs font-bold text-foreground shadow-glow backdrop-blur-xl transition-transform hover:scale-105"
-            >
-              <Palette className="h-3.5 w-3.5 text-primary" />
-              <span>الألوان</span>
-            </button>
-          )}
-        </aside>
-      )}
     </section>
   );
 }

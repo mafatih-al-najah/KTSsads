@@ -73,10 +73,11 @@ describe("AboutStorySection", () => {
     expect(screen.queryByRole("button", { name: "إعادة العرض" })).toBeNull();
   });
 
-  it("updates the host palette attribute from the floating color-swatch tester", () => {
-    render(<AboutStorySection showThemeTester />);
-    const oceanSwatch = screen.getByRole("button", { name: "ثيم محيطي" });
-    fireEvent.click(oceanSwatch);
-    expect(document.documentElement.dataset["palette"]).toBe("ocean");
+  it("adapts to the host site's CSS theme variables without rendering a duplicate floating palette tester", () => {
+    const { container } = render(<AboutStorySection />);
+    expect(screen.queryByLabelText("تجربة ألوان الثيم")).toBeNull();
+    const section = container.querySelector("section");
+    expect(section?.style.getPropertyValue("--story-primary")).toContain("var(--primary");
+    expect(section?.style.getPropertyValue("--story-accent")).toContain("var(--accent");
   });
 });
