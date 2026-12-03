@@ -95,45 +95,177 @@
 }
 
 /* ====== أزرق ودراسية ====== */
-[data-palette="ocean"] { --teal: #06263f; --violet: #1f6fd0; --lime: #7fdcff; }
-[data-palette="sky"] { --teal: #0a3557; --violet: #2f88d0; --lime: #b8ecff; }
-[data-palette="ice"] { --teal: #16324a; --violet: #3f7fc8; --lime: #eaf6ff; }
-[data-palette="steel"] { --teal: #16303f; --violet: #3f719c; --lime: #d5e8f5; }
-[data-palette="denim"] { --teal: #12233d; --violet: #3c62c4; --lime: #dbe7ff; }
-[data-palette="indigo"] { --teal: #151a3d; --violet: #4650cf; --lime: #c9d0ff; }
-[data-palette="midnight"] { --teal: #0a1230; --violet: #2f45a8; --lime: #93b4ff; }
-[data-palette="periwinkle"] { --teal: #22264a; --violet: #5b6cd8; --lime: #e2e6ff; }
-[data-palette="azure"] { --teal: #083048; --violet: #1d86b8; --lime: #c4f0ff; }
-[data-palette="slate"] { --teal: #1e2733; --violet: #4f6e8d; --lime: #dfe8f0; }
+[data-palette="ocean"] {
+  --teal: #06263f;
+  --violet: #1f6fd0;
+  --lime: #7fdcff;
+}
+[data-palette="sky"] {
+  --teal: #0a3557;
+  --violet: #2f88d0;
+  --lime: #b8ecff;
+}
+[data-palette="ice"] {
+  --teal: #16324a;
+  --violet: #3f7fc8;
+  --lime: #eaf6ff;
+}
+[data-palette="steel"] {
+  --teal: #16303f;
+  --violet: #3f719c;
+  --lime: #d5e8f5;
+}
+[data-palette="denim"] {
+  --teal: #12233d;
+  --violet: #3c62c4;
+  --lime: #dbe7ff;
+}
+[data-palette="indigo"] {
+  --teal: #151a3d;
+  --violet: #4650cf;
+  --lime: #c9d0ff;
+}
+[data-palette="midnight"] {
+  --teal: #0a1230;
+  --violet: #2f45a8;
+  --lime: #93b4ff;
+}
+[data-palette="periwinkle"] {
+  --teal: #22264a;
+  --violet: #5b6cd8;
+  --lime: #e2e6ff;
+}
+[data-palette="azure"] {
+  --teal: #083048;
+  --violet: #1d86b8;
+  --lime: #c4f0ff;
+}
+[data-palette="slate"] {
+  --teal: #1e2733;
+  --violet: #4f6e8d;
+  --lime: #dfe8f0;
+}
 
 /* ====== هادئة باردة ====== */
-[data-palette="cyan"] { --teal: #062e3a; --violet: #0f95b8; --lime: #c8f6ff; }
-[data-palette="teal"] { --teal: #033030; --violet: #0f948c; --lime: #d6fff5; }
-[data-palette="mint"] { --teal: #0c3530; --violet: #2f9a82; --lime: #d8ffe9; }
-[data-palette="sage"] { --teal: #22352a; --violet: #4f8a68; --lime: #e3f2d8; }
-[data-palette="forest"] { --teal: #0f2820; --violet: #2f8f5b; --lime: #dff5c8; }
-[data-palette="moss"] { --teal: #24311c; --violet: #5f7f36; --lime: #f0f7d0; }
-[data-palette="olive"] { --teal: #2a2f18; --violet: #6f7f2e; --lime: #f5f2c0; }
-[data-palette="mist"] { --teal: #23323a; --violet: #5f8798; --lime: #eaf5f7; }
-[data-palette="graphite"] { --teal: #1c1f22; --violet: #55606a; --lime: #eceff1; }
+[data-palette="cyan"] {
+  --teal: #062e3a;
+  --violet: #0f95b8;
+  --lime: #c8f6ff;
+}
+[data-palette="teal"] {
+  --teal: #033030;
+  --violet: #0f948c;
+  --lime: #d6fff5;
+}
+[data-palette="mint"] {
+  --teal: #0c3530;
+  --violet: #2f9a82;
+  --lime: #d8ffe9;
+}
+[data-palette="sage"] {
+  --teal: #22352a;
+  --violet: #4f8a68;
+  --lime: #e3f2d8;
+}
+[data-palette="forest"] {
+  --teal: #0f2820;
+  --violet: #2f8f5b;
+  --lime: #dff5c8;
+}
+[data-palette="moss"] {
+  --teal: #24311c;
+  --violet: #5f7f36;
+  --lime: #f0f7d0;
+}
+[data-palette="olive"] {
+  --teal: #2a2f18;
+  --violet: #6f7f2e;
+  --lime: #f5f2c0;
+}
+[data-palette="mist"] {
+  --teal: #23323a;
+  --violet: #5f8798;
+  --lime: #eaf5f7;
+}
+[data-palette="graphite"] {
+  --teal: #1c1f22;
+  --violet: #55606a;
+  --lime: #eceff1;
+}
 
 /* ====== هادئة بنفسجية ====== */
-[data-palette="lavender"] { --teal: #2a2440; --violet: #7a68d0; --lime: #e6dcff; }
-[data-palette="lilac"] { --teal: #2b2338; --violet: #8a58c0; --lime: #f3e5ff; }
-[data-palette="plum"] { --teal: #2a1830; --violet: #8a3fa8; --lime: #f0d0f0; }
+[data-palette="lavender"] {
+  --teal: #2a2440;
+  --violet: #7a68d0;
+  --lime: #e6dcff;
+}
+[data-palette="lilac"] {
+  --teal: #2b2338;
+  --violet: #8a58c0;
+  --lime: #f3e5ff;
+}
+[data-palette="plum"] {
+  --teal: #2a1830;
+  --violet: #8a3fa8;
+  --lime: #f0d0f0;
+}
 
 /* ====== هادئة دافئة ====== */
-[data-palette="rose"] { --teal: #4a0f1e; --violet: #d9306a; --lime: #f5a070; }
-[data-palette="blush"] { --teal: #3a2028; --violet: #b85f80; --lime: #ffe6ee; }
-[data-palette="sunset"] { --teal: #5a1a10; --violet: #e8552a; --lime: #f5b942; }
-[data-palette="amber"] { --teal: #4a2a10; --violet: #d9821a; --lime: #f7e04a; }
-[data-palette="coral"] { --teal: #5a1f1a; --violet: #e85a44; --lime: #f2d08a; }
-[data-palette="ember"] { --teal: #2e140c; --violet: #c42a1e; --lime: #f0a030; }
-[data-palette="peach"] { --teal: #5a3020; --violet: #e07a4a; --lime: #f5e0a0; }
-[data-palette="sand"] { --teal: #3a2f1c; --violet: #a87c3e; --lime: #fff3d0; }
-[data-palette="honey"] { --teal: #3a2a10; --violet: #c08810; --lime: #fff0b0; }
-[data-palette="clay"] { --teal: #3a241c; --violet: #9a5a3a; --lime: #f5dcc0; }
-[data-palette="coffee"] { --teal: #2a1e16; --violet: #6a4529; --lime: #f0dcc0; }
+[data-palette="rose"] {
+  --teal: #4a0f1e;
+  --violet: #d9306a;
+  --lime: #f5a070;
+}
+[data-palette="blush"] {
+  --teal: #3a2028;
+  --violet: #b85f80;
+  --lime: #ffe6ee;
+}
+[data-palette="sunset"] {
+  --teal: #5a1a10;
+  --violet: #e8552a;
+  --lime: #f5b942;
+}
+[data-palette="amber"] {
+  --teal: #4a2a10;
+  --violet: #d9821a;
+  --lime: #f7e04a;
+}
+[data-palette="coral"] {
+  --teal: #5a1f1a;
+  --violet: #e85a44;
+  --lime: #f2d08a;
+}
+[data-palette="ember"] {
+  --teal: #2e140c;
+  --violet: #c42a1e;
+  --lime: #f0a030;
+}
+[data-palette="peach"] {
+  --teal: #5a3020;
+  --violet: #e07a4a;
+  --lime: #f5e0a0;
+}
+[data-palette="sand"] {
+  --teal: #3a2f1c;
+  --violet: #a87c3e;
+  --lime: #fff3d0;
+}
+[data-palette="honey"] {
+  --teal: #3a2a10;
+  --violet: #c08810;
+  --lime: #fff0b0;
+}
+[data-palette="clay"] {
+  --teal: #3a241c;
+  --violet: #9a5a3a;
+  --lime: #f5dcc0;
+}
+[data-palette="coffee"] {
+  --teal: #2a1e16;
+  --violet: #6a4529;
+  --lime: #f0dcc0;
+}
 
 @layer base {
   * {
@@ -494,7 +626,13 @@
     z-index: -1;
     border-radius: inherit;
     padding: 1px;
-    background: linear-gradient(135deg, var(--violet), transparent 42%, transparent 58%, var(--lime));
+    background: linear-gradient(
+      135deg,
+      var(--violet),
+      transparent 42%,
+      transparent 58%,
+      var(--lime)
+    );
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -604,6 +742,139 @@
   );
 }
 
+@utility about-academic-grid {
+  background-image:
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--story-primary, var(--primary)) 8%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to left,
+      color-mix(in oklab, var(--story-primary, var(--primary)) 6%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse 88% 82% at 50% 45%, black 32%, transparent 92%);
+}
+
+@utility story-para-enter {
+  animation: story-para-enter 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility story-stage-in {
+  animation: story-stage-in 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility story-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  vertical-align: -0.18em;
+  margin-inline-start: 3px;
+  border-radius: 9999px;
+  background-color: var(--story-primary, var(--primary));
+  animation: story-caret-blink 900ms ease-in-out infinite;
+}
+
+@utility story-milestone {
+  position: relative;
+  display: inline-block;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding-inline: 0.28em;
+  border-radius: 0.35rem;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--story-primary, var(--primary)) 11%, transparent);
+  box-shadow: 0 0 18px -6px
+    color-mix(in oklab, var(--story-primary, var(--primary)) 45%, transparent);
+  animation: story-milestone-pop 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0.15em;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 9999px;
+    background: linear-gradient(
+      90deg,
+      var(--story-primary, var(--primary)),
+      color-mix(
+        in oklab,
+        var(--story-accent, var(--accent)) 85%,
+        var(--story-primary, var(--primary))
+      )
+    );
+    transform-origin: right center;
+    animation: story-underline-draw 520ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+  }
+}
+
+.dark .story-milestone {
+  background: color-mix(in oklab, var(--story-primary, var(--primary)) 22%, transparent);
+}
+
+@keyframes story-para-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes story-stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes story-caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0.18;
+  }
+}
+
+@keyframes story-milestone-pop {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.96);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes story-underline-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -615,7 +886,12 @@
   .float-reverse,
   .hero-blob,
   .announce-in,
-  .logo-ring {
+  .logo-ring,
+  .story-para-enter,
+  .story-stage-in,
+  .story-caret,
+  .story-milestone,
+  .story-milestone::after {
     animation: none !important;
   }
   .tap-ripple {

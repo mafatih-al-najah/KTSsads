@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { FolderSearch, MessageCircle, Send, Crown } from "lucide-react";
+import { AboutStorySection } from "@/components/AboutStorySection";
 import { meta, PageHero } from "@/components/SiteShell";
 import { tg } from "@/data/site";
 import { sanitizeSafeUrl } from "@/lib/security";
@@ -14,14 +15,16 @@ export const Route = createFileRoute("/about")({
       <>
         <PageHero title="من نحن" />
 
-        <section className="relative overflow-hidden py-14 md:py-16">
+        <AboutStorySection />
+
+        <section className="relative overflow-hidden pb-14 pt-4 md:pb-16">
           <div aria-hidden="true" className="hero-blob -right-24 -top-10 h-72 w-72 bg-primary/25" />
           <div
             aria-hidden="true"
             className="hero-blob float-reverse -bottom-24 left-0 h-64 w-64 bg-accent/35"
           />
 
-          <div className="relative mx-auto max-w-4xl px-4">
+          <div className="relative mx-auto max-w-5xl px-4">
             <div className="rise rounded-[2rem] border border-border/80 bg-card/90 p-8 text-center shadow-glow backdrop-blur-md md:p-12">
               <span className="float-slow mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow">
                 <FolderSearch className="h-7 w-7" />
