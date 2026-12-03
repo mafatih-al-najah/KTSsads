@@ -32,11 +32,17 @@ describe("global-search", () => {
     );
   });
 
-  it("finds teachers and links to their subject page", () => {
+  it("finds teachers with notes and links to their subject page", () => {
     const index = buildSearchIndex();
     const results = searchContent("حيدر وليد", "teachers", index);
     expect(results[0]?.title).toBe("حيدر وليد");
     expect(results[0]?.to).toBe("/notes/teachers/math/hayder-walid");
+  });
+
+  it("does not expose teachers who have no notes", () => {
+    const index = buildSearchIndex();
+    expect(searchContent("معتز الوادي", "teachers", index)).toEqual([]);
+    expect(index.some((item) => item.title === "معتز الوادي")).toBe(false);
   });
 
   it("finds guides, minimums, and study tips by topic", () => {

@@ -6,8 +6,8 @@ import {
   indicatedBooks,
   minimums,
   notesTracks,
-  subjectTeachers,
   teacherAds,
+  teachersWithNotes,
   teacherNotes,
   tips,
 } from "@/data/site";
@@ -93,7 +93,7 @@ function pushResourceNotes(
   for (const subject of track.structure) {
     const subjectEntries = resourcesByKey[subject.slug];
     if (!subjectEntries) continue;
-    const teachers = subjectTeachers[subject.slug] ?? [];
+    const teachers = teachersWithNotes(track, subject.slug);
 
     for (const [sectionKey, resources] of Object.entries(subjectEntries)) {
       if (!resources?.length) continue;
@@ -190,24 +190,26 @@ export function buildSearchIndex(): SearchItem[] {
     });
   }
 
-  for (const subject of notesTracks[0]?.structure ?? []) {
-    const teachers = subjectTeachers[subject.slug] ?? [];
-    for (const teacher of teachers) {
-      items.push({
-        id: `teacher-${subject.slug}-${teacher.slug}`,
-        title: teacher.name,
-        subtitle: `مدرس مادة ${subject.subject} · ملازم المتميزين`,
-        category: "teachers",
-        topic: subject.subject,
-        keywords: [
-          teacher.name,
-          ...subjectTopicKeywords(subject.subject, subject.slug),
-          "مدرس",
-          "استاذ",
-          "ملازم",
-        ],
-        to: `/notes/teachers/${subject.slug}/${teacher.slug}`,
-      });
+  for (const track of notesTracks) {
+    for (const subject of track.structure) {
+      const teachers = teachersWithNotes(track, subject.slug);
+      for (const teacher of teachers) {
+        items.push({
+          id: `teacher-${track.slug}-${subject.slug}-${teacher.slug}`,
+          title: teacher.name,
+          subtitle: `مدرس مادة ${subject.subject} · ${track.title}`,
+          category: "teachers",
+          topic: subject.subject,
+          keywords: [
+            teacher.name,
+            ...subjectTopicKeywords(subject.subject, subject.slug),
+            "مدرس",
+            "استاذ",
+            "ملازم",
+          ],
+          to: `/notes/${track.slug}/${subject.slug}/${teacher.slug}`,
+        });
+      }
     }
   }
 

@@ -2059,6 +2059,26 @@ export const notesTracks: NotesTrack[] = [
   },
 ];
 
+// تبقى أسماء جميع المدرسين محفوظة أعلاه، لكن لا يظهر إلا من لديه ملزمة أو واجب.
+// لإرجاع مدرس مخفي، أضف له ملزمة واحدة على الأقل في القسم نفسه.
+export function teachersWithNotes(track: NotesTrack, subjectSlug: string): Teacher[] {
+  return (subjectTeachers[subjectSlug] ?? []).filter((teacher) =>
+    [track.chapters, track.homework].some((collection) =>
+      Object.values(collection[subjectSlug] ?? {}).some((resources) =>
+        resources?.some((resource) => resource.teacher === teacher.name),
+      ),
+    ),
+  );
+}
+
+export function findTeacherWithNotes(
+  track: NotesTrack,
+  subjectSlug: string,
+  teacherSlug: string,
+): Teacher | undefined {
+  return teachersWithNotes(track, subjectSlug).find((teacher) => teacher.slug === teacherSlug);
+}
+
 // 📢 إعلانات المدرسين: انسخ سطراً وعدّله لإضافة إعلان جديد، واحذفه لإزالة الإعلان.
 export const teacherAds: {
   title: string;

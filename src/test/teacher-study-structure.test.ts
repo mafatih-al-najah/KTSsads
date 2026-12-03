@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 import {
   arabicCurriculumChapterNotes,
   chapterNotes,
+  findTeacherWithNotes,
   homeworkNotes,
   notesTracks,
   subjectTeachers,
+  teachersWithNotes,
   teacherStudyStructure,
 } from "@/data/site";
 import { driveViewUrl, pdfLinks } from "@/lib/pdf-links";
@@ -86,6 +88,27 @@ describe("teacher study structure", () => {
       ["القواعد", "الأدب"],
       ["القواعد", "الأدب"],
     ]);
+  });
+
+  it("hides teachers without notes while preserving their original data", () => {
+    const excellence = notesTracks.find((track) => track.slug === "teachers");
+    if (!excellence) throw new Error("Missing excellence track");
+
+    expect(teachersWithNotes(excellence, "physics").some((teacher) => teacher.slug === "motaz-alwadi")).toBe(false);
+    expect(teachersWithNotes(excellence, "physics").some((teacher) => teacher.slug === "issam-alshamri")).toBe(true);
+    expect(findTeacherWithNotes(excellence, "physics", "motaz-alwadi")).toBeUndefined();
+    expect(subjectTeachers["physics"]?.some((teacher) => teacher.slug === "motaz-alwadi")).toBe(true);
+  });
+
+  it("applies teacher visibility separately to each notes track", () => {
+    const excellence = notesTracks.find((track) => track.slug === "teachers");
+    const arabic = notesTracks.find((track) => track.slug === "arabic");
+    if (!excellence || !arabic) throw new Error("Missing notes track");
+
+    expect(findTeacherWithNotes(excellence, "math", "hayder-walid")?.name).toBe("حيدر وليد");
+    expect(findTeacherWithNotes(arabic, "math", "hayder-walid")).toBeUndefined();
+    expect(findTeacherWithNotes(excellence, "physics", "dalir-alkhalidi")).toBeUndefined();
+    expect(findTeacherWithNotes(arabic, "physics", "dalir-alkhalidi")?.name).toBe("دلير الخالدي");
   });
 
   it("maps every uploaded note to an existing subject teacher and valid Drive or local PDF link", () => {

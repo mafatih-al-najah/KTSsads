@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDown, BookOpen } from "lucide-react";
 import { ResourceLibrary } from "@/components/ResourceLibrary";
 import { meta, PageHero } from "@/components/SiteShell";
-import { notesTracks, subjectTeachers } from "@/data/site";
+import { findTeacherWithNotes, notesTracks } from "@/data/site";
 import { BackLink, NotFoundSection } from "@/components/NotesNav";
 import { createAnchorClickHandler } from "@/lib/smooth-scroll";
 
@@ -33,7 +33,9 @@ function ChapterPage() {
   } = Route.useParams();
   const track = notesTracks.find((t) => t.slug === trackSlug);
   const subject = track?.structure.find((s) => s.slug === subjectSlug);
-  const teacher = subjectTeachers[subjectSlug]?.find((t) => t.slug === teacherSlug);
+  const teacher = track
+    ? findTeacherWithNotes(track, subjectSlug, teacherSlug)
+    : undefined;
   if (!track || !subject || !teacher) return <NotFoundSection />;
 
   if (subject.slug === "french") {

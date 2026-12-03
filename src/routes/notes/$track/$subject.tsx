@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-rout
 import { ArrowLeft, User } from "lucide-react";
 import { ResourceLibrary } from "@/components/ResourceLibrary";
 import { meta, PageHero } from "@/components/SiteShell";
-import { notesTracks, teacherNotes, subjectTeachers } from "@/data/site";
+import { notesTracks, teacherNotes, teachersWithNotes } from "@/data/site";
 import { BackLink, NotFoundSection } from "@/components/NotesNav";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
 
@@ -27,7 +27,7 @@ function SubjectPage() {
     track.slug === "teachers"
       ? (teacherNotes.find((n) => n.subject === subject.subject)?.notes ?? [])
       : [];
-  const teachers = subjectTeachers[subject.slug] ?? [];
+  const teachers = teachersWithNotes(track, subject.slug);
   return (
     <>
       <PageHero

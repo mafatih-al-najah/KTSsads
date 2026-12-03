@@ -1,19 +1,18 @@
 import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { ArrowLeft, BookOpen, ClipboardList, User } from "lucide-react";
 import { meta, PageHero } from "@/components/SiteShell";
-import { notesTracks, subjectTeachers } from "@/data/site";
+import { findTeacherWithNotes, notesTracks } from "@/data/site";
 import { BackLink, NotFoundSection } from "@/components/NotesNav";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
 
 export const Route = createFileRoute("/notes/$track/$subject/$teacher")({
   head: ({ params }) => {
-    const subject = notesTracks
-      .find((t) => t.slug === params.track)
-      ?.structure.find((s) => s.slug === params.subject);
-    const teacher = subjectTeachers[params.subject]?.find((t) => t.slug === params.teacher);
-    return meta(
-      teacher ? `${teacher.name} — ${subject?.subject ?? ""}` : "المدرس غير موجود",
-    );
+    const track = notesTracks.find((t) => t.slug === params.track);
+    const subject = track?.structure.find((s) => s.slug === params.subject);
+    const teacher = track
+      ? findTeacherWithNotes(track, params.subject, params.teacher)
+      : undefined;
+    return meta(teacher ? `${teacher.name} — ${subject?.subject ?? ""}` : "المدرس غير موجود");
   },
   component: TeacherPage,
 });
@@ -25,7 +24,9 @@ function TeacherPage() {
     return <Outlet />;
   const track = notesTracks.find((t) => t.slug === trackSlug);
   const subject = track?.structure.find((s) => s.slug === subjectSlug);
-  const teacher = subjectTeachers[subjectSlug]?.find((t) => t.slug === teacherSlug);
+  const teacher = track
+    ? findTeacherWithNotes(track, subjectSlug, teacherSlug)
+    : undefined;
   if (!track || !subject || !teacher) return <NotFoundSection />;
   const cards =
     subject.slug === "french"

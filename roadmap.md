@@ -4,3 +4,4 @@
 - [x] Verify back/forward, login views, public listings, Telegram URL rules, footer and mobile layout.
 - [x] Simplify book listings; verify search, Arabic parts, preview/download URL wiring and mobile layout (Drive file rendering/download completion not verified).
 - [x] Add Telegram-first / Google Drive-second downloads to all books and notes, editable links, and verify the student flow (external file completion unverified; Telegram links await owner input).
+- [x] Hide teachers without notes in each notes track, including direct pages and search, without deleting their data; verify restoration rules.
