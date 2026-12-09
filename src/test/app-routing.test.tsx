@@ -31,6 +31,10 @@ describe("App routing", () => {
     expect(
       router.matchRoutes("/notes/teachers/arabic/aqil-alzubaidi/chapters/part-one").at(-1)?.routeId,
     ).toBe("/notes/$track/$subject/$teacher/$section/$chapter");
+    expect(
+      router.matchRoutes("/notes/teachers/arabic/aqil-alzubaidi/chapters/part-one/grammar").at(-1)
+        ?.routeId,
+    ).toBe("/notes/$track/$subject/$teacher/$section/$chapter/$child");
   });
 
   it("matches Arabic and excellence book listing and detail routes", () => {
@@ -42,5 +46,37 @@ describe("App routing", () => {
     expect(router.matchRoutes("/books/excellence/0").at(-1)?.routeId).toBe(
       "/books/excellence/$index",
     );
+  });
+
+  it("matches the indicated books routes cleanly from track to subject to chapter", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/notes/indicated").at(-1)?.routeId).toBe("/notes/indicated");
+    expect(router.matchRoutes("/notes/indicated/teachers").at(-1)?.routeId).toBe(
+      "/notes/indicated/$track",
+    );
+    expect(router.matchRoutes("/notes/indicated/teachers/biology").at(-1)?.routeId).toBe(
+      "/notes/indicated/$track/$subject",
+    );
+    expect(router.matchRoutes("/notes/indicated/teachers/physics/chapter-2").at(-1)?.routeId).toBe(
+      "/notes/indicated/$track/$subject/$chapter",
+    );
+    expect(router.matchRoutes("/notes/indicated/arabic/arabic/literature").at(-1)?.routeId).toBe(
+      "/notes/indicated/$track/$subject/$chapter",
+    );
+  });
+
+  it("matches all partners routes cleanly", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/partners").at(-1)?.routeId).toBe("/partners");
+    expect(router.matchRoutes("/partners/study").at(-1)?.routeId).toBe("/partners/study");
+    expect(router.matchRoutes("/partners/study/sessions").at(-1)?.routeId).toBe(
+      "/partners/study/sessions",
+    );
+    expect(router.matchRoutes("/partners/study/ministerial").at(-1)?.routeId).toBe(
+      "/partners/study/ministerial",
+    );
+    expect(router.matchRoutes("/partners/strategic").at(-1)?.routeId).toBe("/partners/strategic");
   });
 });

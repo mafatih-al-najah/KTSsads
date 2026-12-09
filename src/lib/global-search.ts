@@ -4,8 +4,14 @@ import {
   excellence,
   excellenceBooks,
   indicatedBooks,
+  indicatedChildrenForSection,
+  indicatedResourcesForKey,
+  indicatedSectionsForSubject,
+  indicatedSubjectsForTrack,
+  indicatedTracks,
   minimums,
   notesTracks,
+  partnersData,
   teacherAds,
   teachersWithNotes,
   teacherNotes,
@@ -88,7 +94,17 @@ function pushResourceNotes(
   resourcesByKey: Partial<Record<string, Partial<Record<string, StudyResource[]>>>>,
   track: (typeof notesTracks)[number],
   kind: "chapters" | "homework",
+  options?: {
+    basePath?: string;
+    category?: SearchItemCategory;
+    idPrefix?: string;
+    extraKeywords?: string[];
+  },
 ) {
+  const basePath = options?.basePath ?? "/notes";
+  const category = options?.category ?? "notes";
+  const idPrefix = options?.idPrefix ?? "note";
+  const extraKeywords = options?.extraKeywords ?? [];
   const kindLabel = kind === "homework" ? "الواجبات" : "الفصول";
   for (const subject of track.structure) {
     const subjectEntries = resourcesByKey[subject.slug];
@@ -107,12 +123,14 @@ function pushResourceNotes(
           (t) => normalizeSearchText(t.name) === normalizeSearchText(resource.teacher ?? ""),
         );
         const to = !matchedTeacher
-          ? `/notes/${track.slug}/${subject.slug}`
+          ? `${basePath}/${track.slug}/${subject.slug}`
           : subject.slug === "french"
             ? childSlug
-              ? `/notes/${track.slug}/${subject.slug}/${matchedTeacher.slug}/${chapterSlug}/${childSlug}`
-              : `/notes/${track.slug}/${subject.slug}/${matchedTeacher.slug}/${chapterSlug}`
-            : `/notes/${track.slug}/${subject.slug}/${matchedTeacher.slug}/${kind}/${chapterSlug}`;
+              ? `${basePath}/${track.slug}/${subject.slug}/${matchedTeacher.slug}/${chapterSlug}/${childSlug}`
+              : `${basePath}/${track.slug}/${subject.slug}/${matchedTeacher.slug}/${chapterSlug}`
+            : childSlug
+              ? `${basePath}/${track.slug}/${subject.slug}/${matchedTeacher.slug}/${kind}/${chapterSlug}/${childSlug}`
+              : `${basePath}/${track.slug}/${subject.slug}/${matchedTeacher.slug}/${kind}/${chapterSlug}`;
         const metaParts = [
           track.title,
           subject.subject,
@@ -123,10 +141,10 @@ function pushResourceNotes(
         ].filter(Boolean);
 
         const item: SearchItem = {
-          id: `note-${track.slug}-${subject.slug}-${kind}-${sectionKey}-${idx}-${resource.label}`,
+          id: `${idPrefix}-${track.slug}-${subject.slug}-${kind}-${sectionKey}-${idx}-${resource.label}`,
           title: resource.label,
           subtitle: metaParts.join(" · "),
-          category: "notes",
+          category,
           topic: subject.subject,
           keywords: [
             ...subjectTopicKeywords(subject.subject, subject.slug),
@@ -135,15 +153,98 @@ function pushResourceNotes(
             sectionLabel,
             resource.teacher ?? "",
             resource.year ?? "",
+            ...extraKeywords,
             ...resource.parts.map((p) => p.label),
           ].filter(Boolean),
           to,
         };
-        if (matchedTeacher && childSlug && subject.slug !== "french") {
-          item.hash = childSlug;
-        }
         items.push(item);
       });
+    }
+  }
+}
+
+function pushIndicatedTrackItems(items: SearchItem[], track: (typeof indicatedTracks)[number]) {
+  for (const subject of indicatedSubjectsForTrack(track)) {
+    items.push({
+      id: `indicated-subject-${track.slug}-${subject.slug}`,
+      title: `${track.title} — ${subject.subject}`,
+      subtitle: [track.title, subject.note ?? "تصفح الفصول والكتب المؤشرة"]
+        .filter(Boolean)
+        .join(" · "),
+      category: "books",
+      topic: "الكتب المؤشرة",
+      keywords: [
+        ...subjectTopicKeywords(subject.subject, subject.slug),
+        track.title,
+        "الكتب المؤشرة",
+        "كتاب مؤشر",
+      ],
+      to: `/notes/indicated/${track.slug}/${subject.slug}`,
+    });
+
+    for (const section of indicatedSectionsForSubject(track, subject)) {
+      if (section.children?.length) {
+        for (const child of indicatedChildrenForSection(track, subject.slug, section)) {
+          const sectionKey = `${section.slug}/${child.slug}`;
+          const sectionLabel = `${section.label} · ${child.label}`;
+          const resources = indicatedResourcesForKey(track, subject.slug, sectionKey);
+          resources.forEach((resource, idx) => {
+            items.push({
+              id: `indicated-book-${track.slug}-${subject.slug}-${sectionKey}-${idx}-${resource.label}`,
+              title: resource.label,
+              subtitle: [
+                track.title,
+                subject.subject,
+                resource.teacher,
+                sectionLabel,
+                resource.year,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+              category: "books",
+              topic: subject.subject,
+              keywords: [
+                ...subjectTopicKeywords(subject.subject, subject.slug),
+                track.title,
+                sectionLabel,
+                resource.teacher ?? "",
+                resource.year ?? "",
+                "الكتب المؤشرة",
+                "كتاب مؤشر",
+                "مؤشر",
+                ...resource.parts.map((p) => p.label),
+              ].filter(Boolean),
+              to: `/notes/indicated/${track.slug}/${subject.slug}/${section.slug}/${child.slug}`,
+            });
+          });
+        }
+      } else {
+        const resources = indicatedResourcesForKey(track, subject.slug, section.slug);
+        resources.forEach((resource, idx) => {
+          items.push({
+            id: `indicated-book-${track.slug}-${subject.slug}-${section.slug}-${idx}-${resource.label}`,
+            title: resource.label,
+            subtitle: [track.title, subject.subject, resource.teacher, section.label, resource.year]
+              .filter(Boolean)
+              .join(" · "),
+            category: "books",
+            topic: subject.subject,
+            keywords: [
+              ...subjectTopicKeywords(subject.subject, subject.slug),
+              track.title,
+              section.label,
+              resource.teacher ?? "",
+              resource.year ?? "",
+              "الكتب المؤشرة",
+              "كتاب مؤشر",
+              "مؤشر",
+              ...resource.parts.map((p) => p.label),
+            ].filter(Boolean),
+            to: `/notes/indicated/${track.slug}/${subject.slug}/${section.slug}`,
+          });
+        });
+      }
     }
   }
 }
@@ -253,6 +354,10 @@ export function buildSearchIndex(): SearchItem[] {
     });
   });
 
+  for (const track of indicatedTracks) {
+    pushIndicatedTrackItems(items, track);
+  }
+
   items.push(
     {
       id: "section-arabic-books",
@@ -359,6 +464,72 @@ export function buildSearchIndex(): SearchItem[] {
     keywords: ["مصححون", "مصحح خاص", "تصحيح", "تليكرام"],
     to: "/correctors",
   });
+
+  items.push(
+    {
+      id: "partners-root",
+      title: "شركاؤنا",
+      subtitle: "الشركاء الدراسيون والشريك الاستراتيجي",
+      category: "guides",
+      topic: "شركاؤنا",
+      keywords: ["شركاؤنا", "شركاء", "دراسي", "استراتيجي"],
+      to: "/partners",
+    },
+    {
+      id: "partners-study",
+      title: "شركاؤنا — دراسي",
+      subtitle: "قناة (DHS)، قناة السشنات، وقنوات الوزاريات",
+      category: "guides",
+      topic: "شركاؤنا",
+      keywords: ["شركاؤنا", "دراسي", "DHS", "السشنات", "الوزاريات"],
+      to: "/partners/study",
+    },
+    {
+      id: "partner-dhs",
+      title: partnersData.dhs.title,
+      subtitle: `دراسي · ${partnersData.dhs.subtitle}`,
+      category: "guides",
+      topic: "شركاؤنا",
+      keywords: ["DHS", "قناة DHS", "شركاؤنا", "دراسي"],
+      to: "/partners/study",
+    },
+    {
+      id: "partner-sessions",
+      title: `${partnersData.sessions.title} (Study With Us)`,
+      subtitle: partnersData.sessions.summary,
+      category: "guides",
+      topic: "شركاؤنا",
+      keywords: ["قناة السشنات", "Study With Us", "سشنات", "شفتات", "شركاؤنا", "دراسي"],
+      to: "/partners/study/sessions",
+    },
+    {
+      id: "partner-ministerial-root",
+      title: "قنوات الوزاريات",
+      subtitle: "قنوات الأسئلة والحلول الوزارية لجميع المواد",
+      category: "guides",
+      topic: "شركاؤنا",
+      keywords: ["قنوات الوزاريات", "وزاريات", "IMEQ", "شركاؤنا", "دراسي"],
+      to: "/partners/study/ministerial",
+    },
+    ...partnersData.ministerialChannels.map((channel, index) => ({
+      id: `partner-ministerial-${index}`,
+      title: channel.title,
+      subtitle: "قنوات الوزاريات · شركاؤنا — دراسي",
+      category: "guides" as const,
+      topic: "شركاؤنا",
+      keywords: [channel.title, "وزاريات", "قنوات الوزاريات", "شركاؤنا"],
+      to: "/partners/study/ministerial",
+    })),
+    {
+      id: "partners-strategic-crossroads",
+      title: `${partnersData.crossroads.title} — استراتيجي`,
+      subtitle: partnersData.crossroads.ideaText,
+      category: "guides",
+      topic: "شركاؤنا",
+      keywords: ["استراتيجي", "مفترق الطرق", "فكرة المفترق", "تيم تطوعي", "شركاؤنا"],
+      to: "/partners/strategic",
+    },
+  );
 
   return items;
 }

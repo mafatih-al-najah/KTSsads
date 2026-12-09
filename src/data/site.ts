@@ -7,9 +7,8 @@ export const site = {
   telegramChannel: "https://t.me/sad6ths",
   sanaatChannel: "https://t.me/ii999uu",
   whatsappGroup: "https://wa.me/qr/PUOF24PJJNW6A1?s=r",
-  contactUsername: "accKTS",
+  contactUsername: "O770ooo",
   email: "Sad6kts@gmail.com",
-  donateUsername: "i1_h0",
 
   // 🖼️ شعار الموقع: الصق هنا رابط الصورة المباشر (ينتهي بـ .png أو .jpg).
   // إذا تركته فارغاً "" يظهر الشعار الحالي الموجود بملفات الموقع.
@@ -2059,6 +2058,397 @@ export const notesTracks: NotesTrack[] = [
   },
 ];
 
+const sharedArabicIndicatedLiterature: StudyResource[] = [
+  {
+    label: "كتاب الأدب المؤشر — المبدع في الأدب",
+    teacher: "مهدي",
+    year: "2027",
+    parts: [
+      {
+        label: "الكتاب المؤشر كاملاً",
+        url: "https://drive.google.com/file/d/10v_17yllz1j05v1UDEWLOZB6LR1850kW/view?usp=drivesdk",
+        telegramUrl: "",
+      },
+    ],
+  },
+];
+
+// 📗 الكتب المؤشرة — المتميزين (خانة «الفصول»)
+export const indicatedExcellenceChapterBooks: NotesBySection = {
+  arabic: {
+    "part-one/literature": sharedArabicIndicatedLiterature,
+  },
+  biology: {
+    "chapter-1": [
+      {
+        label: "كتاب الأحياء المؤشر — الفصل الأول (متميزين)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1_FuNX15WO37ARthNDSCWi9dz0Eg9wj6R/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-2": [
+      {
+        label: "كتاب الأحياء المؤشر — الفصل الثاني (متميزين)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1HIR1ee9I-yZUTmdYKc9JdQ_O1BD9K-kG/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
+  physics: {
+    "chapter-2": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل الثاني (متميزين)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1RDpvO8OuO27H0HDyZhjxxVLWpvqWv4iB/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-4": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل الرابع (متميزين)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1Vww_hnr6GH7_sU95fspAEDVQJPScmDTS/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-5": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل الخامس (متميزين)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1syqrV1mK9pAnvO-0AmmiMfS5CY_Ol1Fv/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-6": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل السادس (متميزين)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1yf6EnUWkJ8q7QU06ZPM5BDdwlAFo0esj/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-7": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل السابع (متميزين)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1UykYNeU1m4ROH-XbKfesQjeKChVE7wbX/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-8": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل الثامن (متميزين)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1ZLJpWneTT-zqa_Z_1a2BcTy6orMkM1JZ/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-9": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل التاسع (متميزين)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/16XR7hB3PRMX3C9Qxgmhj63hJuAYqi41G/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
+};
+
+// 📗 الكتب المؤشرة — المتميزين (خانة «الواجبات»)
+export const indicatedExcellenceHomeworkBooks: NotesBySection = {};
+
+// 📘 الكتب المؤشرة — المنهج العربي (خانة «الفصول»)
+export const indicatedArabicChapterBooks: NotesBySection = {
+  arabic: {
+    "part-one/literature": sharedArabicIndicatedLiterature,
+  },
+  biology: {
+    "chapter-1": [
+      {
+        label: "كتاب الأحياء المؤشر — الفصل الأول (منهج عربي)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1RCo4WxKy-CjcSL7Jq8Pq8CTcst7YS7QN/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-2": [
+      {
+        label: "كتاب الأحياء المؤشر — الفصل الثاني (منهج عربي)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/141UlLxsFd7ZHB1aDZAhm1TSvISsHMRw8/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-3": [
+      {
+        label: "كتاب الأحياء المؤشر — الفصل الثالث (منهج عربي)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1YyXi8mMUuv5TvVAQoS49k1VLKdKW--5V/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
+  physics: {
+    "chapter-1": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل الأول (منهج عربي)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1JRIFKXWItc49PIMFW69qLjFasW1nO66m/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-2": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل الثاني (منهج عربي)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1PJmhJiACdRzKo5uFttmKd3FILUNFatc3/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-3": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل الثالث (منهج عربي)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1_E4GsMm0edvRejQwOcsi1_9t4f29lj9G/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-4": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل الرابع (منهج عربي)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1EocDOSNSkBPOUXiFnrZQYmMp-pBNMcH8/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-5": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل الخامس (منهج عربي)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1HnU4CB7KKhC2fQ4cXs1P0wCs8XemGBL2/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-6": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل السادس (منهج عربي)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1eGYoJBslnApQg-ppD960nbQZqqzROMx7/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-7": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل السابع (منهج عربي)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1GC9KImz-Tw0A_ETsWgOus0uyCZdOX-Tw/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-8": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل الثامن (منهج عربي)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1Y86SFV9PqHbrxHAekiR91zGOx6_ZvGKK/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-9": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل التاسع (منهج عربي)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/18CCscg_ETu-Op-1YDA7ixiH-q9L1e9HT/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
+};
+
+// 📘 الكتب المؤشرة — المنهج العربي (خانة «الواجبات»)
+export const indicatedArabicHomeworkBooks: NotesBySection = {};
+
+export const indicatedTracks: NotesTrack[] = [
+  {
+    slug: "teachers",
+    title: "الكتب المؤشرة — المتميزين",
+    structure: teacherStudyStructure,
+    chapters: indicatedExcellenceChapterBooks,
+    homework: indicatedExcellenceHomeworkBooks,
+  },
+  {
+    slug: "arabic",
+    title: "الكتب المؤشرة — المنهج العربي",
+    structure: teacherStudyStructure.map((item) =>
+      item.slug === "french"
+        ? {
+            ...item,
+            note: "لطلاب المتفوقين فقط",
+          }
+        : item,
+    ),
+    chapters: indicatedArabicChapterBooks,
+    homework: indicatedArabicHomeworkBooks,
+  },
+];
+
+export function indicatedDisplaySections(
+  subject: (typeof teacherStudyStructure)[number],
+): TeacherStudySection[] {
+  if (subject.slug !== "arabic") return subject.sections;
+  return [
+    { slug: "grammar", label: "القواعد" },
+    { slug: "literature", label: "الأدب" },
+  ];
+}
+
+function indicatedLookupKeys(subjectSlug: string, sectionKey: string): string[] {
+  if (subjectSlug === "arabic") {
+    if (sectionKey === "grammar" || sectionKey === "literature") {
+      return [
+        sectionKey,
+        `part-one/${sectionKey}`,
+        `part-two/${sectionKey}`,
+        `${sectionKey}/part-one`,
+        `${sectionKey}/part-two`,
+      ];
+    }
+    if (sectionKey.includes("/")) {
+      const [first, second] = sectionKey.split("/");
+      const swapped = `${second}/${first}`;
+      return swapped === sectionKey ? [sectionKey] : [sectionKey, swapped];
+    }
+  }
+  return [sectionKey];
+}
+
+export function indicatedResourcesForKey(
+  track: NotesTrack,
+  subjectSlug: string,
+  sectionKey: string,
+): StudyResource[] {
+  return indicatedLookupKeys(subjectSlug, sectionKey).flatMap((key) => [
+    ...(track.chapters[subjectSlug]?.[key] ?? []),
+    ...(track.homework[subjectSlug]?.[key] ?? []),
+  ]);
+}
+
+export function indicatedChildrenForSection(
+  track: NotesTrack,
+  subjectSlug: string,
+  section: TeacherStudySection,
+): { slug: string; label: string }[] {
+  return (section.children ?? []).filter(
+    (child) =>
+      indicatedResourcesForKey(track, subjectSlug, `${section.slug}/${child.slug}`).length > 0,
+  );
+}
+
+export function indicatedSectionsForSubject(
+  track: NotesTrack,
+  subject: (typeof teacherStudyStructure)[number],
+): TeacherStudySection[] {
+  return indicatedDisplaySections(subject).filter((section) => {
+    if (section.children?.length) {
+      return indicatedChildrenForSection(track, subject.slug, section).length > 0;
+    }
+    return indicatedResourcesForKey(track, subject.slug, section.slug).length > 0;
+  });
+}
+
+export function indicatedSubjectsForTrack(
+  track: NotesTrack,
+): (typeof teacherStudyStructure)[number][] {
+  return track.structure.filter(
+    (subject) => indicatedSectionsForSubject(track, subject).length > 0,
+  );
+}
+
 // تبقى أسماء جميع المدرسين محفوظة أعلاه، لكن لا يظهر إلا من لديه ملزمة أو واجب.
 // لإرجاع مدرس مخفي، أضف له ملزمة واحدة على الأقل في القسم نفسه.
 export function teachersWithNotes(track: NotesTrack, subjectSlug: string): Teacher[] {
@@ -2089,3 +2479,47 @@ export const teacherAds: {
 }[] = [
   // { title: "دورة الرياضيات المكثفة", teacher: "أ. أحمد", subject: "الرياضيات", body: "تفاصيل الإعلان هنا", telegram: "https://t.me/username" },
 ];
+
+export type PartnerLink = {
+  title: string;
+  url: string;
+  badge?: string;
+};
+
+export const partnersData = {
+  dhs: {
+    title: "قناة (DHS)",
+    subtitle: "الشريك الدراسي الأبرز — مجتمع طلابي متكامل ومحتوى تعليمي موثوق",
+    url: "https://t.me/a6th_dhs",
+  },
+  sessions: {
+    title: "قناة السشنات",
+    telegramUrl: "https://t.me/ii999uu",
+    websiteUrl: "https://edu.zkkm.org/",
+    summary:
+      "بأفضل طريقة ممكن أن تعيشها من التجربة الدراسية، ليست فقط قناة بل مجتمع دراسي كامل، منتظم، وبدراسات علمية لإعطاء أفضل تجربة يمكن الحصول عليها.",
+    shifts: [
+      { emoji: "🌅", label: "الشفت الصباحي", time: "5:00 AM – 1:00 PM" },
+      { emoji: "🌆", label: "الشفت المسائي", time: "1:00 PM – 9:00 PM" },
+      { emoji: "🌙", label: "الشفت الليلي", time: "9:00 PM – 5:00 AM" },
+    ],
+  },
+  ministerialChannels: [
+    { title: "وزاريات التربية الإسلامية", url: "https://t.me/IMEQ_Islamic" },
+    { title: "وزاريات اللغة العربية", url: "https://t.me/IMEQ_Arabic" },
+    { title: "وزاريات اللغة الإنكليزية", url: "https://t.me/IMEQ_English" },
+    { title: "وزاريات الأحياء", url: "https://t.me/IMEQ_Biology" },
+    { title: "وزاريات الرياضيات", url: "https://t.me/IMEQ_Mathematics" },
+    { title: "وزاريات الكيمياء", url: "https://t.me/IMEQ_Chemistry" },
+    { title: "وزاريات الفيزياء", url: "https://t.me/IMEQ_Physics" },
+    { title: "وزاريات اللغة الفرنسية", url: "https://t.me/IMEQ_French" },
+    { title: "وزاريات التاريخ", url: "https://t.me/IMEQ_History" },
+  ] satisfies PartnerLink[],
+  crossroads: {
+    title: "مفترق الطرق",
+    telegramUrl: "https://t.me/Crossroadsy",
+    websiteUrl: "https://crosroads.netlify.app",
+    botUrl: "https://t.me/cross_roads_team_bot",
+    ideaText: "مفترق الطرق هو تيم تطوعي يهدف إلى دعم أفكار الشباب من خلال الفعاليات المتنوعة.",
+  },
+};

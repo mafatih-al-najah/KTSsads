@@ -17,8 +17,9 @@ export const nav = [
   { to: "/excellence", label: "امتيازات المتميزين 2026" },
   { to: "/minimums", label: "الحدود الدنيا 2026" },
   { to: "/tips", label: "نصائح الطلاب" },
-  { to: "/donate", label: "تبرع وادعم" },
+  { to: "/partners", label: "شركاؤنا" },
   { to: "/about", label: "من نحن" },
+  { to: "/suggestions", label: "الاقتراحات" },
   { to: "/contact", label: "تواصل معنا" },
 ] as const;
 
@@ -210,7 +211,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 to={n.to}
                 onClick={smoothScrollToTop}
                 activeOptions={{ exact: n.to === "/" }}
-                className="nav-link-line whitespace-nowrap shrink-0 rounded-lg px-2.5 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                className="nav-link-line whitespace-nowrap shrink-0 rounded-lg px-2 py-2 text-[13.5px] font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground 2xl:px-2.5 2xl:text-sm"
                 activeProps={{ className: "!text-primary !font-bold" }}
               >
                 {n.label}

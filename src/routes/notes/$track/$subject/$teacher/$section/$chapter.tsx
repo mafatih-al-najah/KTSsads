@@ -1,10 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ArrowDown, BookOpen } from "lucide-react";
+import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
+import { ArrowLeft, BookOpen, ClipboardList } from "lucide-react";
 import { ResourceLibrary } from "@/components/ResourceLibrary";
 import { meta, PageHero } from "@/components/SiteShell";
 import { findTeacherWithNotes, notesTracks } from "@/data/site";
 import { BackLink, NotFoundSection } from "@/components/NotesNav";
-import { createAnchorClickHandler } from "@/lib/smooth-scroll";
+import { smoothScrollToTop } from "@/lib/smooth-scroll";
 
 export const Route = createFileRoute("/notes/$track/$subject/$teacher/$section/$chapter")({
   head: ({ params }) => {
@@ -24,6 +24,7 @@ export const Route = createFileRoute("/notes/$track/$subject/$teacher/$section/$
 });
 
 function ChapterPage() {
+  const { pathname } = useLocation();
   const {
     track: trackSlug,
     subject: subjectSlug,
@@ -31,11 +32,15 @@ function ChapterPage() {
     section: kind,
     chapter: chapterSlug,
   } = Route.useParams();
+  if (
+    pathname.replace(/\/$/, "") !==
+    `/notes/${trackSlug}/${subjectSlug}/${teacherSlug}/${kind}/${chapterSlug}`
+  ) {
+    return <Outlet />;
+  }
   const track = notesTracks.find((t) => t.slug === trackSlug);
   const subject = track?.structure.find((s) => s.slug === subjectSlug);
-  const teacher = track
-    ? findTeacherWithNotes(track, subjectSlug, teacherSlug)
-    : undefined;
+  const teacher = track ? findTeacherWithNotes(track, subjectSlug, teacherSlug) : undefined;
   if (!track || !subject || !teacher) return <NotFoundSection />;
 
   if (subject.slug === "french") {
@@ -75,6 +80,7 @@ function ChapterPage() {
   const chapter = subject.sections.find((s) => s.slug === chapterSlug);
   if (!chapter || (kind !== "chapters" && kind !== "homework")) return <NotFoundSection />;
   const isHomework = kind === "homework";
+  const Icon = isHomework ? ClipboardList : BookOpen;
   const allNotes = isHomework ? track.homework : track.chapters;
   const notesForSubject = allNotes[subject.slug] ?? {};
   const teacherName = teacher.name;
@@ -105,37 +111,34 @@ function ChapterPage() {
           label={`العودة إلى ${isHomework ? "الواجبات" : "الفصول"}`}
         />
         {chapter.children ? (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {chapter.children.map((child, index) => (
-                <a
-                  key={child.slug}
-                  href={`#${child.slug}`}
-                  data-tactile="true"
-                  onClick={createAnchorClickHandler(child.slug)}
-                  className="card-lift card-glow rise group flex min-h-32 items-center gap-4 rounded-3xl border border-border/80 bg-card/90 p-6 shadow-sm backdrop-blur-sm"
-                  style={{ animationDelay: `${index * 60}ms` }}
-                >
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
-                    <BookOpen className="h-6 w-6" />
-                  </span>
-                  <h2 className="flex-1 font-display text-lg font-extrabold transition-colors group-hover:text-primary">
-                    {child.label}
-                  </h2>
-                  <ArrowDown className="h-4 w-4 shrink-0 text-muted-foreground opacity-60 transition duration-200 group-hover:translate-y-0.5 group-hover:text-primary" />
-                </a>
-              ))}
-            </div>
-            {chapter.children.map((child) => (
-              <section key={child.slug} id={child.slug} className="mt-8 scroll-mt-24 border-t pt-6">
-                <h2 className="font-display text-xl font-extrabold">{child.label}</h2>
-                <ResourceLibrary
-                  resources={notesForTeacher[`${chapter.slug}/${child.slug}`] ?? []}
-                  emptyText={empty}
-                />
-              </section>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {chapter.children.map((child, index) => (
+              <Link
+                key={child.slug}
+                to="/notes/$track/$subject/$teacher/$section/$chapter/$child"
+                params={{
+                  track: track.slug,
+                  subject: subject.slug,
+                  teacher: teacher.slug,
+                  section: kind,
+                  chapter: chapter.slug,
+                  child: child.slug,
+                }}
+                data-tactile="true"
+                onClick={smoothScrollToTop}
+                className="card-lift card-glow rise group flex min-h-32 items-center gap-4 rounded-3xl border border-border/80 bg-card/90 p-6 shadow-sm backdrop-blur-sm"
+                style={{ animationDelay: `${index * 60}ms` }}
+              >
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
+                  <Icon className="h-6 w-6" />
+                </span>
+                <h2 className="flex-1 font-display text-lg font-extrabold transition-colors group-hover:text-primary">
+                  {child.label}
+                </h2>
+                <ArrowLeft className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition duration-200 group-hover:-translate-x-1 group-hover:opacity-100" />
+              </Link>
             ))}
-          </>
+          </div>
         ) : (
           <ResourceLibrary resources={notesForTeacher[chapter.slug] ?? []} emptyText={empty} />
         )}

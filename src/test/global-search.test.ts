@@ -16,12 +16,12 @@ describe("global-search", () => {
     expect(results[0]?.to).toBe("/notes/teachers/physics/issam-alshamri/chapters/chapter-1");
   });
 
-  it("resolves nested Arabic section hashes for grammar notes", () => {
+  it("resolves nested Arabic section route directly to the grammar page", () => {
     const index = buildSearchIndex();
     const results = searchContent("اسلوب الاستفهام", "notes", index);
     expect(results.length).toBeGreaterThan(0);
-    expect(results[0]?.to).toBe("/notes/teachers/arabic/aqil-alzubaidi/chapters/part-one");
-    expect(results[0]?.hash).toBe("grammar");
+    expect(results[0]?.to).toBe("/notes/teachers/arabic/aqil-alzubaidi/chapters/part-one/grammar");
+    expect(results[0]?.hash).toBeUndefined();
   });
 
   it("finds books by Arabic title regardless of hamza spelling", () => {
@@ -64,5 +64,21 @@ describe("global-search", () => {
   it("returns empty array when no items match", () => {
     const index = buildSearchIndex();
     expect(searchContent("كلمة_غير_موجودة_12345", "all", index)).toEqual([]);
+  });
+
+  it("indexes populated indicated books with direct chapter links and hides empty indicated subjects", () => {
+    const index = buildSearchIndex();
+    const litResults = searchContent("المبدع في الادب", "books", index);
+    expect(litResults.length).toBe(2);
+    expect(
+      litResults.some(
+        (r) => r.to === "/notes/indicated/arabic/arabic/literature" && r.hash === undefined,
+      ),
+    ).toBe(true);
+
+    const physResult = searchContent("الفيزياء المؤشر الفصل الرابع متميزين", "books", index);
+    expect(physResult[0]?.to).toBe("/notes/indicated/teachers/physics/chapter-4");
+
+    expect(index.some((item) => item.id === "indicated-subject-teachers-math")).toBe(false);
   });
 });

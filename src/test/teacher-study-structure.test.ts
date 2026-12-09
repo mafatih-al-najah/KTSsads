@@ -6,6 +6,10 @@ import {
   chapterNotes,
   findTeacherWithNotes,
   homeworkNotes,
+  indicatedResourcesForKey,
+  indicatedSectionsForSubject,
+  indicatedSubjectsForTrack,
+  indicatedTracks,
   notesTracks,
   subjectTeachers,
   teachersWithNotes,
@@ -20,6 +24,17 @@ describe("teacher study structure", () => {
   it("offers excellence and Arabic-curriculum tracks with all eight subjects", () => {
     expect(notesTracks.map((t) => t.title)).toEqual(["ملازم المتميزين", "ملازم المنهج العربي"]);
     for (const t of notesTracks) expect(t.structure).toHaveLength(8);
+  });
+
+  it("offers indicated books tracks with identical subjects and sections without additions or deletions", () => {
+    expect(indicatedTracks.map((t) => t.title)).toEqual([
+      "الكتب المؤشرة — المتميزين",
+      "الكتب المؤشرة — المنهج العربي",
+    ]);
+    expect(indicatedTracks.map((t) => t.slug)).toEqual(notesTracks.map((t) => t.slug));
+    for (let i = 0; i < notesTracks.length; i += 1) {
+      expect(indicatedTracks[i]?.structure).toEqual(notesTracks[i]?.structure);
+    }
   });
 
   it("Arabic curriculum French is for outstanding students and includes old and new curricula", () => {
@@ -94,10 +109,16 @@ describe("teacher study structure", () => {
     const excellence = notesTracks.find((track) => track.slug === "teachers");
     if (!excellence) throw new Error("Missing excellence track");
 
-    expect(teachersWithNotes(excellence, "physics").some((teacher) => teacher.slug === "motaz-alwadi")).toBe(false);
-    expect(teachersWithNotes(excellence, "physics").some((teacher) => teacher.slug === "issam-alshamri")).toBe(true);
+    expect(
+      teachersWithNotes(excellence, "physics").some((teacher) => teacher.slug === "motaz-alwadi"),
+    ).toBe(false);
+    expect(
+      teachersWithNotes(excellence, "physics").some((teacher) => teacher.slug === "issam-alshamri"),
+    ).toBe(true);
     expect(findTeacherWithNotes(excellence, "physics", "motaz-alwadi")).toBeUndefined();
-    expect(subjectTeachers["physics"]?.some((teacher) => teacher.slug === "motaz-alwadi")).toBe(true);
+    expect(subjectTeachers["physics"]?.some((teacher) => teacher.slug === "motaz-alwadi")).toBe(
+      true,
+    );
   });
 
   it("applies teacher visibility separately to each notes track", () => {
@@ -140,5 +161,84 @@ describe("teacher study structure", () => {
         }
       }
     }
+  });
+
+  it("hides empty subjects, chapters, and Arabic parts in indicated books while keeping valid Drive links", () => {
+    const excellenceIndicated = indicatedTracks.find((t) => t.slug === "teachers");
+    const arabicIndicated = indicatedTracks.find((t) => t.slug === "arabic");
+    if (!excellenceIndicated || !arabicIndicated) throw new Error("Missing indicated track");
+
+    expect(indicatedSubjectsForTrack(excellenceIndicated).map((s) => s.slug)).toEqual([
+      "arabic",
+      "physics",
+      "biology",
+    ]);
+    expect(indicatedSubjectsForTrack(arabicIndicated).map((s) => s.slug)).toEqual([
+      "arabic",
+      "physics",
+      "biology",
+    ]);
+
+    const excBio = excellenceIndicated.structure.find((s) => s.slug === "biology");
+    const excPhys = excellenceIndicated.structure.find((s) => s.slug === "physics");
+    const arbBio = arabicIndicated.structure.find((s) => s.slug === "biology");
+    const arbPhys = arabicIndicated.structure.find((s) => s.slug === "physics");
+    const arbArabic = arabicIndicated.structure.find((s) => s.slug === "arabic");
+    if (!excBio || !excPhys || !arbBio || !arbPhys || !arbArabic) {
+      throw new Error("Missing indicated subject");
+    }
+
+    expect(indicatedSectionsForSubject(excellenceIndicated, excBio).map((s) => s.slug)).toEqual([
+      "chapter-1",
+      "chapter-2",
+    ]);
+    expect(indicatedSectionsForSubject(excellenceIndicated, excPhys).map((s) => s.slug)).toEqual([
+      "chapter-2",
+      "chapter-4",
+      "chapter-5",
+      "chapter-6",
+      "chapter-7",
+      "chapter-8",
+      "chapter-9",
+    ]);
+    expect(indicatedSectionsForSubject(arabicIndicated, arbBio).map((s) => s.slug)).toEqual([
+      "chapter-1",
+      "chapter-2",
+      "chapter-3",
+    ]);
+    expect(indicatedSectionsForSubject(arabicIndicated, arbPhys)).toHaveLength(9);
+
+    for (const [track, label] of [
+      [excellenceIndicated, "excellence"],
+      [arabicIndicated, "arabic"],
+    ] as const) {
+      const arabicSubject = track.structure.find((s) => s.slug === "arabic");
+      if (!arabicSubject) throw new Error(`Missing arabic subject in ${label}`);
+      const visibleArabicSections = indicatedSectionsForSubject(track, arabicSubject);
+      expect(visibleArabicSections.map((s) => s.slug)).toEqual(["literature"]);
+      const literatureSection = visibleArabicSections[0];
+      if (!literatureSection) throw new Error(`Missing literature section in ${label}`);
+      expect(literatureSection.children).toBeUndefined();
+      expect(indicatedResourcesForKey(track, "arabic", literatureSection.slug)).toHaveLength(1);
+    }
+
+    let totalBooks = 0;
+    for (const track of indicatedTracks) {
+      for (const sections of Object.values(track.chapters)) {
+        for (const resources of Object.values(sections ?? {})) {
+          for (const resource of resources ?? []) {
+            totalBooks += 1;
+            for (const part of resource.parts) {
+              const links = pdfLinks(part.url);
+              expect(links.isDrive).toBe(true);
+              expect(driveViewUrl(part.url)).toMatch(
+                /^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view$/,
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(totalBooks).toBe(23); // 1 shared Arabic book counted in both tracks + 21 unique Science books
   });
 });
