@@ -10,6 +10,7 @@ import {
   fetchPendingSuggestions,
   fetchSuggestions,
   getOwnerSession,
+  isOwnerUser,
   mapOwnerUsernameToEmail,
   OWNER_EMAIL,
   OWNER_USERNAME,
@@ -120,9 +121,13 @@ describe("Supabase configuration & suggestion utilities", () => {
   it("uses the exact configured Supabase URL, publishable key, and owner username mapping", () => {
     expect(SUPABASE_URL).toBe("https://goccwwzasuimuekszxjc.supabase.co");
     expect(SUPABASE_PUBLISHABLE_KEY).toBe("sb_publishable_mOPR3DlEsbyHVRqAUtMVig_4yvUmQHq");
-    expect(mapOwnerUsernameToEmail(OWNER_USERNAME)).toBe(OWNER_EMAIL);
-    expect(mapOwnerUsernameToEmail("Domusteon")).toBe(OWNER_EMAIL);
+    expect(OWNER_EMAIL).toBe("Sx97623@gmail.com");
+    expect(mapOwnerUsernameToEmail(OWNER_USERNAME)).toBe("Sx97623@gmail.com");
+    expect(mapOwnerUsernameToEmail("Domusteon")).toBe("Sx97623@gmail.com");
     expect(mapOwnerUsernameToEmail("visitor_user")).toBeNull();
+    expect(isOwnerUser({ email: "sx97623@gmail.com" })).toBe(true);
+    expect(isOwnerUser({ email: "Sx97623@gmail.com" })).toBe(true);
+    expect(isOwnerUser({ email: "other@example.com" })).toBe(false);
   });
 
   it("sanitizes suggestion content and author name safely", () => {

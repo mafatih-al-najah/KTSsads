@@ -4,7 +4,7 @@ export const SUPABASE_URL = "https://goccwwzasuimuekszxjc.supabase.co";
 export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mOPR3DlEsbyHVRqAUtMVig_4yvUmQHq";
 
 export const OWNER_USERNAME = "Domustéon";
-export const OWNER_EMAIL = "domusteon@platform.local";
+export const OWNER_EMAIL = "Sx97623@gmail.com";
 
 export const SUGGESTION_MAX_LENGTH = 400;
 export const AUTHOR_NAME_MAX_LENGTH = 60;
@@ -123,7 +123,7 @@ export function mapOwnerUsernameToEmail(rawUsername: string): string | null {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-  if (normalized === "domusteon" || normalized === OWNER_EMAIL) {
+  if (normalized === "domusteon" || normalized === OWNER_EMAIL.toLowerCase()) {
     return OWNER_EMAIL;
   }
 
@@ -131,7 +131,7 @@ export function mapOwnerUsernameToEmail(rawUsername: string): string | null {
 }
 
 export function isOwnerUser(user: { email?: string | null } | null | undefined): boolean {
-  return (user?.email ?? "").trim().toLowerCase() === OWNER_EMAIL;
+  return (user?.email ?? "").trim().toLowerCase() === OWNER_EMAIL.toLowerCase();
 }
 
 export async function getOwnerSession(): Promise<OwnerSessionUser | null> {
