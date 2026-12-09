@@ -1,15 +1,25 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SuggestionsSection } from "@/components/SuggestionsSection";
 import {
+  approveSuggestion,
   computeVoteTransition,
   createSuggestion,
   DEFAULT_AUTHOR_NAME,
+  deleteSuggestion,
+  fetchPendingSuggestions,
   fetchSuggestions,
+  getOwnerSession,
+  mapOwnerUsernameToEmail,
+  OWNER_EMAIL,
+  OWNER_USERNAME,
   sanitizeAuthorName,
   sanitizeSuggestionContent,
+  signInAsOwner,
+  signOutOwner,
   sortSuggestions,
   submitSuggestionVote,
+  subscribeToOwnerAuthChanges,
   subscribeToSuggestions,
   SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL,
@@ -21,15 +31,29 @@ vi.mock("@/lib/supabaseClient", async (importOriginal) => {
   return {
     ...actual,
     fetchSuggestions: vi.fn(),
+    fetchPendingSuggestions: vi.fn(),
     createSuggestion: vi.fn(),
+    approveSuggestion: vi.fn(),
+    deleteSuggestion: vi.fn(),
     submitSuggestionVote: vi.fn(),
+    getOwnerSession: vi.fn(),
+    signInAsOwner: vi.fn(),
+    signOutOwner: vi.fn(),
+    subscribeToOwnerAuthChanges: vi.fn(() => () => {}),
     subscribeToSuggestions: vi.fn(() => () => {}),
   };
 });
 
 const mockedFetchSuggestions = vi.mocked(fetchSuggestions);
+const mockedFetchPending = vi.mocked(fetchPendingSuggestions);
 const mockedCreateSuggestion = vi.mocked(createSuggestion);
+const mockedApproveSuggestion = vi.mocked(approveSuggestion);
+const mockedDeleteSuggestion = vi.mocked(deleteSuggestion);
 const mockedSubmitVote = vi.mocked(submitSuggestionVote);
+const mockedGetOwnerSession = vi.mocked(getOwnerSession);
+const mockedSignInAsOwner = vi.mocked(signInAsOwner);
+const mockedSignOutOwner = vi.mocked(signOutOwner);
+const mockedSubscribeAuth = vi.mocked(subscribeToOwnerAuthChanges);
 const mockedSubscribe = vi.mocked(subscribeToSuggestions);
 
 const sampleSuggestions: Suggestion[] = [
@@ -39,6 +63,7 @@ const sampleSuggestions: Suggestion[] = [
     author_name: "أحمد علي",
     likes_count: 14,
     dislikes_count: 1,
+    is_approved: true,
     created_at: "2026-12-01T10:00:00.000Z",
   },
   {
@@ -47,6 +72,7 @@ const sampleSuggestions: Suggestion[] = [
     author_name: "مريم حسن",
     likes_count: 9,
     dislikes_count: 2,
+    is_approved: true,
     created_at: "2026-12-03T12:00:00.000Z",
   },
   {
@@ -55,6 +81,7 @@ const sampleSuggestions: Suggestion[] = [
     author_name: "زائر",
     likes_count: 9,
     dislikes_count: 0,
+    is_approved: true,
     created_at: "2026-12-02T08:00:00.000Z",
   },
   {
@@ -63,14 +90,39 @@ const sampleSuggestions: Suggestion[] = [
     author_name: "علي كاظم",
     likes_count: 3,
     dislikes_count: 1,
+    is_approved: true,
     created_at: "2026-12-04T09:00:00.000Z",
   },
 ];
 
+const pendingSample: Suggestion[] = [
+  {
+    id: "pend-1",
+    content: "تنظيم جلسات مراجعة مسائية لطلبة الفيزياء",
+    author_name: "زهراء علاء",
+    likes_count: 0,
+    dislikes_count: 0,
+    is_approved: false,
+    created_at: "2026-12-09T09:10:00.000Z",
+  },
+  {
+    id: "pend-2",
+    content: "إضافة قسم للأسئلة الإثرائية في الرياضيات",
+    author_name: "زائر",
+    likes_count: 0,
+    dislikes_count: 0,
+    is_approved: false,
+    created_at: "2026-12-09T09:20:00.000Z",
+  },
+];
+
 describe("Supabase configuration & suggestion utilities", () => {
-  it("uses the exact configured Supabase URL and publishable key", () => {
+  it("uses the exact configured Supabase URL, publishable key, and owner username mapping", () => {
     expect(SUPABASE_URL).toBe("https://goccwwzasuimuekszxjc.supabase.co");
     expect(SUPABASE_PUBLISHABLE_KEY).toBe("sb_publishable_mOPR3DlEsbyHVRqAUtMVig_4yvUmQHq");
+    expect(mapOwnerUsernameToEmail(OWNER_USERNAME)).toBe(OWNER_EMAIL);
+    expect(mapOwnerUsernameToEmail("Domusteon")).toBe(OWNER_EMAIL);
+    expect(mapOwnerUsernameToEmail("visitor_user")).toBeNull();
   });
 
   it("sanitizes suggestion content and author name safely", () => {
@@ -138,11 +190,14 @@ describe("Supabase configuration & suggestion utilities", () => {
   });
 });
 
-describe("SuggestionsSection UI & interactions", () => {
+describe("SuggestionsSection UI, pending moderation & owner login", () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.clearAllMocks();
     mockedFetchSuggestions.mockResolvedValue(sortSuggestions(sampleSuggestions));
+    mockedFetchPending.mockResolvedValue([]);
+    mockedGetOwnerSession.mockResolvedValue(null);
+    mockedSubscribeAuth.mockReturnValue(() => {});
     mockedSubscribe.mockReturnValue(() => {});
   });
 
@@ -150,7 +205,7 @@ describe("SuggestionsSection UI & interactions", () => {
     cleanup();
   });
 
-  it("renders suggestions ordered by likes with #1, #2, #3 rank badges", async () => {
+  it("renders approved suggestions ordered by likes with #1, #2, #3 rank badges and hides pending panel for visitors", async () => {
     render(<SuggestionsSection />);
 
     await waitFor(() => {
@@ -168,15 +223,17 @@ describe("SuggestionsSection UI & interactions", () => {
     expect(screen.getByText("#2")).toBeInTheDocument();
     expect(screen.getByText("#3")).toBeInTheDocument();
     expect(screen.queryByText("#4")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("pending-moderation-panel")).not.toBeInTheDocument();
   });
 
-  it("rejects empty/whitespace input and submits valid suggestion with 10s cooldown", async () => {
+  it("submits visitor suggestion as pending without adding to public list and shows owner-review confirmation", async () => {
     const newSuggestion: Suggestion = {
       id: "sug-new",
       content: "إضافة ملخصات مصورة للكيمياء العضوية",
       author_name: "زائر",
       likes_count: 0,
       dislikes_count: 0,
+      is_approved: false,
       created_at: "2026-12-09T12:00:00.000Z",
     };
     mockedCreateSuggestion.mockResolvedValueOnce(newSuggestion);
@@ -197,7 +254,7 @@ describe("SuggestionsSection UI & interactions", () => {
     expect(mockedCreateSuggestion).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent("يرجى كتابة اقتراح واضح قبل النشر.");
 
-    // Valid submission
+    // Valid submission -> saved as pending, warm confirmation shown
     fireEvent.change(textarea, { target: { value: "إضافة ملخصات مصورة للكيمياء العضوية" } });
     expect(screen.getByText("35 / 400")).toBeInTheDocument();
     fireEvent.click(submitBtn);
@@ -210,9 +267,11 @@ describe("SuggestionsSection UI & interactions", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("إضافة ملخصات مصورة للكيمياء العضوية")).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "شكراً لاقتراحك! سيظهر للجميع فور مراجعته والموافقة عليه من قبل المالك.",
+      );
     });
-    expect(screen.getByRole("status")).toHaveTextContent("تم نشر اقتراحك بنجاح");
+    expect(screen.queryByText("إضافة ملخصات مصورة للكيمياء العضوية")).not.toBeInTheDocument();
 
     // 10s cooldown active on submit button
     expect(screen.getByRole("button", { name: /انتظر \d+ ث/ })).toBeDisabled();
@@ -258,7 +317,6 @@ describe("SuggestionsSection UI & interactions", () => {
     });
     expect(likeBtn).toHaveAttribute("aria-pressed", "true");
 
-    // Switch from Like to Dislike -> decrements likes and increments dislikes
     fireEvent.click(dislikeBtn);
 
     await waitFor(() => {
@@ -273,7 +331,6 @@ describe("SuggestionsSection UI & interactions", () => {
     expect(dislikeBtn).toHaveAttribute("aria-pressed", "true");
     expect(likeBtn).toHaveAttribute("aria-pressed", "false");
 
-    // Simulate page reload and verify persisted vote from localStorage
     unmount();
     render(<SuggestionsSection />);
 
@@ -286,6 +343,98 @@ describe("SuggestionsSection UI & interactions", () => {
       'button[aria-label^="لم يعجبني"]',
     ) as HTMLButtonElement;
     expect(reloadedDislikeBtn).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("allows owner sign-in via bottom gateway, approves/deletes pending & published suggestions, and signs out", async () => {
+    mockedFetchPending.mockResolvedValue([...pendingSample]);
+    mockedSignInAsOwner.mockResolvedValueOnce({ email: OWNER_EMAIL });
+    mockedApproveSuggestion.mockResolvedValueOnce({
+      ...pendingSample[0]!,
+      is_approved: true,
+    });
+    mockedDeleteSuggestion.mockResolvedValue(undefined);
+    mockedSignOutOwner.mockResolvedValueOnce(undefined);
+
+    render(<SuggestionsSection />);
+
+    await waitFor(() => {
+      expect(mockedFetchSuggestions).toHaveBeenCalled();
+    });
+
+    // Open compact footer Owner Access gateway
+    const triggerBtn = screen.getByRole("button", { name: /دخول المالك/ });
+    expect(triggerBtn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(triggerBtn);
+
+    expect(
+      screen.getByText("هذه البوابة مخصصة لمالك المنصة فقط — لا يُسمح للزوار بتسجيل الدخول."),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("اسم المستخدم"), {
+      target: { value: "Domustéon" },
+    });
+    fireEvent.change(screen.getByLabelText("كلمة المرور"), {
+      target: { value: "secret-pass" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "تسجيل دخول المالك" }));
+
+    await waitFor(() => {
+      expect(mockedSignInAsOwner).toHaveBeenCalledWith({
+        username: "Domustéon",
+        password: "secret-pass",
+      });
+    });
+
+    const pendingPanel = await screen.findByTestId("pending-moderation-panel");
+    expect(pendingPanel).toHaveTextContent("اقتراحات بانتظار الموافقة");
+    expect(
+      within(pendingPanel).getByText("تنظيم جلسات مراجعة مسائية لطلبة الفيزياء"),
+    ).toBeInTheDocument();
+
+    // Approve & Publish first pending suggestion -> moves onto public approved board
+    const approveButtons = within(pendingPanel).getAllByRole("button", {
+      name: "موافقة ونشر",
+    });
+    fireEvent.click(approveButtons[0]!);
+
+    await waitFor(() => {
+      expect(mockedApproveSuggestion).toHaveBeenCalledWith("pend-1");
+    });
+    const publicList = screen.getByTestId("approved-suggestions-list");
+    await waitFor(() => {
+      expect(
+        within(publicList).getByText("تنظيم جلسات مراجعة مسائية لطلبة الفيزياء"),
+      ).toBeInTheDocument();
+    });
+
+    // Reject & Delete remaining pending suggestion
+    const rejectBtn = within(pendingPanel).getByRole("button", { name: "رفض وحذف" });
+    fireEvent.click(rejectBtn);
+
+    await waitFor(() => {
+      expect(mockedDeleteSuggestion).toHaveBeenCalledWith("pend-2");
+    });
+
+    // Delete an already-published suggestion using subtle delete button
+    const publishedDeleteBtn = within(publicList).getByRole("button", {
+      name: /حذف الاقتراح: إضافة ملخصات مركزة/,
+    });
+    fireEvent.click(publishedDeleteBtn);
+
+    await waitFor(() => {
+      expect(mockedDeleteSuggestion).toHaveBeenCalledWith("sug-4");
+    });
+
+    // Logout hides moderation panel
+    const logoutBtn = screen.getByRole("button", { name: "تسجيل الخروج" });
+    fireEvent.click(logoutBtn);
+
+    await waitFor(() => {
+      expect(mockedSignOutOwner).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId("pending-moderation-panel")).not.toBeInTheDocument();
+    });
   });
 
   it("opens the floating theme color tester and adapts section CSS variables", async () => {

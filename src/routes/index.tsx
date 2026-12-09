@@ -17,7 +17,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { meta, nav } from "@/components/SiteShell";
-import { SuggestionsSection } from "@/components/SuggestionsSection";
 import { WelcomeHero } from "@/components/WelcomeHero";
 import { createAnchorClickHandler, smoothScrollToId, smoothScrollToTop } from "@/lib/smooth-scroll";
 
@@ -43,7 +42,6 @@ const quickSectionLinks = [
   { id: "arabic-curriculum", label: "المنهج العربي" },
   { id: "books-curriculum", label: "الكتب الرسمية" },
   { id: "all-sections", label: "باقي الأقسام" },
-  { id: "suggestions", label: "الاقتراحات" },
 ] as const;
 
 function Index() {
@@ -253,10 +251,6 @@ function Index() {
           </div>
         </div>
       </section>
-
-      <div className="border-t border-border/60">
-        <SuggestionsSection id="suggestions" showThemeTester={false} />
-      </div>
     </>
   );
 }

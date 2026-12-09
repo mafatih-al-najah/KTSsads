@@ -11,29 +11,44 @@ import {
 import {
   Award,
   Check,
+  ChevronDown,
+  Clock,
   Loader2,
+  LockKeyhole,
+  LogOut,
   MessageSquarePlus,
   Palette,
   RefreshCw,
   RotateCcw,
   Send,
+  ShieldCheck,
   ThumbsDown,
   ThumbsUp,
+  Trash2,
   User,
   X,
 } from "lucide-react";
 import {
+  approveSuggestion,
   AUTHOR_NAME_MAX_LENGTH,
   computeVoteTransition,
   createSuggestion,
   DEFAULT_AUTHOR_NAME,
+  deleteSuggestion,
+  fetchPendingSuggestions,
   fetchSuggestions,
+  getOwnerSession,
+  OWNER_USERNAME,
   sanitizeSuggestionContent,
+  signInAsOwner,
+  signOutOwner,
   sortSuggestions,
   submitSuggestionVote,
+  subscribeToOwnerAuthChanges,
   subscribeToSuggestions,
   SUGGESTION_COOLDOWN_MS,
   SUGGESTION_MAX_LENGTH,
+  type OwnerSessionUser,
   type Suggestion,
   type VoteType,
 } from "@/lib/supabaseClient";
@@ -136,6 +151,18 @@ export function SuggestionsSection({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [pendingSuggestions, setPendingSuggestions] = useState<Suggestion[]>([]);
+  const [pendingLoading, setPendingLoading] = useState(false);
+  const [moderationActionIds, setModerationActionIds] = useState<Record<string, boolean>>({});
+  const [moderationError, setModerationError] = useState<string | null>(null);
+
+  const [owner, setOwner] = useState<OwnerSessionUser | null>(null);
+  const [ownerLoginOpen, setOwnerLoginOpen] = useState(false);
+  const [ownerUsername, setOwnerUsername] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
+  const [ownerAuthLoading, setOwnerAuthLoading] = useState(false);
+  const [ownerAuthError, setOwnerAuthError] = useState<string | null>(null);
+
   const [content, setContent] = useState("");
   const [authorName, setAuthorName] = useState("");
   const [isComposerFocused, setIsComposerFocused] = useState(false);
@@ -155,6 +182,8 @@ export function SuggestionsSection({
   const cardElementsRef = useRef<Map<string, HTMLElement>>(new Map());
   const prevTopsRef = useRef<Map<string, number>>(new Map());
   const shouldAnimateOrderRef = useRef(false);
+  const ownerRef = useRef<OwnerSessionUser | null>(null);
+  ownerRef.current = owner;
 
   const captureCardPositions = useCallback(() => {
     if (prefersReducedMotion) return;
@@ -205,6 +234,26 @@ export function SuggestionsSection({
     });
   }, [suggestions, prefersReducedMotion]);
 
+  const loadPendingSuggestions = useCallback(async (options?: { silent?: boolean }) => {
+    const silent = options?.silent ?? false;
+    if (!silent) {
+      setPendingLoading(true);
+    }
+    setModerationError(null);
+    try {
+      const pending = await fetchPendingSuggestions();
+      setPendingSuggestions(pending);
+    } catch (err) {
+      if (!silent) {
+        setModerationError(err instanceof Error ? err.message : "تعذّر تحميل الاقتراحات المنتظرة.");
+      }
+    } finally {
+      if (!silent) {
+        setPendingLoading(false);
+      }
+    }
+  }, []);
+
   const loadSuggestions = useCallback(
     async (options?: { animateReorder?: boolean; silent?: boolean }) => {
       const silent = options?.silent ?? false;
@@ -235,29 +284,55 @@ export function SuggestionsSection({
     setVotes(readStoredVotes());
     setCooldownSec(readCooldownRemainingSec());
 
+    let active = true;
+    void getOwnerSession().then((sessionOwner) => {
+      if (!active) return;
+      setOwner(sessionOwner);
+      if (sessionOwner) {
+        void loadPendingSuggestions();
+      }
+    });
+
+    const unsubscribeAuth = subscribeToOwnerAuthChanges((nextOwner) => {
+      if (!active) return;
+      setOwner(nextOwner);
+      if (nextOwner) {
+        void loadPendingSuggestions();
+      } else {
+        setPendingSuggestions([]);
+      }
+    });
+
+    const syncAll = () => {
+      void loadSuggestions({ animateReorder: true, silent: true });
+      if (ownerRef.current) {
+        void loadPendingSuggestions({ silent: true });
+      }
+    };
+
     if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
       const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
       const syncMotion = () => setPrefersReducedMotion(mql.matches);
       syncMotion();
       mql.addEventListener?.("change", syncMotion);
       void loadSuggestions();
-      const unsubscribe = subscribeToSuggestions(() => {
-        void loadSuggestions({ animateReorder: true, silent: true });
-      });
+      const unsubscribeRealtime = subscribeToSuggestions(syncAll);
       return () => {
+        active = false;
         mql.removeEventListener?.("change", syncMotion);
-        unsubscribe();
+        unsubscribeAuth();
+        unsubscribeRealtime();
       };
     }
 
     void loadSuggestions();
-    const unsubscribe = subscribeToSuggestions(() => {
-      void loadSuggestions({ animateReorder: true, silent: true });
-    });
+    const unsubscribeRealtime = subscribeToSuggestions(syncAll);
     return () => {
-      unsubscribe();
+      active = false;
+      unsubscribeAuth();
+      unsubscribeRealtime();
     };
-  }, [loadSuggestions]);
+  }, [loadSuggestions, loadPendingSuggestions]);
 
   useEffect(() => {
     if (cooldownSec <= 0) return;
@@ -270,7 +345,7 @@ export function SuggestionsSection({
 
   useEffect(() => {
     if (!submitSuccess) return;
-    const timer = window.setTimeout(() => setSubmitSuccess(null), 4500);
+    const timer = window.setTimeout(() => setSubmitSuccess(null), 6500);
     return () => window.clearTimeout(timer);
   }, [submitSuccess]);
 
@@ -296,7 +371,7 @@ export function SuggestionsSection({
 
     setSubmitting(true);
     try {
-      const created = await createSuggestion({
+      await createSuggestion({
         content: cleanedContent,
         authorName,
       });
@@ -305,19 +380,100 @@ export function SuggestionsSection({
       writeCooldownTimestamp(nowMs);
       setCooldownSec(Math.ceil(SUGGESTION_COOLDOWN_MS / 1000));
 
-      captureCardPositions();
-      setSuggestions((prev) => {
-        const withoutDuplicate = prev.filter((item) => item.id !== created.id);
-        return sortSuggestions([created, ...withoutDuplicate]);
-      });
+      if (owner) {
+        void loadPendingSuggestions({ silent: true });
+      }
 
       setContent("");
       setAuthorName("");
-      setSubmitSuccess("تم نشر اقتراحك بنجاح وظهر في القائمة.");
+      setSubmitSuccess("شكراً لاقتراحك! سيظهر للجميع فور مراجعته والموافقة عليه من قبل المالك.");
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "تعذّر نشر الاقتراح. حاول مرة أخرى.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleApprovePending = async (item: Suggestion) => {
+    if (moderationActionIds[item.id]) return;
+    setModerationError(null);
+    setModerationActionIds((prev) => ({ ...prev, [item.id]: true }));
+    try {
+      const approved = await approveSuggestion(item.id);
+      setPendingSuggestions((prev) => prev.filter((row) => row.id !== item.id));
+      captureCardPositions();
+      setSuggestions((prev) => {
+        const withoutDup = prev.filter((row) => row.id !== approved.id);
+        return sortSuggestions([approved, ...withoutDup]);
+      });
+    } catch (err) {
+      setModerationError(err instanceof Error ? err.message : "تعذّر اعتماد الاقتراح.");
+    } finally {
+      setModerationActionIds((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+    }
+  };
+
+  const handleDeleteSuggestion = async (item: Suggestion, fromPending: boolean) => {
+    if (moderationActionIds[item.id]) return;
+    setModerationError(null);
+    setModerationActionIds((prev) => ({ ...prev, [item.id]: true }));
+    try {
+      await deleteSuggestion(item.id);
+      if (fromPending) {
+        setPendingSuggestions((prev) => prev.filter((row) => row.id !== item.id));
+      } else {
+        captureCardPositions();
+        setSuggestions((prev) => prev.filter((row) => row.id !== item.id));
+      }
+    } catch (err) {
+      setModerationError(err instanceof Error ? err.message : "تعذّر حذف الاقتراح.");
+    } finally {
+      setModerationActionIds((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+    }
+  };
+
+  const handleOwnerLogin = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (ownerAuthLoading) return;
+    setOwnerAuthError(null);
+    setOwnerAuthLoading(true);
+    try {
+      const sessionOwner = await signInAsOwner({
+        username: ownerUsername,
+        password: ownerPassword,
+      });
+      setOwner(sessionOwner);
+      setOwnerPassword("");
+      setOwnerUsername("");
+      setOwnerLoginOpen(false);
+      await loadPendingSuggestions();
+    } catch (err) {
+      setOwnerAuthError(err instanceof Error ? err.message : "تعذّر تسجيل الدخول.");
+    } finally {
+      setOwnerAuthLoading(false);
+    }
+  };
+
+  const handleOwnerLogout = async () => {
+    if (ownerAuthLoading) return;
+    setOwnerAuthError(null);
+    setOwnerAuthLoading(true);
+    try {
+      await signOutOwner();
+      setOwner(null);
+      setPendingSuggestions([]);
+    } catch (err) {
+      setOwnerAuthError(err instanceof Error ? err.message : "تعذّر تسجيل الخروج.");
+    } finally {
+      setOwnerAuthLoading(false);
     }
   };
 
@@ -527,7 +683,7 @@ export function SuggestionsSection({
                     أضف اقتراحك
                   </h3>
                   <p className="text-xs text-muted-foreground sm:text-sm">
-                    يظهر اقتراحك فوراً للجميع ويمكن التصويت عليه مباشرة
+                    تتم مراجعة الاقتراحات ونشرها فور موافقة المالك
                   </p>
                 </div>
               </div>
@@ -660,6 +816,146 @@ export function SuggestionsSection({
           </form>
         </div>
 
+        {/* Owner Pending Moderation Panel (Visible Only When Authenticated as Domustéon) */}
+        {owner && (
+          <section
+            aria-label="اقتراحات بانتظار الموافقة"
+            data-testid="pending-moderation-panel"
+            className="announce-in relative mt-8 overflow-hidden rounded-[2rem] border bg-card/92 p-5 shadow-sm backdrop-blur-xl sm:p-7"
+            style={{
+              borderColor: "color-mix(in oklab, var(--sug-primary) 38%, var(--border))",
+              boxShadow:
+                "0 18px 46px -26px color-mix(in oklab, var(--sug-primary) 40%, transparent)",
+            }}
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent, var(--sug-primary), var(--sug-accent), transparent)",
+              }}
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
+              <div className="flex items-center gap-3">
+                <span
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-sm"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 65%, var(--sug-accent)))",
+                  }}
+                >
+                  <ShieldCheck className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="font-display text-base font-black text-foreground sm:text-lg">
+                    اقتراحات بانتظار الموافقة
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    <span className="font-mono font-bold tabular-nums">
+                      {pendingSuggestions.length}
+                    </span>{" "}
+                    قيد المراجعة قبل النشر العام
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void loadPendingSuggestions()}
+                disabled={pendingLoading}
+                className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${pendingLoading ? "animate-spin" : ""}`} />
+                <span>تحديث المعلقة</span>
+              </button>
+            </div>
+
+            {moderationError && (
+              <p
+                role="alert"
+                className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-semibold text-destructive sm:text-sm"
+              >
+                {moderationError}
+              </p>
+            )}
+
+            {pendingLoading && pendingSuggestions.length === 0 ? (
+              <div className="mt-4 space-y-3" aria-label="جاري تحميل الاقتراحات المعلقة">
+                <div className="h-20 animate-pulse rounded-2xl border border-border/60 bg-muted/50" />
+              </div>
+            ) : pendingSuggestions.length === 0 ? (
+              <div className="mt-4 rounded-2xl border border-dashed border-border/70 bg-background/55 px-4 py-6 text-center text-sm text-muted-foreground">
+                لا توجد اقتراحات بانتظار الموافقة حالياً.
+              </div>
+            ) : (
+              <ul className="mt-4 space-y-3" data-testid="pending-suggestions-list">
+                {pendingSuggestions.map((pendingItem) => {
+                  const busy = Boolean(moderationActionIds[pendingItem.id]);
+                  return (
+                    <li
+                      key={pendingItem.id}
+                      className="rounded-2xl border border-border/75 bg-background/75 p-4 transition-colors sm:p-5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
+                            <Clock className="h-3.5 w-3.5" />
+                            <span>قيد المراجعة</span>
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-display font-bold text-foreground">
+                            {pendingItem.author_name}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <time dateTime={pendingItem.created_at} className="tabular-nums">
+                            {formatSuggestionTimestamp(pendingItem.created_at)}
+                          </time>
+                        </div>
+                      </div>
+
+                      <p className="mt-2.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground sm:text-base">
+                        {pendingItem.content}
+                      </p>
+
+                      <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-border/50 pt-3">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleApprovePending(pendingItem)}
+                          className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-1.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-95 disabled:opacity-60 sm:text-sm"
+                          style={{
+                            background:
+                              "linear-gradient(135deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 65%, var(--sug-accent)))",
+                          }}
+                        >
+                          {busy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Check className="h-3.5 w-3.5" />
+                          )}
+                          <span>موافقة ونشر</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleDeleteSuggestion(pendingItem, true)}
+                          className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-1.5 text-xs font-bold text-destructive transition hover:bg-destructive hover:text-white active:scale-95 disabled:opacity-60 sm:text-sm"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>رفض وحذف</span>
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        )}
+
         {/* Live Ranked Feed Meta Header */}
         <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5">
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -734,12 +1030,13 @@ export function SuggestionsSection({
             </p>
           </div>
         ) : (
-          <ol className="mt-6 space-y-4">
+          <ol className="mt-6 space-y-4" data-testid="approved-suggestions-list">
             {suggestions.map((item, idx) => {
               const rank = idx + 1;
               const isTopThree = rank <= 3;
               const currentVote = votes[item.id] ?? null;
               const isPendingVote = Boolean(pendingVoteIds[item.id]);
+              const isModeratingItem = Boolean(moderationActionIds[item.id]);
 
               return (
                 <li
@@ -797,6 +1094,23 @@ export function SuggestionsSection({
                         {formatSuggestionTimestamp(item.created_at)}
                       </time>
                     </div>
+
+                    {owner && (
+                      <button
+                        type="button"
+                        disabled={isModeratingItem}
+                        onClick={() => void handleDeleteSuggestion(item, false)}
+                        aria-label={`حذف الاقتراح: ${item.content.slice(0, 24)}`}
+                        title="حذف الاقتراح"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/12 hover:text-destructive disabled:opacity-50"
+                      >
+                        {isModeratingItem ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" />
+                        )}
+                      </button>
+                    )}
                   </div>
 
                   <p className="relative mt-3.5 whitespace-pre-wrap break-words text-base leading-[1.85] text-foreground/95">
@@ -864,6 +1178,190 @@ export function SuggestionsSection({
             })}
           </ol>
         )}
+
+        {/* Compact, Artistic Owner Access Footer Gateway */}
+        <footer
+          aria-label="بوابة دخول المالك"
+          data-testid="owner-access-footer"
+          className="mt-14 flex flex-col items-center border-t border-border/50 pt-8"
+        >
+          {owner ? (
+            <div
+              className="flex w-full max-w-md flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card/85 px-4 py-3 shadow-sm backdrop-blur-xl"
+              style={{
+                borderColor: "color-mix(in oklab, var(--sug-primary) 32%, var(--border))",
+                boxShadow:
+                  "0 12px 30px -20px color-mix(in oklab, var(--sug-primary) 45%, transparent)",
+              }}
+            >
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm">
+                <ShieldCheck className="h-4 w-4 shrink-0" style={{ color: "var(--sug-primary)" }} />
+                <span className="font-display font-bold text-foreground">{OWNER_USERNAME}</span>
+                <span aria-hidden="true" className="text-border">
+                  ·
+                </span>
+                <span className="text-muted-foreground">وضع إدارة المالك</span>
+              </div>
+
+              <button
+                type="button"
+                disabled={ownerAuthLoading}
+                onClick={() => void handleOwnerLogout()}
+                className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border border-border/75 bg-background/80 px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-destructive/50 hover:text-destructive disabled:opacity-60"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>تسجيل الخروج</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex w-full max-w-md flex-col items-center">
+              <button
+                type="button"
+                aria-expanded={ownerLoginOpen}
+                onClick={() => {
+                  setOwnerLoginOpen((prev) => !prev);
+                  setOwnerAuthError(null);
+                }}
+                className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-2xl border bg-card/75 px-4 py-2 text-xs font-bold text-muted-foreground shadow-sm backdrop-blur-md transition-all hover:text-foreground"
+                style={{
+                  borderColor: ownerLoginOpen
+                    ? "color-mix(in oklab, var(--sug-primary) 45%, var(--border))"
+                    : "color-mix(in oklab, var(--sug-primary) 20%, var(--border))",
+                }}
+              >
+                <LockKeyhole className="h-3.5 w-3.5" style={{ color: "var(--sug-primary)" }} />
+                <span>دخول المالك</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                    ownerLoginOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {ownerLoginOpen && (
+                <div
+                  className="announce-in relative mt-3 w-full overflow-hidden rounded-3xl border bg-card/90 p-5 backdrop-blur-xl sm:p-6"
+                  style={{
+                    borderColor: "color-mix(in oklab, var(--sug-primary) 34%, var(--border))",
+                    boxShadow:
+                      "0 20px 48px -24px color-mix(in oklab, var(--sug-primary) 45%, transparent)",
+                  }}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                    style={{
+                      background:
+                        "linear-gradient(90deg, transparent, var(--sug-accent), var(--sug-primary), transparent)",
+                    }}
+                  />
+
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-white"
+                      style={{
+                        background:
+                          "linear-gradient(135deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 65%, var(--sug-accent)))",
+                      }}
+                    >
+                      <LockKeyhole className="h-4 w-4" />
+                    </span>
+                    <h4 className="font-display text-sm font-black text-foreground sm:text-base">
+                      دخول المالك
+                    </h4>
+                  </div>
+
+                  <p
+                    className="mt-3 rounded-xl border px-3 py-2 text-xs font-semibold leading-relaxed text-foreground/90"
+                    style={{
+                      borderColor: "color-mix(in oklab, var(--sug-primary) 26%, transparent)",
+                      backgroundColor: "color-mix(in oklab, var(--sug-primary) 8%, transparent)",
+                    }}
+                  >
+                    هذه البوابة مخصصة لمالك المنصة فقط — لا يُسمح للزوار بتسجيل الدخول.
+                  </p>
+
+                  <form onSubmit={handleOwnerLogin} noValidate className="mt-4 space-y-3">
+                    <div>
+                      <label
+                        htmlFor={`${id}-owner-username`}
+                        className="mb-1 block text-xs font-bold text-muted-foreground"
+                      >
+                        اسم المستخدم
+                      </label>
+                      <input
+                        id={`${id}-owner-username`}
+                        type="text"
+                        dir="ltr"
+                        autoComplete="username"
+                        value={ownerUsername}
+                        onChange={(e) => {
+                          setOwnerUsername(e.target.value);
+                          if (ownerAuthError) setOwnerAuthError(null);
+                        }}
+                        placeholder="Domustéon"
+                        className="h-10 w-full rounded-xl border border-border/80 bg-background/85 px-3 text-left text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor={`${id}-owner-password`}
+                        className="mb-1 block text-xs font-bold text-muted-foreground"
+                      >
+                        كلمة المرور
+                      </label>
+                      <input
+                        id={`${id}-owner-password`}
+                        type="password"
+                        dir="ltr"
+                        autoComplete="current-password"
+                        value={ownerPassword}
+                        onChange={(e) => {
+                          setOwnerPassword(e.target.value);
+                          if (ownerAuthError) setOwnerAuthError(null);
+                        }}
+                        placeholder="••••••••"
+                        className="h-10 w-full rounded-xl border border-border/80 bg-background/85 px-3 text-left text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                      />
+                    </div>
+
+                    {ownerAuthError && (
+                      <p
+                        role="alert"
+                        className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive"
+                      >
+                        {ownerAuthError}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={ownerAuthLoading}
+                      className="inline-flex min-h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60 sm:text-sm"
+                      style={{
+                        background:
+                          "linear-gradient(135deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 62%, var(--sug-accent)))",
+                      }}
+                    >
+                      {ownerAuthLoading ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>جاري التحقق...</span>
+                        </>
+                      ) : (
+                        <>
+                          <LockKeyhole className="h-4 w-4" />
+                          <span>تسجيل دخول المالك</span>
+                        </>
+                      )}
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
+          )}
+        </footer>
       </div>
 
       {/* Compact Floating Preview Color-Picker Tester */}

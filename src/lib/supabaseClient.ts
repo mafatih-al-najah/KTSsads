@@ -3,6 +3,9 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 export const SUPABASE_URL = "https://goccwwzasuimuekszxjc.supabase.co";
 export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mOPR3DlEsbyHVRqAUtMVig_4yvUmQHq";
 
+export const OWNER_USERNAME = "Domustéon";
+export const OWNER_EMAIL = "domusteon@platform.local";
+
 export const SUGGESTION_MAX_LENGTH = 400;
 export const AUTHOR_NAME_MAX_LENGTH = 60;
 export const DEFAULT_AUTHOR_NAME = "زائر";
@@ -10,12 +13,17 @@ export const SUGGESTION_COOLDOWN_MS = 10_000;
 
 export type VoteType = "like" | "dislike";
 
+export type OwnerSessionUser = {
+  email: string;
+};
+
 export type Suggestion = {
   id: string;
   content: string;
   author_name: string;
   likes_count: number;
   dislikes_count: number;
+  is_approved: boolean;
   created_at: string;
 };
 
@@ -25,6 +33,7 @@ export type SuggestionInsert = {
   author_name: string;
   likes_count?: number;
   dislikes_count?: number;
+  is_approved?: boolean;
   created_at?: string;
 };
 
@@ -33,6 +42,7 @@ export type SuggestionUpdate = {
   author_name?: string;
   likes_count?: number;
   dislikes_count?: number;
+  is_approved?: boolean;
 };
 
 export type SuggestionsDatabase = {
@@ -66,7 +76,7 @@ function createReusableSupabaseFetch(supabaseKey: string): typeof fetch {
       new Headers(init.headers).forEach((value, key) => headers.set(key, value));
     }
 
-    // Supabase publishable keys are opaque API keys rather than JWT bearer tokens.
+    // Remove the opaque publishable key when sent as a synthetic Bearer token, while preserving real user JWTs.
     if (
       isOpaquePublishableKey(supabaseKey) &&
       headers.get("Authorization") === `Bearer ${supabaseKey}`
@@ -88,8 +98,9 @@ export function getSupabaseClient(): SupabaseClient<SuggestionsDatabase> {
         fetch: createReusableSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
       },
       auth: {
-        persistSession: false,
-        autoRefreshToken: false,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
       },
     });
   }
@@ -104,6 +115,76 @@ export const supabaseClient: SupabaseClient<SuggestionsDatabase> = new Proxy(
     },
   },
 );
+
+export function mapOwnerUsernameToEmail(rawUsername: string): string | null {
+  const normalized = rawUsername
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  if (normalized === "domusteon" || normalized === OWNER_EMAIL) {
+    return OWNER_EMAIL;
+  }
+
+  return null;
+}
+
+export function isOwnerUser(user: { email?: string | null } | null | undefined): boolean {
+  return (user?.email ?? "").trim().toLowerCase() === OWNER_EMAIL;
+}
+
+export async function getOwnerSession(): Promise<OwnerSessionUser | null> {
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error || !isOwnerUser(data.session?.user)) {
+    return null;
+  }
+  return { email: data.session?.user.email ?? OWNER_EMAIL };
+}
+
+export function subscribeToOwnerAuthChanges(
+  onAuthChange: (owner: OwnerSessionUser | null) => void,
+): () => void {
+  const { data } = supabaseClient.auth.onAuthStateChange((_event, session) => {
+    onAuthChange(isOwnerUser(session?.user) ? { email: session?.user.email ?? OWNER_EMAIL } : null);
+  });
+
+  return () => {
+    data.subscription.unsubscribe();
+  };
+}
+
+export async function signInAsOwner(input: {
+  username: string;
+  password: string;
+}): Promise<OwnerSessionUser> {
+  const email = mapOwnerUsernameToEmail(input.username);
+  if (!email) {
+    throw new Error("هذه البوابة مخصصة لمالك المنصة فقط — لا يُسمح للزوار بتسجيل الدخول.");
+  }
+
+  if (!input.password) {
+    throw new Error("يرجى إدخال كلمة المرور.");
+  }
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password: input.password,
+  });
+
+  if (error || !isOwnerUser(data.user)) {
+    throw new Error("بيانات الدخول غير صحيحة. تحقق من اسم المستخدم وكلمة المرور.");
+  }
+
+  return { email: data.user?.email ?? OWNER_EMAIL };
+}
+
+export async function signOutOwner(): Promise<void> {
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) {
+    throw new Error(error.message || "تعذّر تسجيل الخروج حالياً.");
+  }
+}
 
 function stripUnsafeControlChars(value: string, preserveNewlines: boolean): string {
   let result = "";
@@ -134,16 +215,17 @@ export function sanitizeAuthorName(raw: string): string {
   return cleaned.slice(0, AUTHOR_NAME_MAX_LENGTH);
 }
 
-export function normalizeSuggestionRow(row: Suggestion): Suggestion {
+export function normalizeSuggestionRow(row: Partial<Suggestion>): Suggestion {
   return {
-    id: String(row.id),
+    id: String(row.id ?? ""),
     content: String(row.content ?? ""),
     author_name: String(row.author_name ?? "").trim() || DEFAULT_AUTHOR_NAME,
-    likes_count: Math.max(0, Number.isFinite(row.likes_count) ? Math.trunc(row.likes_count) : 0),
+    likes_count: Math.max(0, Number.isFinite(row.likes_count) ? Math.trunc(row.likes_count!) : 0),
     dislikes_count: Math.max(
       0,
-      Number.isFinite(row.dislikes_count) ? Math.trunc(row.dislikes_count) : 0,
+      Number.isFinite(row.dislikes_count) ? Math.trunc(row.dislikes_count!) : 0,
     ),
+    is_approved: Boolean(row.is_approved),
     created_at: String(row.created_at ?? new Date().toISOString()),
   };
 }
@@ -161,12 +243,14 @@ export function sortSuggestions(items: readonly Suggestion[]): Suggestion[] {
   });
 }
 
-const SUGGESTION_COLUMNS = "id, content, author_name, likes_count, dislikes_count, created_at";
+const SUGGESTION_COLUMNS =
+  "id, content, author_name, likes_count, dislikes_count, is_approved, created_at";
 
 export async function fetchSuggestions(): Promise<Suggestion[]> {
   const { data, error } = await supabaseClient
     .from("suggestions")
     .select(SUGGESTION_COLUMNS)
+    .eq("is_approved", true)
     .order("likes_count", { ascending: false })
     .order("created_at", { ascending: false });
 
@@ -174,7 +258,27 @@ export async function fetchSuggestions(): Promise<Suggestion[]> {
     throw new Error(error.message || "تعذّر تحميل الاقتراحات حالياً.");
   }
 
-  return sortSuggestions((data ?? []).map((row) => normalizeSuggestionRow(row as Suggestion)));
+  return sortSuggestions(
+    (data ?? [])
+      .map((row) => normalizeSuggestionRow(row as Partial<Suggestion>))
+      .filter((row) => row.is_approved),
+  );
+}
+
+export async function fetchPendingSuggestions(): Promise<Suggestion[]> {
+  const { data, error } = await supabaseClient
+    .from("suggestions")
+    .select(SUGGESTION_COLUMNS)
+    .eq("is_approved", false)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(error.message || "تعذّر تحميل الاقتراحات المنتظرة حالياً.");
+  }
+
+  return (data ?? [])
+    .map((row) => normalizeSuggestionRow(row as Partial<Suggestion>))
+    .filter((row) => !row.is_approved);
 }
 
 export async function createSuggestion(input: {
@@ -187,23 +291,58 @@ export async function createSuggestion(input: {
   }
 
   const cleanedAuthor = sanitizeAuthorName(input.authorName ?? "");
+  const createdAt = new Date().toISOString();
 
+  // Insert without .select() so anon RLS policies permitting insert(is_approved=false)
+  // and restricting select(is_approved=true) never fail post-insert row projection.
+  const { error } = await supabaseClient.from("suggestions").insert({
+    content: cleanedContent,
+    author_name: cleanedAuthor,
+    likes_count: 0,
+    dislikes_count: 0,
+    is_approved: false,
+  });
+
+  if (error) {
+    throw new Error(error.message || "تعذّر حفظ الاقتراح. حاول مرة أخرى.");
+  }
+
+  const generatedId =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `pending-${Date.now()}`;
+
+  return normalizeSuggestionRow({
+    id: generatedId,
+    content: cleanedContent,
+    author_name: cleanedAuthor,
+    likes_count: 0,
+    dislikes_count: 0,
+    is_approved: false,
+    created_at: createdAt,
+  });
+}
+
+export async function approveSuggestion(id: string): Promise<Suggestion> {
   const { data, error } = await supabaseClient
     .from("suggestions")
-    .insert({
-      content: cleanedContent,
-      author_name: cleanedAuthor,
-      likes_count: 0,
-      dislikes_count: 0,
-    })
+    .update({ is_approved: true })
+    .eq("id", id)
     .select(SUGGESTION_COLUMNS)
     .single();
 
   if (error || !data) {
-    throw new Error(error?.message || "تعذّر حفظ الاقتراح. حاول مرة أخرى.");
+    throw new Error(error?.message || "تعذّر اعتماد الاقتراح حالياً.");
   }
 
-  return normalizeSuggestionRow(data as Suggestion);
+  return normalizeSuggestionRow(data as Partial<Suggestion>);
+}
+
+export async function deleteSuggestion(id: string): Promise<void> {
+  const { error } = await supabaseClient.from("suggestions").delete().eq("id", id);
+  if (error) {
+    throw new Error(error.message || "تعذّر حذف الاقتراح حالياً.");
+  }
 }
 
 export function computeVoteTransition(params: {
@@ -273,7 +412,7 @@ export async function submitSuggestionVote(params: {
     throw new Error(error?.message || "تعذّر تحديث التقييم حالياً.");
   }
 
-  return normalizeSuggestionRow(data as Suggestion);
+  return normalizeSuggestionRow(data as Partial<Suggestion>);
 }
 
 export function subscribeToSuggestions(onChange: () => void): () => void {
