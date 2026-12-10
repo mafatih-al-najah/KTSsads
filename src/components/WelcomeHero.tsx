@@ -41,7 +41,7 @@ export function WelcomeHero() {
                 className="rise mt-5 font-display text-[clamp(2.2rem,4.3vw,3.7rem)] font-black leading-[1.18] text-balance text-foreground"
                 style={{ animationDelay: "60ms" }}
               >
-                مرحباً بك في <span className="text-gradient">{site.name}</span>
+                مرحباً بك في <span className="welcome-name">{site.name}</span>
               </h1>
 
               <p
