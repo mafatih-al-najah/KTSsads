@@ -1,6 +1,7 @@
-import { Download, ExternalLink, FileText } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Download, ExternalLink, FileText, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { driveViewUrl, pdfLinks } from "@/lib/pdf-links";
+import { driveViewerFallbackUrl, driveViewUrl, pdfLinks } from "@/lib/pdf-links";
 import { DownloadChoices } from "@/components/DownloadChoices";
 
 export function PdfViewer({
@@ -14,8 +15,16 @@ export function PdfViewer({
   telegramUrl?: string;
   downloadUrl?: string;
 }) {
+  const [useFallbackViewer, setUseFallbackViewer] = useState(false);
+
+  useEffect(() => {
+    setUseFallbackViewer(false);
+  }, [url]);
+
   const links = pdfLinks(url);
   const driveOpenUrl = driveViewUrl(url);
+  const fallbackViewerUrl = driveViewerFallbackUrl(url);
+
   if (!links.preview)
     return (
       <div className="border-y py-16 text-center">
@@ -28,6 +37,7 @@ export function PdfViewer({
 
   const downloadLinks = downloadUrl?.trim() ? pdfLinks(downloadUrl) : links;
   const filename = title.endsWith(".pdf") ? title : `${title}.pdf`;
+  const iframeSrc = useFallbackViewer && fallbackViewerUrl ? fallbackViewerUrl : links.preview;
 
   return (
     <section className="overflow-hidden rounded-3xl border border-border/80 bg-card/95 shadow-glow backdrop-blur-sm">
@@ -44,6 +54,17 @@ export function PdfViewer({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {fallbackViewerUrl && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setUseFallbackViewer((prev) => !prev)}
+              className="rounded-full text-xs sm:text-sm"
+            >
+              <RefreshCw className="h-4 w-4" />
+              {useFallbackViewer ? "العودة لعارض Drive" : "العارض البديل"}
+            </Button>
+          )}
           {driveOpenUrl && (
             <Button asChild variant="outline" className="rounded-full text-xs sm:text-sm">
               <a href={driveOpenUrl} target="_blank" rel="noopener noreferrer">
@@ -75,13 +96,20 @@ export function PdfViewer({
       </div>
       <div className="bg-muted/25 p-2 sm:p-3 md:p-4">
         <iframe
-          src={links.preview}
+          key={iframeSrc}
+          src={iframeSrc}
           title={title}
           loading="lazy"
-          referrerPolicy="no-referrer"
+          referrerPolicy="strict-origin-when-cross-origin"
           className="h-[78vh] min-h-[540px] w-full rounded-2xl border bg-background"
           allow="autoplay"
         />
+        {fallbackViewerUrl && (
+          <p className="mt-2.5 text-center text-xs text-muted-foreground">
+            إذا منع متصفحك عرض المعاينة بسبب إعدادات الكوكيز، اضغط على «العارض البديل» بالأعلى أو
+            افتح الملف في Google Drive.
+          </p>
+        )}
       </div>
     </section>
   );

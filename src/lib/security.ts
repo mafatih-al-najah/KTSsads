@@ -240,7 +240,7 @@ export function buildSecurityHeaders(options?: {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https:",
-    "frame-src 'self' https://drive.google.com https://docs.google.com",
+    "frame-src 'self' https://drive.google.com https://docs.google.com https://drive.usercontent.google.com https://*.googleusercontent.com",
     "connect-src 'self' ws: wss: https://*.supabase.co",
     "media-src 'self' https:",
     "object-src 'self'",

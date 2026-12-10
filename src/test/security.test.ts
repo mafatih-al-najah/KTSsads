@@ -90,5 +90,6 @@ describe("Security hardening utilities", () => {
     expect(headers["Cross-Origin-Opener-Policy"]).toBe("same-origin-allow-popups");
     expect(headers["Content-Security-Policy"]).toContain("upgrade-insecure-requests");
     expect(headers["Content-Security-Policy"]).toContain("https://drive.google.com");
+    expect(headers["Content-Security-Policy"]).toContain("https://drive.usercontent.google.com");
   });
 });

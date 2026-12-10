@@ -36,3 +36,12 @@ export function driveViewUrl(url: string): string {
   const fileId = extractDriveFileId(source);
   return fileId ? `https://drive.google.com/file/d/${fileId}/view` : "";
 }
+
+export function driveViewerFallbackUrl(url: string): string {
+  const source = sanitizeSafeUrl(url, { allowLocalHttp: true, allowRelative: true });
+  if (!source) return "";
+  const fileId = extractDriveFileId(source);
+  if (!fileId) return "";
+  const target = encodeURIComponent(`https://drive.google.com/uc?export=download&id=${fileId}`);
+  return `https://docs.google.com/gview?embedded=true&url=${target}`;
+}

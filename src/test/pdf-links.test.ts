@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfLinks } from "@/lib/pdf-links";
+import { driveViewerFallbackUrl, pdfLinks } from "@/lib/pdf-links";
 import { arabicBooks } from "@/data/site";
 
 describe("Book PDF links", () => {
@@ -9,6 +9,12 @@ describe("Book PDF links", () => {
       download: "https://drive.google.com/uc?export=download&id=book_123",
       isDrive: true,
     });
+    expect(
+      driveViewerFallbackUrl("https://drive.google.com/file/d/book_123/view?usp=sharing"),
+    ).toBe(
+      "https://docs.google.com/gview?embedded=true&url=https%3A%2F%2Fdrive.google.com%2Fuc%3Fexport%3Ddownload%26id%3Dbook_123",
+    );
+    expect(driveViewerFallbackUrl("/files/book.pdf")).toBe("");
   });
   it("supports Drive open links regardless of query parameter order", () => {
     expect(pdfLinks("https://drive.google.com/open?usp=sharing&id=book_456").download).toBe(
