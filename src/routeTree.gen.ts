@@ -15,7 +15,6 @@ import { Route as AnnouncementsRouteImport } from './routes/announcements'
 import { Route as BooksRouteImport } from './routes/books'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CorrectorsRouteImport } from './routes/correctors'
-import { Route as DonateRouteImport } from './routes/donate'
 import { Route as ExcellenceRouteImport } from './routes/excellence'
 import { Route as MinimumsRouteImport } from './routes/minimums'
 import { Route as NotesRouteImport } from './routes/notes'
@@ -27,9 +26,14 @@ import { Route as NotesIndicatedRouteImport } from './routes/notes/indicated'
 import { Route as BooksArabicIndexRouteImport } from './routes/books/arabic/$index'
 import { Route as BooksExcellenceIndexRouteImport } from './routes/books/excellence/$index'
 import { Route as NotesTrackSubjectRouteImport } from './routes/notes/$track/$subject'
+import { Route as NotesIndicatedTrackRouteImport } from './routes/notes/indicated/$track'
 import { Route as NotesTrackSubjectTeacherRouteImport } from './routes/notes/$track/$subject/$teacher'
+import { Route as NotesIndicatedTrackSubjectRouteImport } from './routes/notes/indicated/$track/$subject'
 import { Route as NotesTrackSubjectTeacherSectionRouteImport } from './routes/notes/$track/$subject/$teacher/$section'
+import { Route as NotesIndicatedTrackSubjectChapterRouteImport } from './routes/notes/indicated/$track/$subject/$chapter'
 import { Route as NotesTrackSubjectTeacherSectionChapterRouteImport } from './routes/notes/$track/$subject/$teacher/$section/$chapter'
+import { Route as NotesIndicatedTrackSubjectChapterChildRouteImport } from './routes/notes/indicated/$track/$subject/$chapter/$child'
+import { Route as NotesTrackSubjectTeacherSectionChapterChildRouteImport } from './routes/notes/$track/$subject/$teacher/$section/$chapter/$child'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -59,11 +63,6 @@ const ContactRoute = ContactRouteImport.update({
 const CorrectorsRoute = CorrectorsRouteImport.update({
   id: '/correctors',
   path: '/correctors',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DonateRoute = DonateRouteImport.update({
-  id: '/donate',
-  path: '/donate',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExcellenceRoute = ExcellenceRouteImport.update({
@@ -121,11 +120,22 @@ const NotesTrackSubjectRoute = NotesTrackSubjectRouteImport.update({
   path: '/$subject',
   getParentRoute: () => NotesTrackRoute,
 } as any)
+const NotesIndicatedTrackRoute = NotesIndicatedTrackRouteImport.update({
+  id: '/$track',
+  path: '/$track',
+  getParentRoute: () => NotesIndicatedRoute,
+} as any)
 const NotesTrackSubjectTeacherRoute =
   NotesTrackSubjectTeacherRouteImport.update({
     id: '/$teacher',
     path: '/$teacher',
     getParentRoute: () => NotesTrackSubjectRoute,
+  } as any)
+const NotesIndicatedTrackSubjectRoute =
+  NotesIndicatedTrackSubjectRouteImport.update({
+    id: '/$subject',
+    path: '/$subject',
+    getParentRoute: () => NotesIndicatedTrackRoute,
   } as any)
 const NotesTrackSubjectTeacherSectionRoute =
   NotesTrackSubjectTeacherSectionRouteImport.update({
@@ -133,11 +143,29 @@ const NotesTrackSubjectTeacherSectionRoute =
     path: '/$section',
     getParentRoute: () => NotesTrackSubjectTeacherRoute,
   } as any)
+const NotesIndicatedTrackSubjectChapterRoute =
+  NotesIndicatedTrackSubjectChapterRouteImport.update({
+    id: '/$chapter',
+    path: '/$chapter',
+    getParentRoute: () => NotesIndicatedTrackSubjectRoute,
+  } as any)
 const NotesTrackSubjectTeacherSectionChapterRoute =
   NotesTrackSubjectTeacherSectionChapterRouteImport.update({
     id: '/$chapter',
     path: '/$chapter',
     getParentRoute: () => NotesTrackSubjectTeacherSectionRoute,
+  } as any)
+const NotesIndicatedTrackSubjectChapterChildRoute =
+  NotesIndicatedTrackSubjectChapterChildRouteImport.update({
+    id: '/$child',
+    path: '/$child',
+    getParentRoute: () => NotesIndicatedTrackSubjectChapterRoute,
+  } as any)
+const NotesTrackSubjectTeacherSectionChapterChildRoute =
+  NotesTrackSubjectTeacherSectionChapterChildRouteImport.update({
+    id: '/$child',
+    path: '/$child',
+    getParentRoute: () => NotesTrackSubjectTeacherSectionChapterRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -147,7 +175,6 @@ export interface FileRoutesByFullPath {
   '/books': typeof BooksRouteWithChildren
   '/contact': typeof ContactRoute
   '/correctors': typeof CorrectorsRoute
-  '/donate': typeof DonateRoute
   '/excellence': typeof ExcellenceRoute
   '/minimums': typeof MinimumsRoute
   '/notes': typeof NotesRouteWithChildren
@@ -155,13 +182,18 @@ export interface FileRoutesByFullPath {
   '/books/arabic': typeof BooksArabicRouteWithChildren
   '/books/excellence': typeof BooksExcellenceRouteWithChildren
   '/notes/$track': typeof NotesTrackRouteWithChildren
-  '/notes/indicated': typeof NotesIndicatedRoute
+  '/notes/indicated': typeof NotesIndicatedRouteWithChildren
   '/books/arabic/$index': typeof BooksArabicIndexRoute
   '/books/excellence/$index': typeof BooksExcellenceIndexRoute
   '/notes/$track/$subject': typeof NotesTrackSubjectRouteWithChildren
+  '/notes/indicated/$track': typeof NotesIndicatedTrackRouteWithChildren
   '/notes/$track/$subject/$teacher': typeof NotesTrackSubjectTeacherRouteWithChildren
+  '/notes/indicated/$track/$subject': typeof NotesIndicatedTrackSubjectRouteWithChildren
   '/notes/$track/$subject/$teacher/$section': typeof NotesTrackSubjectTeacherSectionRouteWithChildren
-  '/notes/$track/$subject/$teacher/$section/$chapter': typeof NotesTrackSubjectTeacherSectionChapterRoute
+  '/notes/indicated/$track/$subject/$chapter': typeof NotesIndicatedTrackSubjectChapterRouteWithChildren
+  '/notes/$track/$subject/$teacher/$section/$chapter': typeof NotesTrackSubjectTeacherSectionChapterRouteWithChildren
+  '/notes/indicated/$track/$subject/$chapter/$child': typeof NotesIndicatedTrackSubjectChapterChildRoute
+  '/notes/$track/$subject/$teacher/$section/$chapter/$child': typeof NotesTrackSubjectTeacherSectionChapterChildRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -170,7 +202,6 @@ export interface FileRoutesByTo {
   '/books': typeof BooksRouteWithChildren
   '/contact': typeof ContactRoute
   '/correctors': typeof CorrectorsRoute
-  '/donate': typeof DonateRoute
   '/excellence': typeof ExcellenceRoute
   '/minimums': typeof MinimumsRoute
   '/notes': typeof NotesRouteWithChildren
@@ -178,13 +209,18 @@ export interface FileRoutesByTo {
   '/books/arabic': typeof BooksArabicRouteWithChildren
   '/books/excellence': typeof BooksExcellenceRouteWithChildren
   '/notes/$track': typeof NotesTrackRouteWithChildren
-  '/notes/indicated': typeof NotesIndicatedRoute
+  '/notes/indicated': typeof NotesIndicatedRouteWithChildren
   '/books/arabic/$index': typeof BooksArabicIndexRoute
   '/books/excellence/$index': typeof BooksExcellenceIndexRoute
   '/notes/$track/$subject': typeof NotesTrackSubjectRouteWithChildren
+  '/notes/indicated/$track': typeof NotesIndicatedTrackRouteWithChildren
   '/notes/$track/$subject/$teacher': typeof NotesTrackSubjectTeacherRouteWithChildren
+  '/notes/indicated/$track/$subject': typeof NotesIndicatedTrackSubjectRouteWithChildren
   '/notes/$track/$subject/$teacher/$section': typeof NotesTrackSubjectTeacherSectionRouteWithChildren
-  '/notes/$track/$subject/$teacher/$section/$chapter': typeof NotesTrackSubjectTeacherSectionChapterRoute
+  '/notes/indicated/$track/$subject/$chapter': typeof NotesIndicatedTrackSubjectChapterRouteWithChildren
+  '/notes/$track/$subject/$teacher/$section/$chapter': typeof NotesTrackSubjectTeacherSectionChapterRouteWithChildren
+  '/notes/indicated/$track/$subject/$chapter/$child': typeof NotesIndicatedTrackSubjectChapterChildRoute
+  '/notes/$track/$subject/$teacher/$section/$chapter/$child': typeof NotesTrackSubjectTeacherSectionChapterChildRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -194,7 +230,6 @@ export interface FileRoutesById {
   '/books': typeof BooksRouteWithChildren
   '/contact': typeof ContactRoute
   '/correctors': typeof CorrectorsRoute
-  '/donate': typeof DonateRoute
   '/excellence': typeof ExcellenceRoute
   '/minimums': typeof MinimumsRoute
   '/notes': typeof NotesRouteWithChildren
@@ -202,13 +237,18 @@ export interface FileRoutesById {
   '/books/arabic': typeof BooksArabicRouteWithChildren
   '/books/excellence': typeof BooksExcellenceRouteWithChildren
   '/notes/$track': typeof NotesTrackRouteWithChildren
-  '/notes/indicated': typeof NotesIndicatedRoute
+  '/notes/indicated': typeof NotesIndicatedRouteWithChildren
   '/books/arabic/$index': typeof BooksArabicIndexRoute
   '/books/excellence/$index': typeof BooksExcellenceIndexRoute
   '/notes/$track/$subject': typeof NotesTrackSubjectRouteWithChildren
+  '/notes/indicated/$track': typeof NotesIndicatedTrackRouteWithChildren
   '/notes/$track/$subject/$teacher': typeof NotesTrackSubjectTeacherRouteWithChildren
+  '/notes/indicated/$track/$subject': typeof NotesIndicatedTrackSubjectRouteWithChildren
   '/notes/$track/$subject/$teacher/$section': typeof NotesTrackSubjectTeacherSectionRouteWithChildren
-  '/notes/$track/$subject/$teacher/$section/$chapter': typeof NotesTrackSubjectTeacherSectionChapterRoute
+  '/notes/indicated/$track/$subject/$chapter': typeof NotesIndicatedTrackSubjectChapterRouteWithChildren
+  '/notes/$track/$subject/$teacher/$section/$chapter': typeof NotesTrackSubjectTeacherSectionChapterRouteWithChildren
+  '/notes/indicated/$track/$subject/$chapter/$child': typeof NotesIndicatedTrackSubjectChapterChildRoute
+  '/notes/$track/$subject/$teacher/$section/$chapter/$child': typeof NotesTrackSubjectTeacherSectionChapterChildRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -219,7 +259,6 @@ export interface FileRouteTypes {
     | '/books'
     | '/contact'
     | '/correctors'
-    | '/donate'
     | '/excellence'
     | '/minimums'
     | '/notes'
@@ -231,9 +270,14 @@ export interface FileRouteTypes {
     | '/books/arabic/$index'
     | '/books/excellence/$index'
     | '/notes/$track/$subject'
+    | '/notes/indicated/$track'
     | '/notes/$track/$subject/$teacher'
+    | '/notes/indicated/$track/$subject'
     | '/notes/$track/$subject/$teacher/$section'
+    | '/notes/indicated/$track/$subject/$chapter'
     | '/notes/$track/$subject/$teacher/$section/$chapter'
+    | '/notes/indicated/$track/$subject/$chapter/$child'
+    | '/notes/$track/$subject/$teacher/$section/$chapter/$child'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -242,7 +286,6 @@ export interface FileRouteTypes {
     | '/books'
     | '/contact'
     | '/correctors'
-    | '/donate'
     | '/excellence'
     | '/minimums'
     | '/notes'
@@ -254,9 +297,14 @@ export interface FileRouteTypes {
     | '/books/arabic/$index'
     | '/books/excellence/$index'
     | '/notes/$track/$subject'
+    | '/notes/indicated/$track'
     | '/notes/$track/$subject/$teacher'
+    | '/notes/indicated/$track/$subject'
     | '/notes/$track/$subject/$teacher/$section'
+    | '/notes/indicated/$track/$subject/$chapter'
     | '/notes/$track/$subject/$teacher/$section/$chapter'
+    | '/notes/indicated/$track/$subject/$chapter/$child'
+    | '/notes/$track/$subject/$teacher/$section/$chapter/$child'
   id:
     | '__root__'
     | '/'
@@ -265,7 +313,6 @@ export interface FileRouteTypes {
     | '/books'
     | '/contact'
     | '/correctors'
-    | '/donate'
     | '/excellence'
     | '/minimums'
     | '/notes'
@@ -277,9 +324,14 @@ export interface FileRouteTypes {
     | '/books/arabic/$index'
     | '/books/excellence/$index'
     | '/notes/$track/$subject'
+    | '/notes/indicated/$track'
     | '/notes/$track/$subject/$teacher'
+    | '/notes/indicated/$track/$subject'
     | '/notes/$track/$subject/$teacher/$section'
+    | '/notes/indicated/$track/$subject/$chapter'
     | '/notes/$track/$subject/$teacher/$section/$chapter'
+    | '/notes/indicated/$track/$subject/$chapter/$child'
+    | '/notes/$track/$subject/$teacher/$section/$chapter/$child'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -289,7 +341,6 @@ export interface RootRouteChildren {
   BooksRoute: typeof BooksRouteWithChildren
   ContactRoute: typeof ContactRoute
   CorrectorsRoute: typeof CorrectorsRoute
-  DonateRoute: typeof DonateRoute
   ExcellenceRoute: typeof ExcellenceRoute
   MinimumsRoute: typeof MinimumsRoute
   NotesRoute: typeof NotesRouteWithChildren
@@ -338,13 +389,6 @@ declare module '@tanstack/react-router' {
       path: '/correctors'
       fullPath: '/correctors'
       preLoaderRoute: typeof CorrectorsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/donate': {
-      id: '/donate'
-      path: '/donate'
-      fullPath: '/donate'
-      preLoaderRoute: typeof DonateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/excellence': {
@@ -424,12 +468,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesTrackSubjectRouteImport
       parentRoute: typeof NotesTrackRoute
     }
+    '/notes/indicated/$track': {
+      id: '/notes/indicated/$track'
+      path: '/$track'
+      fullPath: '/notes/indicated/$track'
+      preLoaderRoute: typeof NotesIndicatedTrackRouteImport
+      parentRoute: typeof NotesIndicatedRoute
+    }
     '/notes/$track/$subject/$teacher': {
       id: '/notes/$track/$subject/$teacher'
       path: '/$teacher'
       fullPath: '/notes/$track/$subject/$teacher'
       preLoaderRoute: typeof NotesTrackSubjectTeacherRouteImport
       parentRoute: typeof NotesTrackSubjectRoute
+    }
+    '/notes/indicated/$track/$subject': {
+      id: '/notes/indicated/$track/$subject'
+      path: '/$subject'
+      fullPath: '/notes/indicated/$track/$subject'
+      preLoaderRoute: typeof NotesIndicatedTrackSubjectRouteImport
+      parentRoute: typeof NotesIndicatedTrackRoute
     }
     '/notes/$track/$subject/$teacher/$section': {
       id: '/notes/$track/$subject/$teacher/$section'
@@ -438,12 +496,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesTrackSubjectTeacherSectionRouteImport
       parentRoute: typeof NotesTrackSubjectTeacherRoute
     }
+    '/notes/indicated/$track/$subject/$chapter': {
+      id: '/notes/indicated/$track/$subject/$chapter'
+      path: '/$chapter'
+      fullPath: '/notes/indicated/$track/$subject/$chapter'
+      preLoaderRoute: typeof NotesIndicatedTrackSubjectChapterRouteImport
+      parentRoute: typeof NotesIndicatedTrackSubjectRoute
+    }
     '/notes/$track/$subject/$teacher/$section/$chapter': {
       id: '/notes/$track/$subject/$teacher/$section/$chapter'
       path: '/$chapter'
       fullPath: '/notes/$track/$subject/$teacher/$section/$chapter'
       preLoaderRoute: typeof NotesTrackSubjectTeacherSectionChapterRouteImport
       parentRoute: typeof NotesTrackSubjectTeacherSectionRoute
+    }
+    '/notes/indicated/$track/$subject/$chapter/$child': {
+      id: '/notes/indicated/$track/$subject/$chapter/$child'
+      path: '/$child'
+      fullPath: '/notes/indicated/$track/$subject/$chapter/$child'
+      preLoaderRoute: typeof NotesIndicatedTrackSubjectChapterChildRouteImport
+      parentRoute: typeof NotesIndicatedTrackSubjectChapterRoute
+    }
+    '/notes/$track/$subject/$teacher/$section/$chapter/$child': {
+      id: '/notes/$track/$subject/$teacher/$section/$chapter/$child'
+      path: '/$child'
+      fullPath: '/notes/$track/$subject/$teacher/$section/$chapter/$child'
+      preLoaderRoute: typeof NotesTrackSubjectTeacherSectionChapterChildRouteImport
+      parentRoute: typeof NotesTrackSubjectTeacherSectionChapterRoute
     }
   }
 }
@@ -484,14 +563,29 @@ const BooksRouteChildren: BooksRouteChildren = {
 
 const BooksRouteWithChildren = BooksRoute._addFileChildren(BooksRouteChildren)
 
+interface NotesTrackSubjectTeacherSectionChapterRouteChildren {
+  NotesTrackSubjectTeacherSectionChapterChildRoute: typeof NotesTrackSubjectTeacherSectionChapterChildRoute
+}
+
+const NotesTrackSubjectTeacherSectionChapterRouteChildren: NotesTrackSubjectTeacherSectionChapterRouteChildren =
+  {
+    NotesTrackSubjectTeacherSectionChapterChildRoute:
+      NotesTrackSubjectTeacherSectionChapterChildRoute,
+  }
+
+const NotesTrackSubjectTeacherSectionChapterRouteWithChildren =
+  NotesTrackSubjectTeacherSectionChapterRoute._addFileChildren(
+    NotesTrackSubjectTeacherSectionChapterRouteChildren,
+  )
+
 interface NotesTrackSubjectTeacherSectionRouteChildren {
-  NotesTrackSubjectTeacherSectionChapterRoute: typeof NotesTrackSubjectTeacherSectionChapterRoute
+  NotesTrackSubjectTeacherSectionChapterRoute: typeof NotesTrackSubjectTeacherSectionChapterRouteWithChildren
 }
 
 const NotesTrackSubjectTeacherSectionRouteChildren: NotesTrackSubjectTeacherSectionRouteChildren =
   {
     NotesTrackSubjectTeacherSectionChapterRoute:
-      NotesTrackSubjectTeacherSectionChapterRoute,
+      NotesTrackSubjectTeacherSectionChapterRouteWithChildren,
   }
 
 const NotesTrackSubjectTeacherSectionRouteWithChildren =
@@ -537,14 +631,67 @@ const NotesTrackRouteWithChildren = NotesTrackRoute._addFileChildren(
   NotesTrackRouteChildren,
 )
 
+interface NotesIndicatedTrackSubjectChapterRouteChildren {
+  NotesIndicatedTrackSubjectChapterChildRoute: typeof NotesIndicatedTrackSubjectChapterChildRoute
+}
+
+const NotesIndicatedTrackSubjectChapterRouteChildren: NotesIndicatedTrackSubjectChapterRouteChildren =
+  {
+    NotesIndicatedTrackSubjectChapterChildRoute:
+      NotesIndicatedTrackSubjectChapterChildRoute,
+  }
+
+const NotesIndicatedTrackSubjectChapterRouteWithChildren =
+  NotesIndicatedTrackSubjectChapterRoute._addFileChildren(
+    NotesIndicatedTrackSubjectChapterRouteChildren,
+  )
+
+interface NotesIndicatedTrackSubjectRouteChildren {
+  NotesIndicatedTrackSubjectChapterRoute: typeof NotesIndicatedTrackSubjectChapterRouteWithChildren
+}
+
+const NotesIndicatedTrackSubjectRouteChildren: NotesIndicatedTrackSubjectRouteChildren =
+  {
+    NotesIndicatedTrackSubjectChapterRoute:
+      NotesIndicatedTrackSubjectChapterRouteWithChildren,
+  }
+
+const NotesIndicatedTrackSubjectRouteWithChildren =
+  NotesIndicatedTrackSubjectRoute._addFileChildren(
+    NotesIndicatedTrackSubjectRouteChildren,
+  )
+
+interface NotesIndicatedTrackRouteChildren {
+  NotesIndicatedTrackSubjectRoute: typeof NotesIndicatedTrackSubjectRouteWithChildren
+}
+
+const NotesIndicatedTrackRouteChildren: NotesIndicatedTrackRouteChildren = {
+  NotesIndicatedTrackSubjectRoute: NotesIndicatedTrackSubjectRouteWithChildren,
+}
+
+const NotesIndicatedTrackRouteWithChildren =
+  NotesIndicatedTrackRoute._addFileChildren(NotesIndicatedTrackRouteChildren)
+
+interface NotesIndicatedRouteChildren {
+  NotesIndicatedTrackRoute: typeof NotesIndicatedTrackRouteWithChildren
+}
+
+const NotesIndicatedRouteChildren: NotesIndicatedRouteChildren = {
+  NotesIndicatedTrackRoute: NotesIndicatedTrackRouteWithChildren,
+}
+
+const NotesIndicatedRouteWithChildren = NotesIndicatedRoute._addFileChildren(
+  NotesIndicatedRouteChildren,
+)
+
 interface NotesRouteChildren {
   NotesTrackRoute: typeof NotesTrackRouteWithChildren
-  NotesIndicatedRoute: typeof NotesIndicatedRoute
+  NotesIndicatedRoute: typeof NotesIndicatedRouteWithChildren
 }
 
 const NotesRouteChildren: NotesRouteChildren = {
   NotesTrackRoute: NotesTrackRouteWithChildren,
-  NotesIndicatedRoute: NotesIndicatedRoute,
+  NotesIndicatedRoute: NotesIndicatedRouteWithChildren,
 }
 
 const NotesRouteWithChildren = NotesRoute._addFileChildren(NotesRouteChildren)
@@ -556,7 +703,6 @@ const rootRouteChildren: RootRouteChildren = {
   BooksRoute: BooksRouteWithChildren,
   ContactRoute: ContactRoute,
   CorrectorsRoute: CorrectorsRoute,
-  DonateRoute: DonateRoute,
   ExcellenceRoute: ExcellenceRoute,
   MinimumsRoute: MinimumsRoute,
   NotesRoute: NotesRouteWithChildren,
