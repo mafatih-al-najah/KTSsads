@@ -980,13 +980,13 @@ export const chapterNotes: NotesBySection = {
   physics: {
     "chapter-1": [
       {
-        label: "كلاميات الفصل الأول",
+        label: "كلاميات ومسائل الفصل الأول",
         teacher: "عصام الشمري",
         year: "2027",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1C-9UwpO32xmqPWZRhTFkO6l-_JHMWh94/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1404Gn_s0YI5WxrGKr3NysfDOZyhjWMLz/view?usp=sharing",
             telegramUrl: "https://telegram.me/mafatee7_test_bot?start=5316089838",
           },
         ],
@@ -1005,13 +1005,13 @@ export const chapterNotes: NotesBySection = {
     ],
     "chapter-2": [
       {
-        label: "كلاميات الفصل الثاني",
+        label: "كلاميات ومسائل الفصل الثاني",
         teacher: "عصام الشمري",
         year: "2027",
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1IBPTkGrfqslUpaV1cGIq9b7addEo-mqm/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1jXC55Y4TwKh6WQItHtz5Hj_SiJ8TI2Ss/view?usp=sharing",
             telegramUrl: "https://telegram.me/mafatee7_test_bot?start=3171811744",
           },
         ],
@@ -1036,7 +1036,7 @@ export const chapterNotes: NotesBySection = {
         parts: [
           {
             label: "الملزمة كاملة",
-            url: "https://drive.google.com/file/d/1acOybx4djVjfoARrSSaEroFE31K10Pox/view?usp=sharing",
+            url: "https://drive.google.com/file/d/1mm8eO8fC7pXT9VnRUEBfuC-KLEJdLuzp/view?usp=sharing",
             telegramUrl: "https://telegram.me/mafatee7_test_bot?start=9242938591",
           },
         ],
