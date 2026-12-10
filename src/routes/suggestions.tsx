@@ -14,7 +14,7 @@ function SuggestionsPage() {
         title="الاقتراحات"
         subtitle="شاركنا أفكارك ومقترحاتك لتطوير المنصة وصوّت لأهم الأفكار"
       />
-      <SuggestionsSection showHeading={false} showThemeTester />
+      <SuggestionsSection showHeading={false} showThemeTester={false} />
     </>
   );
 }

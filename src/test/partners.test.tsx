@@ -164,33 +164,36 @@ describe("Partners section (شركاؤنا)", () => {
     expect(container.textContent).not.toMatch(/https?:\/\//);
   });
 
-  it("renders prominent مفترق الطرق card and فكرة المفترق accordion on /partners/strategic with zero raw URLs", () => {
+  it("renders prominent مفترق الطرق card with فكرة المفترق accordion inside it alongside soon card on /partners/strategic with zero raw URLs", () => {
     mockPathname = "/partners/strategic";
     const StrategicPartnersPage = getComponent(StrategicRoute);
     const { container } = render(<StrategicPartnersPage />);
 
-    const heroCardLink = screen.getByRole("link", { name: /مفترق الطرق/ });
-    expect(heroCardLink).toHaveAttribute("href", "https://t.me/Crossroadsy");
-    expect(heroCardLink.className).toContain("bg-brand");
+    const crossroadsCard = screen.getByTestId("crossroads-partner-card");
+    expect(crossroadsCard.className).toContain("bg-brand");
+
+    const visitLink = screen.getByRole("link", { name: /زيارة قناة مفترق الطرق/ });
+    expect(visitLink).toHaveAttribute("href", "https://t.me/Crossroadsy");
+    expect(crossroadsCard).toContainElement(visitLink);
 
     const ideaBtn = screen.getByRole("button", { name: /فكرة المفترق/ });
+    expect(crossroadsCard).toContainElement(ideaBtn);
     expect(ideaBtn).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(ideaBtn);
     expect(ideaBtn).toHaveAttribute("aria-expanded", "true");
 
-    expect(screen.getByRole("link", { name: /موقع الفريق الرسمي/ })).toHaveAttribute(
-      "href",
-      "https://crosroads.netlify.app/",
-    );
-    expect(screen.getByRole("link", { name: /للتواصل وإرسال رسائل/ })).toHaveAttribute(
-      "href",
-      "https://t.me/cross_roads_team_bot",
-    );
-    expect(screen.getByRole("link", { name: /قناة مفترق الطرق على تليكرام/ })).toHaveAttribute(
-      "href",
-      "https://t.me/Crossroadsy",
-    );
+    const websiteLink = screen.getByRole("link", { name: /موقع الفريق الرسمي/ });
+    expect(websiteLink).toHaveAttribute("href", "https://crosroads.netlify.app/");
+    expect(crossroadsCard).toContainElement(websiteLink);
+
+    const botLink = screen.getByRole("link", { name: /للتواصل وإرسال رسائل/ });
+    expect(botLink).toHaveAttribute("href", "https://t.me/cross_roads_team_bot");
+    expect(crossroadsCard).toContainElement(botLink);
+
+    const channelLink = screen.getByRole("link", { name: /قناة مفترق الطرق على تليكرام/ });
+    expect(channelLink).toHaveAttribute("href", "https://t.me/Crossroadsy");
+    expect(crossroadsCard).toContainElement(channelLink);
 
     const soonCard = screen.getByTestId("strategic-soon-card");
     expect(soonCard).toBeInTheDocument();

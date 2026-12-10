@@ -1,4 +1,4 @@
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { smoothScrollToTop } from "@/lib/smooth-scroll";
 
 export function PageNavigation() {
   const router = useRouter();
+  const { pathname } = useLocation();
   const [available, setAvailable] = useState({ back: false, forward: false });
 
   useEffect(() => {
@@ -39,43 +40,48 @@ export function PageNavigation() {
     });
   }, [router]);
 
+  // Do not render a redundant sub-navigation bar on the homepage.
+  if (pathname === "/") return null;
+
   return (
-    <div className="border-b border-border/60 bg-background/85 backdrop-blur-sm">
+    <div className="mx-auto w-full max-w-7xl px-4 pt-3 sm:px-6 lg:px-8">
       <nav
         aria-label="التنقّل بين الصفحات"
-        className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-5"
+        className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/85 p-1 shadow-sm backdrop-blur-sm"
       >
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon"
           aria-label="رجوع"
           title="رجوع"
           disabled={!available.back}
           onClick={() => router.history.back()}
-          className="h-9 w-9 rounded-full"
+          className="h-8 w-8 rounded-full"
         >
           <ArrowRight className="h-4 w-4" />
         </Button>
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon"
           aria-label="تقدّم"
           title="تقدّم"
           disabled={!available.forward}
           onClick={() => router.history.forward()}
-          className="h-9 w-9 rounded-full"
+          className="h-8 w-8 rounded-full"
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <Button variant="ghost" size="sm" asChild className="h-9 rounded-full px-3">
+        <span aria-hidden="true" className="h-4 w-px bg-border/80" />
+        <Button variant="ghost" size="sm" asChild className="h-8 rounded-full px-3">
           <Link
             to="/"
             onClick={smoothScrollToTop}
             aria-label="العودة للرئيسية"
             title="العودة للرئيسية"
+            className="whitespace-nowrap shrink-0"
           >
-            <Home className="h-4 w-4 text-primary" />
-            <span className="hidden text-xs font-bold sm:inline">الرئيسية</span>
+            <Home className="h-3.5 w-3.5 text-primary" />
+            <span className="text-xs font-bold">الرئيسية</span>
           </Link>
         </Button>
       </nav>

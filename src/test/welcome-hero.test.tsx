@@ -37,7 +37,7 @@ describe("WelcomeHero", () => {
     });
   });
 
-  it("renders welcome heading with مفاتيح النجاح and smooth-scroll links to curriculum sections", () => {
+  it("renders welcome heading with مفاتيح النجاح and primary CTAs without overview strip or duplicate nav bars", () => {
     render(<WelcomeHero />);
 
     const heading = screen.getByRole("heading", { level: 1 });
@@ -54,42 +54,25 @@ describe("WelcomeHero", () => {
     const booksLink = screen.getByRole("link", { name: /مكتبة الكتب/ });
     expect(booksLink).toHaveAttribute("href", "/books");
 
-    expect(screen.getByRole("link", { name: /منهج المتميزين/ })).toHaveAttribute(
-      "href",
-      "#excellence-curriculum",
-    );
-    expect(screen.getByRole("link", { name: /المنهج العربي/ })).toHaveAttribute(
-      "href",
-      "#arabic-curriculum",
-    );
-    expect(screen.getByRole("link", { name: /الكتب الرسمية/ })).toHaveAttribute(
-      "href",
-      "#books-curriculum",
-    );
+    expect(screen.getByRole("link", { name: /قناة التليجرام/ })).toBeInTheDocument();
+    expect(screen.queryByText("8 مواد")).toBeNull();
+    expect(screen.queryByText("مساران")).toBeNull();
+    expect(screen.queryByText("تصفّح وتحميل مجاني")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "روابط أقسام المناهج السريعة" })).toBeNull();
   });
 
-  it("smoothly scrolls to target curriculum sections when hero section links are clicked", () => {
+  it("smoothly scrolls to curricula section when primary hero CTA is clicked", () => {
     const curriculaTarget = document.createElement("section");
     curriculaTarget.id = "curricula";
     const scrollIntoView = vi.fn();
     curriculaTarget.scrollIntoView = scrollIntoView;
     document.body.appendChild(curriculaTarget);
 
-    const arabicTarget = document.createElement("article");
-    arabicTarget.id = "arabic-curriculum";
-    const arabicScrollIntoView = vi.fn();
-    arabicTarget.scrollIntoView = arabicScrollIntoView;
-    document.body.appendChild(arabicTarget);
-
     render(<WelcomeHero />);
 
     fireEvent.click(screen.getByRole("link", { name: /الانتقال إلى أقسام المناهج/ }));
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
 
-    fireEvent.click(screen.getByRole("link", { name: /المنهج العربي/ }));
-    expect(arabicScrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
-
     curriculaTarget.remove();
-    arabicTarget.remove();
   });
 });

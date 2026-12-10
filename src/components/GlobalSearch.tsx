@@ -150,13 +150,13 @@ export function GlobalSearch() {
         onClick={() => setOpen(true)}
         aria-label="بحث في المحتوى التعليمي"
         title="بحث في المحتوى التعليمي (Ctrl+K)"
-        className="btn-surface ripple-surface flex h-10 items-center gap-2 rounded-full border border-border/80 bg-card/90 px-3 text-sm text-muted-foreground shadow-sm hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="btn-surface ripple-surface flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border/80 bg-card/90 px-3 text-sm font-semibold text-muted-foreground shadow-sm hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:px-3.5"
       >
         <Search className="h-4 w-4 shrink-0 text-primary" />
-        <span className="hidden whitespace-nowrap sm:inline">ابحث...</span>
+        <span className="hidden whitespace-nowrap sm:inline">بحث</span>
         <kbd
           dir="ltr"
-          className="hidden rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground md:inline-block"
+          className="hidden rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground 2xl:inline-block"
         >
           Ctrl K
         </kbd>

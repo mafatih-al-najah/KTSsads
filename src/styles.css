@@ -41,24 +41,24 @@
   --teal-foreground: oklch(1 0 0);
   --violet: oklch(0.54 0.12 240);
   --lime: oklch(0.93 0.18 118);
-  --background: color-mix(in oklab, var(--violet) 3.5%, white);
-  --foreground: color-mix(in oklab, var(--teal) 78%, black);
-  --card: color-mix(in oklab, var(--violet) 2%, white);
-  --card-foreground: color-mix(in oklab, var(--teal) 78%, black);
-  --popover: color-mix(in oklab, var(--violet) 2%, white);
-  --popover-foreground: color-mix(in oklab, var(--teal) 78%, black);
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
   --primary: var(--violet);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: color-mix(in oklab, var(--violet) 10%, white);
-  --secondary-foreground: color-mix(in oklab, var(--teal) 78%, black);
-  --muted: color-mix(in oklab, var(--violet) 6%, white);
-  --muted-foreground: color-mix(in oklab, var(--teal) 52%, oklch(0.54 0 0));
+  --primary-foreground: #ffffff;
+  --secondary: color-mix(in oklab, var(--violet) 9%, #f1f5f9);
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
   --accent: var(--lime);
   --accent-foreground: color-mix(in oklab, var(--teal) 88%, black);
   --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(1 0 0);
-  --border: color-mix(in oklab, var(--violet) 14%, white);
-  --input: color-mix(in oklab, var(--violet) 16%, white);
+  --destructive-foreground: #ffffff;
+  --border: color-mix(in oklab, #e2e8f0 86%, var(--violet) 14%);
+  --input: color-mix(in oklab, #e2e8f0 82%, var(--violet) 18%);
   --ring: var(--violet);
   --gradient-brand: linear-gradient(
     135deg,
@@ -70,28 +70,31 @@
     var(--violet),
     color-mix(in oklab, var(--violet) 58%, var(--teal))
   );
-  --shadow-glow: 0 18px 44px -18px color-mix(in oklab, var(--violet) 42%, transparent);
+  --shadow-glow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 16px 38px -18px color-mix(in oklab, var(--violet) 26%, rgba(15, 23, 42, 0.14));
 }
 
 .dark {
-  --background: color-mix(in oklab, var(--teal) 28%, oklch(0.14 0.01 260));
-  --foreground: oklch(0.97 0.01 300);
-  --card: color-mix(in oklab, var(--teal) 42%, oklch(0.19 0.01 260));
-  --card-foreground: oklch(0.97 0.01 300);
-  --popover: color-mix(in oklab, var(--teal) 42%, oklch(0.19 0.01 260));
-  --popover-foreground: oklch(0.97 0.01 300);
-  --secondary: color-mix(in oklab, var(--teal) 62%, oklch(0.27 0.01 260));
-  --secondary-foreground: oklch(0.97 0.01 300);
-  --muted: color-mix(in oklab, var(--teal) 50%, oklch(0.23 0.01 260));
-  --muted-foreground: oklch(0.8 0.02 240);
+  --background: color-mix(in oklab, var(--teal) 24%, #0b1120);
+  --foreground: #f8fafc;
+  --card: color-mix(in oklab, var(--teal) 30%, #111827);
+  --card-foreground: #f8fafc;
+  --popover: color-mix(in oklab, var(--teal) 32%, #111827);
+  --popover-foreground: #f8fafc;
+  --secondary: color-mix(in oklab, var(--teal) 54%, #1e293b);
+  --secondary-foreground: #f8fafc;
+  --muted: color-mix(in oklab, var(--teal) 40%, #1e293b);
+  --muted-foreground: #cbd5e1;
   --gradient-text: linear-gradient(
     90deg,
     color-mix(in oklab, var(--violet) 72%, white),
     color-mix(in oklab, var(--violet) 35%, var(--lime)) 55%,
     var(--lime)
   );
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
+  --border: rgba(248, 250, 252, 0.12);
+  --input: rgba(248, 250, 252, 0.16);
+  --shadow-glow: 0 18px 42px -18px color-mix(in oklab, var(--violet) 38%, rgba(0, 0, 0, 0.55));
 }
 
 /* ====== أزرق ودراسية ====== */
@@ -273,30 +276,18 @@
   }
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 6rem;
+    scroll-padding-top: 1.5rem;
     -webkit-tap-highlight-color: transparent;
   }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    background-image:
-      radial-gradient(
-        60rem 38rem at 95% -8%,
-        color-mix(in oklab, var(--violet) 9%, transparent),
-        transparent 62%
-      ),
-      radial-gradient(
-        50rem 34rem at -5% 108%,
-        color-mix(in oklab, var(--lime) 11%, transparent),
-        transparent 62%
-      ),
-      radial-gradient(color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px);
-    background-size:
-      100% 100%,
-      100% 100%,
-      26px 26px;
-    background-attachment: fixed;
+    background-image: radial-gradient(
+      64rem 34rem at 50% -10%,
+      color-mix(in oklab, var(--violet) 5%, transparent),
+      transparent 70%
+    );
   }
   h1,
   h2,
@@ -521,8 +512,8 @@
 @utility hero-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(70px);
-  opacity: 0.45;
+  filter: blur(76px);
+  opacity: 0.28;
   animation: float-slow 11s ease-in-out infinite;
   pointer-events: none;
 }
@@ -568,6 +559,27 @@
   animation: announce-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@utility menu-pop {
+  animation: menu-pop 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: top center;
+}
+
+@utility aura-breathe {
+  animation: aura-breathe 8s ease-in-out infinite;
+}
+
+@utility reveal-ready {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1);
+  &[data-revealed="true"] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @keyframes announce-in {
   from {
     opacity: 0;
@@ -576,6 +588,29 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes menu-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes aura-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
   }
 }
 
@@ -1100,8 +1135,15 @@
   .story-particle,
   .partner-emoji-float,
   .soon-letter,
-  .soon-card-aura {
+  .soon-card-aura,
+  .menu-pop,
+  .aura-breathe {
     animation: none !important;
+  }
+  .reveal-ready {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
   .tap-ripple {
     display: none !important;

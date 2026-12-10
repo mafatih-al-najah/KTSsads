@@ -1,6 +1,19 @@
-import { Link } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
-import { Menu, Moon, Sun, X, Send, Palette, Check, Mail } from "lucide-react";
+import { Link, useLocation } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  Library,
+  Mail,
+  Menu,
+  Moon,
+  Palette,
+  Send,
+  Sparkles,
+  Sun,
+  X,
+} from "lucide-react";
 import { site, tg } from "@/data/site";
 import { PageNavigation } from "@/components/PageNavigation";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
@@ -22,6 +35,105 @@ export const nav = [
   { to: "/suggestions", label: "الاقتراحات" },
   { to: "/contact", label: "تواصل معنا" },
 ] as const;
+
+type CurriculaMenuItem =
+  | {
+      to: "/notes" | "/books" | "/notes/indicated";
+      params?: undefined;
+      label: string;
+      description: string;
+      Icon: typeof BookOpen;
+    }
+  | {
+      to: "/notes/$track";
+      params: { track: string };
+      label: string;
+      description: string;
+      Icon: typeof BookOpen;
+    };
+
+const curriculaMenuItems: CurriculaMenuItem[] = [
+  {
+    to: "/notes",
+    label: "كافة الملازم",
+    description: "ملازم الأساتذة مرتبة حسب المسار والمادة",
+    Icon: BookOpen,
+  },
+  {
+    to: "/books",
+    label: "مكتبة الكتب الرسمية",
+    description: "الكتب المنهجية والكتب المؤشرة المعتمدة",
+    Icon: Library,
+  },
+  {
+    to: "/notes/$track",
+    params: { track: "teachers" },
+    label: "مسار المتميزين",
+    description: "ملازم وكتب مدارس المتميزين",
+    Icon: Sparkles,
+  },
+  {
+    to: "/notes/$track",
+    params: { track: "arabic" },
+    label: "المسار العربي",
+    description: "ملازم السادس العلمي للمنهج العربي",
+    Icon: BookOpen,
+  },
+  {
+    to: "/notes/indicated",
+    label: "الكتب المؤشرة",
+    description: "الكتب المؤشرة المعتمدة للمراجعات",
+    Icon: Library,
+  },
+];
+
+const moreMenuItems = [
+  {
+    to: "/minimums",
+    label: "الحدود الدنيا",
+    description: "معدلات القبول المركزي دفعة 2026",
+  },
+  {
+    to: "/tips",
+    label: "نصائح الطلاب",
+    description: "إرشادات عملية لتنظيم الدراسة والمراجعة",
+  },
+  {
+    to: "/partners",
+    label: "شركاؤنا",
+    description: "القنوات الدراسية والمجتمعات الطلابية الشريكة",
+  },
+  {
+    to: "/contact",
+    label: "تواصل معنا",
+    description: "قنوات التواصل المباشر مع الإدارة والدعم",
+  },
+] as const;
+
+function BrandMark({ size = "header" }: { size?: "header" | "footer" }) {
+  const dimensions = size === "footer" ? "h-10 w-10" : "h-9 w-9 sm:h-10 sm:w-10";
+  return (
+    <span
+      className={`logo-ring relative grid ${dimensions} shrink-0 place-items-center overflow-hidden rounded-full p-[2px] transition-transform duration-300 group-hover:scale-105`}
+    >
+      <span className="orbit-spin absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,var(--color-primary,#033030),var(--color-accent,#AC0EFF),var(--color-secondary,#1f6fd0),var(--color-primary,#033030))] opacity-90" />
+      <span className="relative grid h-full w-full place-items-center overflow-hidden rounded-full bg-white/95 dark:bg-white/90">
+        <img
+          src={site.logoUrl || "/favicon.png"}
+          alt="شعار مفاتيح النجاح"
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:rotate-[6deg]"
+          onError={(e) => {
+            const el = e.currentTarget;
+            if (el.dataset["fallback"] === "done") return;
+            el.dataset["fallback"] = "done";
+            el.src = "/favicon.png";
+          }}
+        />
+      </span>
+    </span>
+  );
+}
 
 function ThemeToggle() {
   const [dark, setDark] = useState(false);
@@ -45,13 +157,13 @@ function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label="تغيير الوضع"
-      title="تغيير الوضع"
-      className="btn-surface grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border/80 bg-card/90 text-foreground shadow-sm hover:border-primary"
+      title={dark ? "التبديل إلى الوضع النهاري" : "التبديل إلى الوضع الليلي"}
+      className="btn-surface grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border/80 bg-card/90 text-foreground shadow-sm hover:border-primary sm:h-10 sm:w-10"
     >
       {dark ? (
-        <Sun className="h-[18px] w-[18px] text-accent transition-transform duration-300 rotate-0" />
+        <Sun className="h-[17px] w-[17px] text-accent transition-transform duration-300" />
       ) : (
-        <Moon className="h-[18px] w-[18px] text-primary transition-transform duration-300 rotate-0" />
+        <Moon className="h-[17px] w-[17px] text-primary transition-transform duration-300" />
       )}
     </button>
   );
@@ -97,11 +209,32 @@ const palettes = [
 function PalettePicker() {
   const [open, setOpen] = useState(false);
   const [cur, setCur] = useState("default");
+  const containerRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const p = localStorage.getItem("palette") || "default";
     setCur(p);
     document.documentElement.dataset["palette"] = p;
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!containerRef.current?.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
   const pick = (id: string) => {
     setCur(id);
     document.documentElement.dataset["palette"] = id;
@@ -111,48 +244,64 @@ function PalettePicker() {
       /* Storage may be unavailable in restricted contexts. */
     }
   };
+
+  const activePalette = palettes.find((p) => p.id === cur) ?? palettes[0];
+
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative shrink-0">
       <Button
         variant="outline"
         size="icon"
-        onClick={() => setOpen(!open)}
-        aria-label="تغيير الثيم"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="تغيير ثيم الألوان"
         aria-expanded={open}
-        title="تغيير الثيم"
-        className="rounded-full border-border/80 bg-card/90"
+        aria-haspopup="dialog"
+        title={`ثيم الألوان (${activePalette?.name ?? "الأصلي"})`}
+        className="relative h-9 w-9 shrink-0 rounded-full border-border/80 bg-card/90 shadow-sm hover:border-primary sm:h-10 sm:w-10"
       >
-        <Palette className="h-4 w-4" />
+        <Palette className="h-4 w-4 text-primary" />
       </Button>
+
       {open && (
-        <div className="announce-in absolute left-0 top-full z-50 mt-3 w-[min(20.5rem,calc(100vw-2rem))] rounded-2xl border border-border/80 bg-card/95 p-4 text-card-foreground shadow-glow backdrop-blur-xl">
-          <div className="mb-3 flex items-center justify-between">
-            <p className="font-display text-sm font-extrabold">اختر ثيم الألوان</p>
+        <div
+          role="dialog"
+          aria-label="ثيم الألوان"
+          className="menu-pop absolute left-0 top-full z-50 mt-2.5 w-[min(21rem,calc(100vw-2rem))] rounded-2xl border border-border/80 bg-card/95 p-4 text-card-foreground shadow-glow backdrop-blur-xl"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <p className="font-display text-sm font-extrabold">ثيم ألوان المنصة</p>
+              <p className="text-[11px] font-medium text-muted-foreground">
+                الحالي: {activePalette?.name}
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="إغلاق قائمة الألوان"
-              className="grid h-7 w-7 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           </div>
-          <div className="grid max-h-72 grid-cols-6 gap-2 overflow-y-auto pe-1">
+
+          <div className="grid max-h-72 grid-cols-6 gap-2 overflow-y-auto p-1">
             {palettes.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 title={p.name}
                 aria-label={`ثيم ${p.name}`}
+                aria-pressed={cur === p.id}
                 onClick={() => pick(p.id)}
                 className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-full transition-transform duration-150 hover:scale-110 active:scale-95 ${
                   cur === p.id
                     ? "ring-2 ring-primary ring-offset-2 ring-offset-card"
-                    : "ring-1 ring-black/10"
+                    : "ring-1 ring-black/10 dark:ring-white/15"
                 }`}
                 style={{ background: `linear-gradient(135deg, ${p.c[0]}, ${p.c[1]}, ${p.c[2]})` }}
               >
-                {cur === p.id && <Check className="h-4 w-4 text-primary-foreground drop-shadow" />}
+                {cur === p.id && <Check className="h-4 w-4 text-white drop-shadow" />}
               </button>
             ))}
           </div>
@@ -163,60 +312,243 @@ function PalettePicker() {
 }
 
 export function SiteShell({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState<"curricula" | "more" | null>(null);
+  const navAreaRef = useRef<HTMLElement>(null);
+
   const safeTelegramContact = sanitizeSafeUrl(tg(site.contactUsername), { allowRelative: false });
   const safeMailto = sanitizeSafeUrl(`mailto:${site.email}`, {
     allowMailto: true,
     allowRelative: false,
   });
 
+  useEffect(() => {
+    setActiveDropdown(null);
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!activeDropdown) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!navAreaRef.current?.contains(e.target as Node)) {
+        setActiveDropdown(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveDropdown(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [activeDropdown]);
+
+  const isCurriculaActive = pathname.startsWith("/notes") || pathname.startsWith("/books");
+  const isMoreActive =
+    pathname.startsWith("/minimums") ||
+    pathname.startsWith("/tips") ||
+    pathname.startsWith("/partners") ||
+    pathname.startsWith("/contact");
+
   return (
-    <div dir="rtl" className="relative flex min-h-screen flex-col">
-      <header className="glass sticky top-0 z-50 border-b border-border/60 shadow-[0_8px_30px_-22px_var(--color-primary)]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2.5 sm:px-5 sm:py-3">
+    <div dir="rtl" className="relative flex min-h-screen flex-col overflow-x-clip">
+      <header className="relative z-40 border-b border-border bg-card/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:gap-8 lg:px-8">
           <Link
             to="/"
             onClick={() => {
-              setOpen(false);
+              setMobileOpen(false);
+              setActiveDropdown(null);
               smoothScrollToTop();
             }}
-            className="group flex min-w-0 shrink-0 items-center gap-2.5 sm:gap-3"
+            className="group flex shrink-0 items-center gap-2.5 sm:gap-3"
           >
-            <span className="logo-ring relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full p-[2px] transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-11">
-              <span className="orbit-spin absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,var(--color-primary,#033030),var(--color-accent,#AC0EFF),var(--color-secondary,#1f6fd0),var(--color-primary,#033030))] opacity-90" />
-              <span className="relative grid h-full w-full place-items-center overflow-hidden rounded-full bg-card">
-                <img
-                  src={site.logoUrl || "/favicon.png"}
-                  alt="شعار مفاتيح النجاح"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:rotate-[6deg]"
-                  onError={(e) => {
-                    const el = e.currentTarget;
-                    if (el.dataset["fallback"] === "done") return;
-                    el.dataset["fallback"] = "done";
-                    el.src = "/favicon.png";
-                  }}
-                />
-              </span>
-            </span>
-            <span className="truncate font-display text-lg font-extrabold tracking-tight sm:text-xl">
+            <BrandMark />
+            <span className="whitespace-nowrap font-display text-base font-extrabold tracking-tight text-foreground sm:text-lg lg:text-xl">
               {site.name}
             </span>
           </Link>
 
-          <nav aria-label="التنقل الرئيسي" className="hidden items-center gap-1 xl:flex">
-            {nav.map((n) => (
-              <Link
-                key={n.to}
-                to={n.to}
-                onClick={smoothScrollToTop}
-                activeOptions={{ exact: n.to === "/" }}
-                className="nav-link-line whitespace-nowrap shrink-0 rounded-lg px-2 py-2 text-[13.5px] font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground 2xl:px-2.5 2xl:text-sm"
-                activeProps={{ className: "!text-primary !font-bold" }}
+          <nav
+            ref={navAreaRef}
+            aria-label="التنقل الرئيسي"
+            className="hidden items-center gap-1 lg:flex xl:gap-2"
+          >
+            <Link
+              to="/"
+              onClick={smoothScrollToTop}
+              activeOptions={{ exact: true }}
+              className="nav-link-line whitespace-nowrap shrink-0 rounded-lg px-2 py-2 text-[13px] font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground xl:px-2.5 xl:text-sm"
+              activeProps={{ className: "!text-primary !font-bold" }}
+            >
+              الرئيسية
+            </Link>
+
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveDropdown((prev) => (prev === "curricula" ? null : "curricula"))
+                }
+                aria-expanded={activeDropdown === "curricula"}
+                aria-haspopup="menu"
+                className={`nav-link-line inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors duration-150 xl:px-2.5 xl:text-sm ${
+                  isCurriculaActive || activeDropdown === "curricula"
+                    ? "font-bold text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
               >
-                {n.label}
-              </Link>
-            ))}
+                <span>المناهج والكتب</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                    activeDropdown === "curricula" ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {activeDropdown === "curricula" && (
+                <div
+                  role="menu"
+                  aria-label="قائمة المناهج والكتب"
+                  className="menu-pop absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-border/80 bg-card/95 p-2 text-card-foreground shadow-glow backdrop-blur-xl"
+                >
+                  {curriculaMenuItems.map((item) => {
+                    const ItemIcon = item.Icon;
+                    const key = item.params ? `${item.to}-${item.params.track}` : item.to;
+                    return item.to === "/notes/$track" ? (
+                      <Link
+                        key={key}
+                        to="/notes/$track"
+                        params={item.params}
+                        role="menuitem"
+                        onClick={() => {
+                          setActiveDropdown(null);
+                          smoothScrollToTop();
+                        }}
+                        className="group flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-secondary/80"
+                        activeProps={{ className: "!bg-secondary text-primary" }}
+                      >
+                        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-secondary text-primary transition-transform duration-200 group-hover:scale-105">
+                          <ItemIcon className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-bold text-foreground group-hover:text-primary">
+                            {item.label}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {item.description}
+                          </span>
+                        </span>
+                      </Link>
+                    ) : (
+                      <Link
+                        key={key}
+                        to={item.to}
+                        role="menuitem"
+                        onClick={() => {
+                          setActiveDropdown(null);
+                          smoothScrollToTop();
+                        }}
+                        className="group flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-secondary/80"
+                        activeProps={{ className: "!bg-secondary text-primary" }}
+                      >
+                        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-secondary text-primary transition-transform duration-200 group-hover:scale-105">
+                          <ItemIcon className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-bold text-foreground group-hover:text-primary">
+                            {item.label}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {item.description}
+                          </span>
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <Link
+              to="/excellence"
+              onClick={smoothScrollToTop}
+              className="nav-link-line whitespace-nowrap shrink-0 rounded-lg px-2.5 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground"
+              activeProps={{ className: "!text-primary !font-bold" }}
+            >
+              المتميزين 2026
+            </Link>
+
+            <Link
+              to="/about"
+              onClick={smoothScrollToTop}
+              className="nav-link-line whitespace-nowrap shrink-0 rounded-lg px-2.5 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground"
+              activeProps={{ className: "!text-primary !font-bold" }}
+            >
+              من نحن
+            </Link>
+
+            <Link
+              to="/suggestions"
+              onClick={smoothScrollToTop}
+              className="nav-link-line whitespace-nowrap shrink-0 rounded-lg px-2.5 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground"
+              activeProps={{ className: "!text-primary !font-bold" }}
+            >
+              الاقتراحات
+            </Link>
+
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveDropdown((prev) => (prev === "more" ? null : "more"))}
+                aria-expanded={activeDropdown === "more"}
+                aria-haspopup="menu"
+                className={`nav-link-line inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors duration-150 xl:px-2.5 xl:text-sm ${
+                  isMoreActive || activeDropdown === "more"
+                    ? "font-bold text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <span>المزيد</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                    activeDropdown === "more" ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {activeDropdown === "more" && (
+                <div
+                  role="menu"
+                  aria-label="روابط إضافية"
+                  className="menu-pop absolute left-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-border/80 bg-card/95 p-2 text-card-foreground shadow-glow backdrop-blur-xl"
+                >
+                  {moreMenuItems.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      role="menuitem"
+                      onClick={() => {
+                        setActiveDropdown(null);
+                        smoothScrollToTop();
+                      }}
+                      className="group block rounded-xl px-3.5 py-2.5 transition-colors hover:bg-secondary/80"
+                      activeProps={{ className: "!bg-secondary text-primary" }}
+                    >
+                      <span className="block text-sm font-bold text-foreground group-hover:text-primary">
+                        {item.label}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {item.description}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -225,40 +557,42 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <ThemeToggle />
             <button
               type="button"
-              onClick={() => setOpen(!open)}
+              onClick={() => setMobileOpen((prev) => !prev)}
               aria-label="القائمة"
-              aria-expanded={open}
-              className="btn-brand !p-0 grid h-10 w-10 shrink-0 place-items-center rounded-full shadow-glow xl:hidden"
+              aria-expanded={mobileOpen}
+              className="btn-brand !p-0 grid h-9 w-9 shrink-0 place-items-center rounded-full shadow-glow sm:h-10 sm:w-10 lg:hidden"
             >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
 
         <AnnouncementBar />
 
-        {open && (
-          <div className="announce-in border-t border-border/60 bg-background/95 backdrop-blur-xl xl:hidden">
-            <div className="mx-auto grid max-w-7xl grid-cols-2 gap-2.5 p-3 sm:p-4 md:grid-cols-3">
-              {nav.map((n, index) => (
-                <Link
-                  key={n.to}
-                  to={n.to}
-                  data-tactile="true"
-                  onClick={() => {
-                    setOpen(false);
-                    smoothScrollToTop();
-                  }}
-                  activeOptions={{ exact: n.to === "/" }}
-                  activeProps={{
-                    className: "!border-primary !bg-primary !text-primary-foreground shadow-glow",
-                  }}
-                  style={{ animationDelay: `${index * 25}ms` }}
-                  className="rise ripple-surface tactile-card flex min-h-12 items-center rounded-2xl border border-border/70 bg-card/90 px-4 py-3 text-sm font-bold shadow-sm transition hover:border-primary"
-                >
-                  <span className="truncate">{n.label}</span>
-                </Link>
-              ))}
+        {mobileOpen && (
+          <div className="menu-pop border-t border-border/60 bg-background/95 backdrop-blur-xl lg:hidden">
+            <div className="mx-auto max-w-7xl space-y-4 p-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {nav.map((n, index) => (
+                  <Link
+                    key={n.to}
+                    to={n.to}
+                    data-tactile="true"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      smoothScrollToTop();
+                    }}
+                    activeOptions={{ exact: n.to === "/" }}
+                    activeProps={{
+                      className: "!border-primary !bg-primary !text-primary-foreground shadow-glow",
+                    }}
+                    style={{ animationDelay: `${index * 20}ms` }}
+                    className="rise ripple-surface tactile-card flex min-h-11 items-center rounded-2xl border border-border/70 bg-card/90 px-3.5 py-2.5 text-sm font-bold shadow-sm transition hover:border-primary"
+                  >
+                    <span className="truncate">{n.label}</span>
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -275,46 +609,88 @@ export function SiteShell({ children }: { children: ReactNode }) {
           aria-hidden="true"
           className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-l from-transparent via-accent to-transparent opacity-90"
         />
-        <div aria-hidden="true" className="hero-blob -left-16 -bottom-24 h-56 w-56 bg-accent/40" />
-        <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="font-display text-base font-extrabold">{site.name}</span>
-            <span aria-hidden="true" className="opacity-40">
-              ·
-            </span>
-            <span className="text-xs opacity-85 sm:text-sm">{site.tagline}</span>
-          </div>
+        <div
+          aria-hidden="true"
+          className="hero-blob aura-breathe -left-16 -bottom-24 h-56 w-56 bg-accent/35"
+        />
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link
-              to="/contact"
-              onClick={smoothScrollToTop}
-              className="font-bold text-accent underline-offset-4 hover:underline"
+        <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+          <div className="grid gap-8 md:grid-cols-12 md:items-center">
+            <div className="md:col-span-5">
+              <div className="flex items-center gap-3">
+                <BrandMark size="footer" />
+                <div>
+                  <p className="font-display text-lg font-extrabold">{site.name}</p>
+                  <p className="text-xs opacity-85 sm:text-sm">{site.tagline}</p>
+                </div>
+              </div>
+            </div>
+
+            <nav
+              aria-label="روابط سريعة"
+              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm md:col-span-3 md:justify-center"
             >
-              تواصل معنا
-            </Link>
-            {safeTelegramContact && (
-              <a
-                href={safeTelegramContact}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 opacity-90 transition hover:opacity-100 hover:underline"
+              <Link
+                to="/notes"
+                onClick={smoothScrollToTop}
+                className="opacity-85 transition hover:opacity-100 hover:underline"
               >
-                <Send className="h-4 w-4" />
-                <span dir="ltr">@{site.contactUsername}</span>
-              </a>
-            )}
-            {safeMailto && (
-              <a
-                href={safeMailto}
-                className="inline-flex min-w-0 items-center gap-2 opacity-90 transition hover:opacity-100 hover:underline"
+                الملازم
+              </Link>
+              <Link
+                to="/books"
+                onClick={smoothScrollToTop}
+                className="opacity-85 transition hover:opacity-100 hover:underline"
               >
-                <Mail className="h-4 w-4 shrink-0" />
-                <span dir="ltr" className="break-all">
-                  {site.email}
-                </span>
-              </a>
-            )}
+                الكتب
+              </Link>
+              <Link
+                to="/about"
+                onClick={smoothScrollToTop}
+                className="opacity-85 transition hover:opacity-100 hover:underline"
+              >
+                من نحن
+              </Link>
+              <Link
+                to="/suggestions"
+                onClick={smoothScrollToTop}
+                className="opacity-85 transition hover:opacity-100 hover:underline"
+              >
+                الاقتراحات
+              </Link>
+            </nav>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 text-sm md:col-span-4 md:justify-end">
+              <Link
+                to="/contact"
+                onClick={smoothScrollToTop}
+                className="font-bold text-accent underline-offset-4 hover:underline"
+              >
+                تواصل معنا
+              </Link>
+              {safeTelegramContact && (
+                <a
+                  href={safeTelegramContact}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 opacity-90 transition hover:opacity-100 hover:underline"
+                >
+                  <Send className="h-4 w-4" />
+                  <span dir="ltr">@{site.contactUsername}</span>
+                </a>
+              )}
+              {safeMailto && (
+                <a
+                  href={safeMailto}
+                  className="inline-flex min-w-0 items-center gap-1.5 opacity-90 transition hover:opacity-100 hover:underline"
+                >
+                  <Mail className="h-4 w-4 shrink-0" />
+                  <span dir="ltr" className="break-all">
+                    {site.email}
+                  </span>
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </footer>
@@ -324,7 +700,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
 export function PageHero({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <section className="relative px-3 pt-4 sm:px-5 sm:pt-6">
+    <section className="relative px-4 pt-5 sm:px-6 sm:pt-7 lg:px-8">
       <div className="grain relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] border border-white/10 bg-brand px-5 py-11 text-center text-primary-foreground shadow-glow sm:px-8 md:py-16">
         <div aria-hidden="true" className="hero-grid absolute inset-0" />
         <div aria-hidden="true" className="hero-blob -right-16 -top-20 h-64 w-64 bg-primary" />

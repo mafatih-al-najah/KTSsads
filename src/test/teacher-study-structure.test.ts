@@ -130,6 +130,26 @@ describe("teacher study structure", () => {
     expect(findTeacherWithNotes(arabic, "math", "hayder-walid")).toBeUndefined();
     expect(findTeacherWithNotes(excellence, "physics", "dalir-alkhalidi")).toBeUndefined();
     expect(findTeacherWithNotes(arabic, "physics", "dalir-alkhalidi")?.name).toBe("دلير الخالدي");
+    expect(findTeacherWithNotes(excellence, "chemistry", "ahmed-alnadawi")?.name).toBe(
+      "احمد النداوي",
+    );
+    expect(findTeacherWithNotes(arabic, "chemistry", "ahmed-alnadawi")?.name).toBe("احمد النداوي");
+  });
+
+  it("includes all 8 chemistry chapters for احمد النداوي in both tracks with two parts for Arabic chapter 7", () => {
+    for (let chapter = 1; chapter <= 8; chapter += 1) {
+      const key = `chapter-${chapter}`;
+      expect(chapterNotes["chemistry"]?.[key]?.some((r) => r.teacher === "احمد النداوي")).toBe(
+        true,
+      );
+      expect(
+        arabicCurriculumChapterNotes["chemistry"]?.[key]?.some((r) => r.teacher === "احمد النداوي"),
+      ).toBe(true);
+    }
+    const arabicCh7 = arabicCurriculumChapterNotes["chemistry"]?.["chapter-7"]?.find(
+      (r) => r.teacher === "احمد النداوي",
+    );
+    expect(arabicCh7?.parts.map((p) => p.label)).toEqual(["الجزء الأول", "الجزء الثاني"]);
   });
 
   it("maps every uploaded note to an existing subject teacher and valid Drive or local PDF link", () => {
@@ -172,19 +192,23 @@ describe("teacher study structure", () => {
       "arabic",
       "physics",
       "biology",
+      "islamic",
     ]);
     expect(indicatedSubjectsForTrack(arabicIndicated).map((s) => s.slug)).toEqual([
       "arabic",
       "physics",
       "biology",
+      "islamic",
     ]);
 
     const excBio = excellenceIndicated.structure.find((s) => s.slug === "biology");
     const excPhys = excellenceIndicated.structure.find((s) => s.slug === "physics");
+    const excIslamic = excellenceIndicated.structure.find((s) => s.slug === "islamic");
     const arbBio = arabicIndicated.structure.find((s) => s.slug === "biology");
     const arbPhys = arabicIndicated.structure.find((s) => s.slug === "physics");
+    const arbIslamic = arabicIndicated.structure.find((s) => s.slug === "islamic");
     const arbArabic = arabicIndicated.structure.find((s) => s.slug === "arabic");
-    if (!excBio || !excPhys || !arbBio || !arbPhys || !arbArabic) {
+    if (!excBio || !excPhys || !excIslamic || !arbBio || !arbPhys || !arbIslamic || !arbArabic) {
       throw new Error("Missing indicated subject");
     }
 
@@ -192,21 +216,15 @@ describe("teacher study structure", () => {
       "chapter-1",
       "chapter-2",
     ]);
-    expect(indicatedSectionsForSubject(excellenceIndicated, excPhys).map((s) => s.slug)).toEqual([
-      "chapter-2",
-      "chapter-4",
-      "chapter-5",
-      "chapter-6",
-      "chapter-7",
-      "chapter-8",
-      "chapter-9",
-    ]);
+    expect(indicatedSectionsForSubject(excellenceIndicated, excPhys)).toHaveLength(9);
+    expect(indicatedSectionsForSubject(excellenceIndicated, excIslamic)).toHaveLength(5);
     expect(indicatedSectionsForSubject(arabicIndicated, arbBio).map((s) => s.slug)).toEqual([
       "chapter-1",
       "chapter-2",
       "chapter-3",
     ]);
     expect(indicatedSectionsForSubject(arabicIndicated, arbPhys)).toHaveLength(9);
+    expect(indicatedSectionsForSubject(arabicIndicated, arbIslamic)).toHaveLength(5);
 
     for (const [track, label] of [
       [excellenceIndicated, "excellence"],
@@ -239,6 +257,6 @@ describe("teacher study structure", () => {
         }
       }
     }
-    expect(totalBooks).toBe(23); // 1 shared Arabic book counted in both tracks + 21 unique Science books
+    expect(totalBooks).toBe(35); // Shared Arabic (2) + shared Islamic (10) + 23 Science books
   });
 });

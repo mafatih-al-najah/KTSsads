@@ -145,7 +145,7 @@ export interface SuggestionsSectionProps {
 export function SuggestionsSection({
   id = "suggestions",
   showHeading = true,
-  showThemeTester = true,
+  showThemeTester = false,
 }: SuggestionsSectionProps) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [loading, setLoading] = useState(true);

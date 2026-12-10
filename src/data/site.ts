@@ -851,6 +851,17 @@ export const chapterNotes: NotesBySection = {
           },
         ],
       },
+      {
+        label: "ملزمة الفصل الأول (متميزين)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1YhvBJXCbV2P5y-PCnF6uS0bgY8ojLEsG/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
     ],
     "chapter-2": [
       {
@@ -864,6 +875,17 @@ export const chapterNotes: NotesBySection = {
           },
         ],
       },
+      {
+        label: "ملزمة الفصل الثاني (متميزين)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1L-OlkV_47StQz7aG_oUw1IPiOTu_fUb4/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
     ],
     "chapter-3": [
       {
@@ -873,6 +895,82 @@ export const chapterNotes: NotesBySection = {
           {
             label: "الملزمة كاملة",
             url: "https://drive.google.com/file/d/1NXu0MD0oZETWzKpcmZGlTW-C3qIYl62d/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ملزمة الفصل الثالث (متميزين)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1AyZ0_7GqgtdDA57XolcLQTqzNHjNzNRy/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-4": [
+      {
+        label: "ملزمة الفصل الرابع (متميزين)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1stwiQ77trFnHnYKdjAMjpBEe--lsNIJg/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-5": [
+      {
+        label: "ملزمة الفصل الخامس (متميزين)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1nqropyfse0RmNXGWcyTz-UOZcSy5zRC_/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-6": [
+      {
+        label: "ملزمة الفصل السادس (متميزين)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1K3P3K27dZu9rntczCJ9ND6DP3s3INpU8/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-7": [
+      {
+        label: "ملزمة الفصل السابع (متميزين)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1dLWuB-PglEkWW701xcaV8tMGRkVnx4JC/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-8": [
+      {
+        label: "ملزمة الفصل الثامن (متميزين)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1dfVjmHcVLiOs06dHMhO_4fuGhbfnqII4/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -1381,6 +1479,117 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
           {
             label: "الملزمة كاملة",
             url: "https://drive.google.com/file/d/1iMlT753yRYKku9LfNshYry1TGEfmD_7x/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
+  chemistry: {
+    "chapter-1": [
+      {
+        label: "ملزمة الفصل الأول (عربي)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1SROh5yxcRI6E1rw1SH6Dr8tNbwWBNOIV/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-2": [
+      {
+        label: "ملزمة الفصل الثاني (عربي)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1Utx4z8zn5V3x1_1fvri8SR96Fo920eDW/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-3": [
+      {
+        label: "ملزمة الفصل الثالث (عربي)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/19bGLbuD5o5rVyAdpv9c7twS1yYrO2Y0f/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-4": [
+      {
+        label: "ملزمة الفصل الرابع (عربي)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1CiJlJVUjhQ-jbAU39jOGUr5S4mFc1o0L/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-5": [
+      {
+        label: "ملزمة الفصل الخامس (عربي)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1xmep2hAS41d62Hnh53azdjsA3L_83kq7/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-6": [
+      {
+        label: "ملزمة الفصل السادس (عربي)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1XPMO4WhrZqVdUNjfFC-DTljSKwm3KEs3/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-7": [
+      {
+        label: "ملزمة الفصل السابع (عربي)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الجزء الأول",
+            url: "https://drive.google.com/file/d/1OZx74SM4zJ--RQI-R3GMqurpk34uhbXF/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+          {
+            label: "الجزء الثاني",
+            url: "https://drive.google.com/file/d/1E9EdjEa5PEKsR4EWOMxKxGJvrlI_W8bI/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-8": [
+      {
+        label: "ملزمة الفصل الثامن (عربي)",
+        teacher: "احمد النداوي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1--P9xyGqvGDkOPfermiEbOophig-h8LX/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -2073,11 +2282,85 @@ const sharedArabicIndicatedLiterature: StudyResource[] = [
   },
 ];
 
+const sharedIslamicIndicatedBooks: Partial<Record<string, StudyResource[]>> = {
+  "unit-1": [
+    {
+      label: "كتاب الإسلامية المؤشر — الوحدة الأولى",
+      teacher: "محمد الجنائي",
+      year: "2027",
+      parts: [
+        {
+          label: "الكتاب المؤشر كاملاً",
+          url: "https://drive.google.com/file/d/1IGUI0o8Ffa8eRZzIS6SWxkYhCe_WJOhc/view?usp=drivesdk",
+          telegramUrl: "",
+        },
+      ],
+    },
+  ],
+  "unit-2": [
+    {
+      label: "كتاب الإسلامية المؤشر — الوحدة الثانية",
+      teacher: "محمد الجنائي",
+      year: "2027",
+      parts: [
+        {
+          label: "الكتاب المؤشر كاملاً",
+          url: "https://drive.google.com/file/d/1hg_jqwhO-k8ek724GiLLC7OdZzgak2QZ/view?usp=drivesdk",
+          telegramUrl: "",
+        },
+      ],
+    },
+  ],
+  "unit-3": [
+    {
+      label: "كتاب الإسلامية المؤشر — الوحدة الثالثة",
+      teacher: "محمد الجنائي",
+      year: "2027",
+      parts: [
+        {
+          label: "الكتاب المؤشر كاملاً",
+          url: "https://drive.google.com/file/d/1mnTKbuEeIg8mDn58jYrV9ewX8p11ojPG/view?usp=drivesdk",
+          telegramUrl: "",
+        },
+      ],
+    },
+  ],
+  "unit-4": [
+    {
+      label: "كتاب الإسلامية المؤشر — الوحدة الرابعة",
+      teacher: "محمد الجنائي",
+      year: "2027",
+      parts: [
+        {
+          label: "الكتاب المؤشر كاملاً",
+          url: "https://drive.google.com/file/d/1FezLMSAsSNAj4DUbsFpxjTpXF1eCV6gr/view?usp=drivesdk",
+          telegramUrl: "",
+        },
+      ],
+    },
+  ],
+  "unit-5": [
+    {
+      label: "كتاب الإسلامية المؤشر — الوحدة الخامسة",
+      teacher: "محمد الجنائي",
+      year: "2027",
+      parts: [
+        {
+          label: "الكتاب المؤشر كاملاً",
+          url: "https://drive.google.com/file/d/1zYGBI2GUfxNmGS0ftrZtAYf9ZXgCvhy2/view?usp=drivesdk",
+          telegramUrl: "",
+        },
+      ],
+    },
+  ],
+};
+
 // 📗 الكتب المؤشرة — المتميزين (خانة «الفصول»)
 export const indicatedExcellenceChapterBooks: NotesBySection = {
   arabic: {
     "part-one/literature": sharedArabicIndicatedLiterature,
   },
+  islamic: sharedIslamicIndicatedBooks,
   biology: {
     "chapter-1": [
       {
@@ -2105,6 +2388,18 @@ export const indicatedExcellenceChapterBooks: NotesBySection = {
     ],
   },
   physics: {
+    "chapter-1": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل الأول (متميزين)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1wDsvf61uvKYolmVNxzFK5_XIRmCbikjV/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
     "chapter-2": [
       {
         label: "كتاب الفيزياء المؤشر — الفصل الثاني (متميزين)",
@@ -2112,6 +2407,18 @@ export const indicatedExcellenceChapterBooks: NotesBySection = {
           {
             label: "الكتاب المؤشر كاملاً",
             url: "https://drive.google.com/file/d/1RDpvO8OuO27H0HDyZhjxxVLWpvqWv4iB/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-3": [
+      {
+        label: "كتاب الفيزياء المؤشر — الفصل الثالث (متميزين)",
+        parts: [
+          {
+            label: "الكتاب المؤشر كاملاً",
+            url: "https://drive.google.com/file/d/1EtyI2vZ_DVACYS0opbHx5t40e7doJHsT/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -2200,6 +2507,7 @@ export const indicatedArabicChapterBooks: NotesBySection = {
   arabic: {
     "part-one/literature": sharedArabicIndicatedLiterature,
   },
+  islamic: sharedIslamicIndicatedBooks,
   biology: {
     "chapter-1": [
       {
