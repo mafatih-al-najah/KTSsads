@@ -1,7 +1,19 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-export const SUPABASE_URL = "https://goccwwzasuimuekszxjc.supabase.co";
-export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mOPR3DlEsbyHVRqAUtMVig_4yvUmQHq";
+export const SUPABASE_URL =
+  (import.meta.env?.["VITE_SUPABASE_URL"] as string | undefined)?.trim() ||
+  "https://goccwwzasuimuekszxjc.supabase.co";
+export const SUPABASE_PUBLISHABLE_KEY =
+  (import.meta.env?.["VITE_SUPABASE_ANON_KEY"] as string | undefined)?.trim() ||
+  (import.meta.env?.["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined)?.trim() ||
+  "sb_publishable_mOPR3DlEsbyHVRqAUtMVig_4yvUmQHq";
+
+if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL)) {
+  throw new Error("VITE_SUPABASE_URL must be a valid https://*.supabase.co URL");
+}
+if (!SUPABASE_PUBLISHABLE_KEY) {
+  throw new Error("VITE_SUPABASE_ANON_KEY is required");
+}
 
 export const OWNER_USERNAME = "Domustéon";
 export const OWNER_EMAIL = "Sx97623@gmail.com";
@@ -158,13 +170,13 @@ export async function signInAsOwner(input: {
   username: string;
   password: string;
 }): Promise<OwnerSessionUser> {
-  const email = mapOwnerUsernameToEmail(input.username);
-  if (!email) {
-    throw new Error("هذه البوابة مخصصة لمالك المنصة فقط — لا يُسمح للزوار بتسجيل الدخول.");
-  }
+  const GENERIC_OWNER_LOGIN_ERROR =
+    "بيانات الدخول غير صحيحة أو تم تقييد المحاولات مؤقتاً";
 
-  if (!input.password) {
-    throw new Error("يرجى إدخال كلمة المرور.");
+  const username = input.username.trim().slice(0, 60);
+  const email = mapOwnerUsernameToEmail(username);
+  if (!email || !input.password || input.password.length > 128) {
+    throw new Error(GENERIC_OWNER_LOGIN_ERROR);
   }
 
   const { data, error } = await supabaseClient.auth.signInWithPassword({
@@ -173,7 +185,7 @@ export async function signInAsOwner(input: {
   });
 
   if (error || !isOwnerUser(data.user)) {
-    throw new Error("بيانات الدخول غير صحيحة. تحقق من اسم المستخدم وكلمة المرور.");
+    throw new Error(GENERIC_OWNER_LOGIN_ERROR);
   }
 
   return { email: data.user?.email ?? OWNER_EMAIL };
@@ -202,15 +214,42 @@ function stripUnsafeControlChars(value: string, preserveNewlines: boolean): stri
   return result;
 }
 
+const INJECTION_PATTERNS: RegExp[] = [
+  /<\s*script/i,
+  /<\s*\/\s*script/i,
+  /javascript\s*:/i,
+  /vbscript\s*:/i,
+  /data\s*:\s*text\/html/i,
+  /on(?:error|load|click|mouseover|focus|blur|submit|input|change)\s*=/i,
+  /<\s*(?:iframe|embed|object|form|img|svg|video|audio|link|meta)\b/i,
+  /\b(?:union\s+all\s+select|union\s+select|drop\s+table|truncate\s+table|insert\s+into|delete\s+from|update\s+\w+\s+set)\b/i,
+  /--\s*$|\/\*|\*\/|;\s*drop\b/i,
+  /\bor\b\s+1\s*=\s*1|\band\b\s+1\s*=\s*1/i,
+  /<\s*\/\s*(?:b|i|u|div|span|p)\s*>/i,
+  /\b(?:eval|exec|system|passthru|shell_exec)\s*\(/i,
+];
+
+export function containsMaliciousPayload(value: string): boolean {
+  return INJECTION_PATTERNS.some((pattern) => pattern.test(value));
+}
+
+function stripMarkupTags(value: string): string {
+  return value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&lt;[^&]*&gt;/g, " ")
+    .replace(/&#\d+;?/g, " ")
+    .replace(/&[a-z]+;/gi, " ");
+}
+
 export function sanitizeSuggestionContent(raw: string): string {
-  const cleaned = stripUnsafeControlChars(raw, true)
+  const cleaned = stripUnsafeControlChars(stripMarkupTags(raw), true)
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   return cleaned.slice(0, SUGGESTION_MAX_LENGTH);
 }
 
 export function sanitizeAuthorName(raw: string): string {
-  const cleaned = stripUnsafeControlChars(raw, false).replace(/\s+/g, " ").trim();
+  const cleaned = stripUnsafeControlChars(stripMarkupTags(raw), false).replace(/\s+/g, " ").trim();
   if (!cleaned) return DEFAULT_AUTHOR_NAME;
   return cleaned.slice(0, AUTHOR_NAME_MAX_LENGTH);
 }
@@ -284,13 +323,21 @@ export async function fetchPendingSuggestions(): Promise<Suggestion[]> {
 export async function createSuggestion(input: {
   content: string;
   authorName?: string;
+  honeypot?: string;
 }): Promise<Suggestion> {
+  if (input.honeypot && input.honeypot.trim().length > 0) {
+    throw new Error("تعذّر حفظ الاقتراح. حاول مرة أخرى.");
+  }
+
   const cleanedContent = sanitizeSuggestionContent(input.content);
-  if (!cleanedContent) {
+  if (!cleanedContent || containsMaliciousPayload(cleanedContent)) {
     throw new Error("يرجى كتابة نص الاقتراح قبل الإرسال.");
   }
 
   const cleanedAuthor = sanitizeAuthorName(input.authorName ?? "");
+  if (containsMaliciousPayload(cleanedAuthor)) {
+    throw new Error("يرجى كتابة نص الاقتراح قبل الإرسال.");
+  }
   const createdAt = new Date().toISOString();
 
   // Insert without .select() so anon RLS policies permitting insert(is_approved=false)
