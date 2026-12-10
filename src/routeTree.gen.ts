@@ -18,15 +18,21 @@ import { Route as CorrectorsRouteImport } from './routes/correctors'
 import { Route as ExcellenceRouteImport } from './routes/excellence'
 import { Route as MinimumsRouteImport } from './routes/minimums'
 import { Route as NotesRouteImport } from './routes/notes'
+import { Route as PartnersRouteImport } from './routes/partners'
+import { Route as SuggestionsRouteImport } from './routes/suggestions'
 import { Route as TipsRouteImport } from './routes/tips'
 import { Route as BooksArabicRouteImport } from './routes/books/arabic'
 import { Route as BooksExcellenceRouteImport } from './routes/books/excellence'
 import { Route as NotesTrackRouteImport } from './routes/notes/$track'
 import { Route as NotesIndicatedRouteImport } from './routes/notes/indicated'
+import { Route as PartnersStrategicRouteImport } from './routes/partners/strategic'
+import { Route as PartnersStudyRouteImport } from './routes/partners/study'
 import { Route as BooksArabicIndexRouteImport } from './routes/books/arabic/$index'
 import { Route as BooksExcellenceIndexRouteImport } from './routes/books/excellence/$index'
 import { Route as NotesTrackSubjectRouteImport } from './routes/notes/$track/$subject'
 import { Route as NotesIndicatedTrackRouteImport } from './routes/notes/indicated/$track'
+import { Route as PartnersStudyMinisterialRouteImport } from './routes/partners/study/ministerial'
+import { Route as PartnersStudySessionsRouteImport } from './routes/partners/study/sessions'
 import { Route as NotesTrackSubjectTeacherRouteImport } from './routes/notes/$track/$subject/$teacher'
 import { Route as NotesIndicatedTrackSubjectRouteImport } from './routes/notes/indicated/$track/$subject'
 import { Route as NotesTrackSubjectTeacherSectionRouteImport } from './routes/notes/$track/$subject/$teacher/$section'
@@ -80,6 +86,16 @@ const NotesRoute = NotesRouteImport.update({
   path: '/notes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PartnersRoute = PartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SuggestionsRoute = SuggestionsRouteImport.update({
+  id: '/suggestions',
+  path: '/suggestions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TipsRoute = TipsRouteImport.update({
   id: '/tips',
   path: '/tips',
@@ -105,6 +121,16 @@ const NotesIndicatedRoute = NotesIndicatedRouteImport.update({
   path: '/indicated',
   getParentRoute: () => NotesRoute,
 } as any)
+const PartnersStrategicRoute = PartnersStrategicRouteImport.update({
+  id: '/strategic',
+  path: '/strategic',
+  getParentRoute: () => PartnersRoute,
+} as any)
+const PartnersStudyRoute = PartnersStudyRouteImport.update({
+  id: '/study',
+  path: '/study',
+  getParentRoute: () => PartnersRoute,
+} as any)
 const BooksArabicIndexRoute = BooksArabicIndexRouteImport.update({
   id: '/$index',
   path: '/$index',
@@ -124,6 +150,17 @@ const NotesIndicatedTrackRoute = NotesIndicatedTrackRouteImport.update({
   id: '/$track',
   path: '/$track',
   getParentRoute: () => NotesIndicatedRoute,
+} as any)
+const PartnersStudyMinisterialRoute =
+  PartnersStudyMinisterialRouteImport.update({
+    id: '/ministerial',
+    path: '/ministerial',
+    getParentRoute: () => PartnersStudyRoute,
+  } as any)
+const PartnersStudySessionsRoute = PartnersStudySessionsRouteImport.update({
+  id: '/sessions',
+  path: '/sessions',
+  getParentRoute: () => PartnersStudyRoute,
 } as any)
 const NotesTrackSubjectTeacherRoute =
   NotesTrackSubjectTeacherRouteImport.update({
@@ -178,15 +215,21 @@ export interface FileRoutesByFullPath {
   '/excellence': typeof ExcellenceRoute
   '/minimums': typeof MinimumsRoute
   '/notes': typeof NotesRouteWithChildren
+  '/partners': typeof PartnersRouteWithChildren
+  '/suggestions': typeof SuggestionsRoute
   '/tips': typeof TipsRoute
   '/books/arabic': typeof BooksArabicRouteWithChildren
   '/books/excellence': typeof BooksExcellenceRouteWithChildren
   '/notes/$track': typeof NotesTrackRouteWithChildren
   '/notes/indicated': typeof NotesIndicatedRouteWithChildren
+  '/partners/strategic': typeof PartnersStrategicRoute
+  '/partners/study': typeof PartnersStudyRouteWithChildren
   '/books/arabic/$index': typeof BooksArabicIndexRoute
   '/books/excellence/$index': typeof BooksExcellenceIndexRoute
   '/notes/$track/$subject': typeof NotesTrackSubjectRouteWithChildren
   '/notes/indicated/$track': typeof NotesIndicatedTrackRouteWithChildren
+  '/partners/study/ministerial': typeof PartnersStudyMinisterialRoute
+  '/partners/study/sessions': typeof PartnersStudySessionsRoute
   '/notes/$track/$subject/$teacher': typeof NotesTrackSubjectTeacherRouteWithChildren
   '/notes/indicated/$track/$subject': typeof NotesIndicatedTrackSubjectRouteWithChildren
   '/notes/$track/$subject/$teacher/$section': typeof NotesTrackSubjectTeacherSectionRouteWithChildren
@@ -205,15 +248,21 @@ export interface FileRoutesByTo {
   '/excellence': typeof ExcellenceRoute
   '/minimums': typeof MinimumsRoute
   '/notes': typeof NotesRouteWithChildren
+  '/partners': typeof PartnersRouteWithChildren
+  '/suggestions': typeof SuggestionsRoute
   '/tips': typeof TipsRoute
   '/books/arabic': typeof BooksArabicRouteWithChildren
   '/books/excellence': typeof BooksExcellenceRouteWithChildren
   '/notes/$track': typeof NotesTrackRouteWithChildren
   '/notes/indicated': typeof NotesIndicatedRouteWithChildren
+  '/partners/strategic': typeof PartnersStrategicRoute
+  '/partners/study': typeof PartnersStudyRouteWithChildren
   '/books/arabic/$index': typeof BooksArabicIndexRoute
   '/books/excellence/$index': typeof BooksExcellenceIndexRoute
   '/notes/$track/$subject': typeof NotesTrackSubjectRouteWithChildren
   '/notes/indicated/$track': typeof NotesIndicatedTrackRouteWithChildren
+  '/partners/study/ministerial': typeof PartnersStudyMinisterialRoute
+  '/partners/study/sessions': typeof PartnersStudySessionsRoute
   '/notes/$track/$subject/$teacher': typeof NotesTrackSubjectTeacherRouteWithChildren
   '/notes/indicated/$track/$subject': typeof NotesIndicatedTrackSubjectRouteWithChildren
   '/notes/$track/$subject/$teacher/$section': typeof NotesTrackSubjectTeacherSectionRouteWithChildren
@@ -233,15 +282,21 @@ export interface FileRoutesById {
   '/excellence': typeof ExcellenceRoute
   '/minimums': typeof MinimumsRoute
   '/notes': typeof NotesRouteWithChildren
+  '/partners': typeof PartnersRouteWithChildren
+  '/suggestions': typeof SuggestionsRoute
   '/tips': typeof TipsRoute
   '/books/arabic': typeof BooksArabicRouteWithChildren
   '/books/excellence': typeof BooksExcellenceRouteWithChildren
   '/notes/$track': typeof NotesTrackRouteWithChildren
   '/notes/indicated': typeof NotesIndicatedRouteWithChildren
+  '/partners/strategic': typeof PartnersStrategicRoute
+  '/partners/study': typeof PartnersStudyRouteWithChildren
   '/books/arabic/$index': typeof BooksArabicIndexRoute
   '/books/excellence/$index': typeof BooksExcellenceIndexRoute
   '/notes/$track/$subject': typeof NotesTrackSubjectRouteWithChildren
   '/notes/indicated/$track': typeof NotesIndicatedTrackRouteWithChildren
+  '/partners/study/ministerial': typeof PartnersStudyMinisterialRoute
+  '/partners/study/sessions': typeof PartnersStudySessionsRoute
   '/notes/$track/$subject/$teacher': typeof NotesTrackSubjectTeacherRouteWithChildren
   '/notes/indicated/$track/$subject': typeof NotesIndicatedTrackSubjectRouteWithChildren
   '/notes/$track/$subject/$teacher/$section': typeof NotesTrackSubjectTeacherSectionRouteWithChildren
@@ -262,15 +317,21 @@ export interface FileRouteTypes {
     | '/excellence'
     | '/minimums'
     | '/notes'
+    | '/partners'
+    | '/suggestions'
     | '/tips'
     | '/books/arabic'
     | '/books/excellence'
     | '/notes/$track'
     | '/notes/indicated'
+    | '/partners/strategic'
+    | '/partners/study'
     | '/books/arabic/$index'
     | '/books/excellence/$index'
     | '/notes/$track/$subject'
     | '/notes/indicated/$track'
+    | '/partners/study/ministerial'
+    | '/partners/study/sessions'
     | '/notes/$track/$subject/$teacher'
     | '/notes/indicated/$track/$subject'
     | '/notes/$track/$subject/$teacher/$section'
@@ -289,15 +350,21 @@ export interface FileRouteTypes {
     | '/excellence'
     | '/minimums'
     | '/notes'
+    | '/partners'
+    | '/suggestions'
     | '/tips'
     | '/books/arabic'
     | '/books/excellence'
     | '/notes/$track'
     | '/notes/indicated'
+    | '/partners/strategic'
+    | '/partners/study'
     | '/books/arabic/$index'
     | '/books/excellence/$index'
     | '/notes/$track/$subject'
     | '/notes/indicated/$track'
+    | '/partners/study/ministerial'
+    | '/partners/study/sessions'
     | '/notes/$track/$subject/$teacher'
     | '/notes/indicated/$track/$subject'
     | '/notes/$track/$subject/$teacher/$section'
@@ -316,15 +383,21 @@ export interface FileRouteTypes {
     | '/excellence'
     | '/minimums'
     | '/notes'
+    | '/partners'
+    | '/suggestions'
     | '/tips'
     | '/books/arabic'
     | '/books/excellence'
     | '/notes/$track'
     | '/notes/indicated'
+    | '/partners/strategic'
+    | '/partners/study'
     | '/books/arabic/$index'
     | '/books/excellence/$index'
     | '/notes/$track/$subject'
     | '/notes/indicated/$track'
+    | '/partners/study/ministerial'
+    | '/partners/study/sessions'
     | '/notes/$track/$subject/$teacher'
     | '/notes/indicated/$track/$subject'
     | '/notes/$track/$subject/$teacher/$section'
@@ -344,6 +417,8 @@ export interface RootRouteChildren {
   ExcellenceRoute: typeof ExcellenceRoute
   MinimumsRoute: typeof MinimumsRoute
   NotesRoute: typeof NotesRouteWithChildren
+  PartnersRoute: typeof PartnersRouteWithChildren
+  SuggestionsRoute: typeof SuggestionsRoute
   TipsRoute: typeof TipsRoute
 }
 
@@ -412,6 +487,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/partners': {
+      id: '/partners'
+      path: '/partners'
+      fullPath: '/partners'
+      preLoaderRoute: typeof PartnersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/suggestions': {
+      id: '/suggestions'
+      path: '/suggestions'
+      fullPath: '/suggestions'
+      preLoaderRoute: typeof SuggestionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tips': {
       id: '/tips'
       path: '/tips'
@@ -447,6 +536,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesIndicatedRouteImport
       parentRoute: typeof NotesRoute
     }
+    '/partners/strategic': {
+      id: '/partners/strategic'
+      path: '/strategic'
+      fullPath: '/partners/strategic'
+      preLoaderRoute: typeof PartnersStrategicRouteImport
+      parentRoute: typeof PartnersRoute
+    }
+    '/partners/study': {
+      id: '/partners/study'
+      path: '/study'
+      fullPath: '/partners/study'
+      preLoaderRoute: typeof PartnersStudyRouteImport
+      parentRoute: typeof PartnersRoute
+    }
     '/books/arabic/$index': {
       id: '/books/arabic/$index'
       path: '/$index'
@@ -474,6 +577,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/notes/indicated/$track'
       preLoaderRoute: typeof NotesIndicatedTrackRouteImport
       parentRoute: typeof NotesIndicatedRoute
+    }
+    '/partners/study/ministerial': {
+      id: '/partners/study/ministerial'
+      path: '/ministerial'
+      fullPath: '/partners/study/ministerial'
+      preLoaderRoute: typeof PartnersStudyMinisterialRouteImport
+      parentRoute: typeof PartnersStudyRoute
+    }
+    '/partners/study/sessions': {
+      id: '/partners/study/sessions'
+      path: '/sessions'
+      fullPath: '/partners/study/sessions'
+      preLoaderRoute: typeof PartnersStudySessionsRouteImport
+      parentRoute: typeof PartnersStudyRoute
     }
     '/notes/$track/$subject/$teacher': {
       id: '/notes/$track/$subject/$teacher'
@@ -696,6 +813,34 @@ const NotesRouteChildren: NotesRouteChildren = {
 
 const NotesRouteWithChildren = NotesRoute._addFileChildren(NotesRouteChildren)
 
+interface PartnersStudyRouteChildren {
+  PartnersStudyMinisterialRoute: typeof PartnersStudyMinisterialRoute
+  PartnersStudySessionsRoute: typeof PartnersStudySessionsRoute
+}
+
+const PartnersStudyRouteChildren: PartnersStudyRouteChildren = {
+  PartnersStudyMinisterialRoute: PartnersStudyMinisterialRoute,
+  PartnersStudySessionsRoute: PartnersStudySessionsRoute,
+}
+
+const PartnersStudyRouteWithChildren = PartnersStudyRoute._addFileChildren(
+  PartnersStudyRouteChildren,
+)
+
+interface PartnersRouteChildren {
+  PartnersStrategicRoute: typeof PartnersStrategicRoute
+  PartnersStudyRoute: typeof PartnersStudyRouteWithChildren
+}
+
+const PartnersRouteChildren: PartnersRouteChildren = {
+  PartnersStrategicRoute: PartnersStrategicRoute,
+  PartnersStudyRoute: PartnersStudyRouteWithChildren,
+}
+
+const PartnersRouteWithChildren = PartnersRoute._addFileChildren(
+  PartnersRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -706,6 +851,8 @@ const rootRouteChildren: RootRouteChildren = {
   ExcellenceRoute: ExcellenceRoute,
   MinimumsRoute: MinimumsRoute,
   NotesRoute: NotesRouteWithChildren,
+  PartnersRoute: PartnersRouteWithChildren,
+  SuggestionsRoute: SuggestionsRoute,
   TipsRoute: TipsRoute,
 }
 export const routeTree = rootRouteImport
