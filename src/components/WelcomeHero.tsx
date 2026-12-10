@@ -22,7 +22,7 @@ export function WelcomeHero() {
         />
 
         <div className="relative grid items-stretch lg:grid-cols-12">
-          <div className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-7 lg:p-14 xl:p-16">
+          <div className="flex min-w-0 flex-col justify-center p-6 sm:p-10 lg:col-span-7 lg:p-14 xl:p-16">
             <div>
               <p className="rise text-xs font-semibold text-muted-foreground sm:text-sm">
                 بوابة الطالب التعليمية
