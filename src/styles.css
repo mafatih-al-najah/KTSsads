@@ -4,9 +4,26 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face {
+  font-family: "AA-TYPO";
+  src: url("/AA-TYPO_Normal_Bold%20-%20AA-TYPO.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "AA-TYPO";
+  src: url("/AA-TYPO_Normal_Bold.otf") format("opentype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 @theme inline {
-  --font-sans: "Tajawal", system-ui, sans-serif;
-  --font-display: "Cairo", "Tajawal", sans-serif;
+  --font-sans: "AA-TYPO", "Tajawal", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: var(--font-sans);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -291,6 +308,8 @@
     border-color: var(--color-border);
   }
   html {
+    font-family: var(--font-sans);
+    line-height: 1.5;
     scroll-behavior: smooth;
     scroll-padding-top: 1.5rem;
     -webkit-tap-highlight-color: transparent;
@@ -307,7 +326,15 @@
   }
   h1,
   h2,
-  h3 {
+  h3,
+  h4,
+  h5,
+  h6,
+  button,
+  input,
+  textarea,
+  select,
+  optgroup {
     font-family: var(--font-display);
   }
   ::selection {
