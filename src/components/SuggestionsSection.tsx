@@ -55,6 +55,7 @@ import {
 
 const VOTES_STORAGE_KEY = "suggestions_votes_v1";
 const COOLDOWN_STORAGE_KEY = "suggestions_last_submitted_at_v1";
+const HONEYPOT_FIELD_NAME = "website_url_confirmation";
 
 interface ThemePreset {
   id: string;
@@ -162,9 +163,11 @@ export function SuggestionsSection({
   const [ownerPassword, setOwnerPassword] = useState("");
   const [ownerAuthLoading, setOwnerAuthLoading] = useState(false);
   const [ownerAuthError, setOwnerAuthError] = useState<string | null>(null);
+  const [ownerLockRemainingMs, setOwnerLockRemainingMs] = useState(0);
 
   const [content, setContent] = useState("");
   const [authorName, setAuthorName] = useState("");
+  const [honeypotValue, setHoneypotValue] = useState("");
   const [isComposerFocused, setIsComposerFocused] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
