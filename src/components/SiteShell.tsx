@@ -19,6 +19,7 @@ import { PageNavigation } from "@/components/PageNavigation";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { MotionEffects } from "@/components/MotionEffects";
+import { SiteViewTrackerAndOwnerBar } from "@/components/OwnerSiteAnalytics";
 import { Button } from "@/components/ui/button";
 import { sanitizeSafeUrl } from "@/lib/security";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
@@ -599,6 +600,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
         <MotionEffects />
       </header>
+
+      <SiteViewTrackerAndOwnerBar hideBar={pathname === "/suggestions"} />
 
       <PageNavigation />
 

@@ -8,6 +8,7 @@ import {
   DEFAULT_AUTHOR_NAME,
   deleteSuggestion,
   fetchPendingSuggestions,
+  fetchSiteTotalViews,
   fetchSuggestions,
   getOwnerSession,
   isOwnerUser,
@@ -33,6 +34,7 @@ vi.mock("@/lib/supabaseClient", async (importOriginal) => {
     ...actual,
     fetchSuggestions: vi.fn(),
     fetchPendingSuggestions: vi.fn(),
+    fetchSiteTotalViews: vi.fn(),
     createSuggestion: vi.fn(),
     approveSuggestion: vi.fn(),
     deleteSuggestion: vi.fn(),
@@ -47,6 +49,7 @@ vi.mock("@/lib/supabaseClient", async (importOriginal) => {
 
 const mockedFetchSuggestions = vi.mocked(fetchSuggestions);
 const mockedFetchPending = vi.mocked(fetchPendingSuggestions);
+const mockedFetchSiteTotalViews = vi.mocked(fetchSiteTotalViews);
 const mockedCreateSuggestion = vi.mocked(createSuggestion);
 const mockedApproveSuggestion = vi.mocked(approveSuggestion);
 const mockedDeleteSuggestion = vi.mocked(deleteSuggestion);
@@ -201,6 +204,7 @@ describe("SuggestionsSection UI, pending moderation & owner login", () => {
     vi.clearAllMocks();
     mockedFetchSuggestions.mockResolvedValue(sortSuggestions(sampleSuggestions));
     mockedFetchPending.mockResolvedValue([]);
+    mockedFetchSiteTotalViews.mockResolvedValue(1284);
     mockedGetOwnerSession.mockResolvedValue(null);
     mockedSubscribeAuth.mockReturnValue(() => {});
     mockedSubscribe.mockReturnValue(() => {});
@@ -229,6 +233,8 @@ describe("SuggestionsSection UI, pending moderation & owner login", () => {
     expect(screen.getByText("#3")).toBeInTheDocument();
     expect(screen.queryByText("#4")).not.toBeInTheDocument();
     expect(screen.queryByTestId("pending-moderation-panel")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("owner-views-widget")).not.toBeInTheDocument();
+    expect(screen.queryByText("إحصائيات الزيارات")).not.toBeInTheDocument();
   });
 
   it("submits visitor suggestion as pending without adding to public list and shows owner-review confirmation", async () => {
@@ -396,6 +402,19 @@ describe("SuggestionsSection UI, pending moderation & owner login", () => {
       within(pendingPanel).getByText("تنظيم جلسات مراجعة مسائية لطلبة الفيزياء"),
     ).toBeInTheDocument();
 
+    // Owner-only Site Views analytics widget appears and supports manual refresh
+    const viewsWidget = await screen.findByTestId("owner-views-widget");
+    expect(viewsWidget).toHaveTextContent("إحصائيات الزيارات");
+    await waitFor(() => {
+      expect(screen.getByTestId("owner-views-count")).toHaveTextContent("1,284");
+    });
+
+    mockedFetchSiteTotalViews.mockResolvedValueOnce(1299);
+    fireEvent.click(within(viewsWidget).getByRole("button", { name: "تحديث إحصائيات الزيارات" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("owner-views-count")).toHaveTextContent("1,299");
+    });
+
     // Approve & Publish first pending suggestion -> moves onto public approved board
     const approveButtons = within(pendingPanel).getAllByRole("button", {
       name: "موافقة ونشر",
@@ -430,7 +449,7 @@ describe("SuggestionsSection UI, pending moderation & owner login", () => {
       expect(mockedDeleteSuggestion).toHaveBeenCalledWith("sug-4");
     });
 
-    // Logout hides moderation panel
+    // Logout hides moderation panel and views widget immediately
     const logoutBtn = screen.getByRole("button", { name: "تسجيل الخروج" });
     fireEvent.click(logoutBtn);
 
@@ -439,6 +458,7 @@ describe("SuggestionsSection UI, pending moderation & owner login", () => {
     });
     await waitFor(() => {
       expect(screen.queryByTestId("pending-moderation-panel")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("owner-views-widget")).not.toBeInTheDocument();
     });
   });
 

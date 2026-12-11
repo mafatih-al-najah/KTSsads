@@ -57,6 +57,12 @@ export type SuggestionUpdate = {
   is_approved?: boolean;
 };
 
+export type SiteAnalytics = {
+  id: number;
+  total_views: number;
+  updated_at?: string | null;
+};
+
 export type SuggestionsDatabase = {
   public: {
     Tables: {
@@ -66,9 +72,20 @@ export type SuggestionsDatabase = {
         Update: SuggestionUpdate;
         Relationships: [];
       };
+      site_analytics: {
+        Row: SiteAnalytics;
+        Insert: Partial<SiteAnalytics>;
+        Update: Partial<SiteAnalytics>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      increment_site_views: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
@@ -170,8 +187,7 @@ export async function signInAsOwner(input: {
   username: string;
   password: string;
 }): Promise<OwnerSessionUser> {
-  const GENERIC_OWNER_LOGIN_ERROR =
-    "بيانات الدخول غير صحيحة أو تم تقييد المحاولات مؤقتاً";
+  const GENERIC_OWNER_LOGIN_ERROR = "بيانات الدخول غير صحيحة أو تم تقييد المحاولات مؤقتاً";
 
   const username = input.username.trim().slice(0, 60);
   const email = mapOwnerUsernameToEmail(username);
@@ -481,4 +497,67 @@ export function subscribeToSuggestions(onChange: () => void): () => void {
   return () => {
     void supabaseClient.removeChannel(channel);
   };
+}
+
+export const SITE_VIEW_COUNTED_KEY = "kts_view_counted";
+
+let inflightSiteViewPromise: Promise<boolean> | null = null;
+
+export async function recordSiteViewOncePerSession(): Promise<boolean> {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  let storage: Storage | null = null;
+  try {
+    storage = window.sessionStorage;
+    if (storage.getItem(SITE_VIEW_COUNTED_KEY) === "1") {
+      return false;
+    }
+  } catch {
+    storage = null;
+  }
+
+  if (inflightSiteViewPromise) {
+    return inflightSiteViewPromise;
+  }
+
+  try {
+    storage?.setItem(SITE_VIEW_COUNTED_KEY, "1");
+  } catch {
+    /* Storage may be unavailable in restricted contexts. */
+  }
+
+  inflightSiteViewPromise = (async () => {
+    try {
+      const { error } = await supabaseClient.rpc("increment_site_views");
+      return !error;
+    } catch {
+      return false;
+    } finally {
+      inflightSiteViewPromise = null;
+    }
+  })();
+
+  return inflightSiteViewPromise;
+}
+
+export async function fetchSiteTotalViews(): Promise<number> {
+  const owner = await getOwnerSession();
+  if (!owner) {
+    throw new Error("غير مصرح بعرض إحصائيات الزيارات.");
+  }
+
+  const { data, error } = await supabaseClient
+    .from("site_analytics")
+    .select("total_views")
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message || "تعذّر تحميل إحصائيات الزيارات حالياً.");
+  }
+
+  const numericViews = Number(data?.total_views ?? 0);
+  return Number.isFinite(numericViews) ? Math.max(0, Math.trunc(numericViews)) : 0;
 }

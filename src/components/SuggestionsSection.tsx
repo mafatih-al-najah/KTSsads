@@ -28,6 +28,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import { OwnerViewsCard } from "@/components/OwnerSiteAnalytics";
 import {
   approveSuggestion,
   AUTHOR_NAME_MAX_LENGTH,
@@ -819,144 +820,148 @@ export function SuggestionsSection({
           </form>
         </div>
 
-        {/* Owner Pending Moderation Panel (Visible Only When Authenticated as Domustéon) */}
+        {/* Owner Analytics & Pending Moderation Panel (Visible Only When Authenticated as Domustéon) */}
         {owner && (
-          <section
-            aria-label="اقتراحات بانتظار الموافقة"
-            data-testid="pending-moderation-panel"
-            className="announce-in relative mt-8 overflow-hidden rounded-[2rem] border bg-card/92 p-5 shadow-sm backdrop-blur-xl sm:p-7"
-            style={{
-              borderColor: "color-mix(in oklab, var(--sug-primary) 38%, var(--border))",
-              boxShadow:
-                "0 18px 46px -26px color-mix(in oklab, var(--sug-primary) 40%, transparent)",
-            }}
-          >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+          <div className="mt-8 space-y-6">
+            <OwnerViewsCard owner={owner} showLogout={false} useSectionAccent />
+
+            <section
+              aria-label="اقتراحات بانتظار الموافقة"
+              data-testid="pending-moderation-panel"
+              className="announce-in relative overflow-hidden rounded-[2rem] border bg-card/92 p-5 shadow-sm backdrop-blur-xl sm:p-7"
               style={{
-                background:
-                  "linear-gradient(90deg, transparent, var(--sug-primary), var(--sug-accent), transparent)",
+                borderColor: "color-mix(in oklab, var(--sug-primary) 38%, var(--border))",
+                boxShadow:
+                  "0 18px 46px -26px color-mix(in oklab, var(--sug-primary) 40%, transparent)",
               }}
-            />
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                style={{
+                  background:
+                    "linear-gradient(90deg, transparent, var(--sug-primary), var(--sug-accent), transparent)",
+                }}
+              />
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
-              <div className="flex items-center gap-3">
-                <span
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-sm"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 65%, var(--sug-accent)))",
-                  }}
-                >
-                  <ShieldCheck className="h-5 w-5" />
-                </span>
-                <div>
-                  <h3 className="font-display text-base font-black text-foreground sm:text-lg">
-                    اقتراحات بانتظار الموافقة
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    <span className="font-mono font-bold tabular-nums">
-                      {pendingSuggestions.length}
-                    </span>{" "}
-                    قيد المراجعة قبل النشر العام
-                  </p>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-sm"
+                    style={{
+                      background:
+                        "linear-gradient(135deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 65%, var(--sug-accent)))",
+                    }}
+                  >
+                    <ShieldCheck className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-base font-black text-foreground sm:text-lg">
+                      اقتراحات بانتظار الموافقة
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      <span className="font-mono font-bold tabular-nums">
+                        {pendingSuggestions.length}
+                      </span>{" "}
+                      قيد المراجعة قبل النشر العام
+                    </p>
+                  </div>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => void loadPendingSuggestions()}
+                  disabled={pendingLoading}
+                  className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${pendingLoading ? "animate-spin" : ""}`} />
+                  <span>تحديث المعلقة</span>
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => void loadPendingSuggestions()}
-                disabled={pendingLoading}
-                className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground disabled:opacity-50"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${pendingLoading ? "animate-spin" : ""}`} />
-                <span>تحديث المعلقة</span>
-              </button>
-            </div>
+              {moderationError && (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-semibold text-destructive sm:text-sm"
+                >
+                  {moderationError}
+                </p>
+              )}
 
-            {moderationError && (
-              <p
-                role="alert"
-                className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-semibold text-destructive sm:text-sm"
-              >
-                {moderationError}
-              </p>
-            )}
-
-            {pendingLoading && pendingSuggestions.length === 0 ? (
-              <div className="mt-4 space-y-3" aria-label="جاري تحميل الاقتراحات المعلقة">
-                <div className="h-20 animate-pulse rounded-2xl border border-border/60 bg-muted/50" />
-              </div>
-            ) : pendingSuggestions.length === 0 ? (
-              <div className="mt-4 rounded-2xl border border-dashed border-border/70 bg-background/55 px-4 py-6 text-center text-sm text-muted-foreground">
-                لا توجد اقتراحات بانتظار الموافقة حالياً.
-              </div>
-            ) : (
-              <ul className="mt-4 space-y-3" data-testid="pending-suggestions-list">
-                {pendingSuggestions.map((pendingItem) => {
-                  const busy = Boolean(moderationActionIds[pendingItem.id]);
-                  return (
-                    <li
-                      key={pendingItem.id}
-                      className="rounded-2xl border border-border/75 bg-background/75 p-4 transition-colors sm:p-5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
-                            <Clock className="h-3.5 w-3.5" />
-                            <span>قيد المراجعة</span>
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-display font-bold text-foreground">
-                            {pendingItem.author_name}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <time dateTime={pendingItem.created_at} className="tabular-nums">
-                            {formatSuggestionTimestamp(pendingItem.created_at)}
-                          </time>
+              {pendingLoading && pendingSuggestions.length === 0 ? (
+                <div className="mt-4 space-y-3" aria-label="جاري تحميل الاقتراحات المعلقة">
+                  <div className="h-20 animate-pulse rounded-2xl border border-border/60 bg-muted/50" />
+                </div>
+              ) : pendingSuggestions.length === 0 ? (
+                <div className="mt-4 rounded-2xl border border-dashed border-border/70 bg-background/55 px-4 py-6 text-center text-sm text-muted-foreground">
+                  لا توجد اقتراحات بانتظار الموافقة حالياً.
+                </div>
+              ) : (
+                <ul className="mt-4 space-y-3" data-testid="pending-suggestions-list">
+                  {pendingSuggestions.map((pendingItem) => {
+                    const busy = Boolean(moderationActionIds[pendingItem.id]);
+                    return (
+                      <li
+                        key={pendingItem.id}
+                        className="rounded-2xl border border-border/75 bg-background/75 p-4 transition-colors sm:p-5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
+                              <Clock className="h-3.5 w-3.5" />
+                              <span>قيد المراجعة</span>
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-display font-bold text-foreground">
+                              {pendingItem.author_name}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <time dateTime={pendingItem.created_at} className="tabular-nums">
+                              {formatSuggestionTimestamp(pendingItem.created_at)}
+                            </time>
+                          </div>
                         </div>
-                      </div>
 
-                      <p className="mt-2.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground sm:text-base">
-                        {pendingItem.content}
-                      </p>
+                        <p className="mt-2.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground sm:text-base">
+                          {pendingItem.content}
+                        </p>
 
-                      <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-border/50 pt-3">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void handleApprovePending(pendingItem)}
-                          className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-1.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-95 disabled:opacity-60 sm:text-sm"
-                          style={{
-                            background:
-                              "linear-gradient(135deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 65%, var(--sug-accent)))",
-                          }}
-                        >
-                          {busy ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <Check className="h-3.5 w-3.5" />
-                          )}
-                          <span>موافقة ونشر</span>
-                        </button>
+                        <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-border/50 pt-3">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleApprovePending(pendingItem)}
+                            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-1.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-95 disabled:opacity-60 sm:text-sm"
+                            style={{
+                              background:
+                                "linear-gradient(135deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 65%, var(--sug-accent)))",
+                            }}
+                          >
+                            {busy ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Check className="h-3.5 w-3.5" />
+                            )}
+                            <span>موافقة ونشر</span>
+                          </button>
 
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void handleDeleteSuggestion(pendingItem, true)}
-                          className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-1.5 text-xs font-bold text-destructive transition hover:bg-destructive hover:text-white active:scale-95 disabled:opacity-60 sm:text-sm"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          <span>رفض وحذف</span>
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleDeleteSuggestion(pendingItem, true)}
+                            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-1.5 text-xs font-bold text-destructive transition hover:bg-destructive hover:text-white active:scale-95 disabled:opacity-60 sm:text-sm"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>رفض وحذف</span>
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
         )}
 
         {/* Live Ranked Feed Meta Header */}
