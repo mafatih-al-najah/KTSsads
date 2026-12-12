@@ -88,6 +88,10 @@ export type SuggestionsDatabase = {
     };
     Views: Record<string, never>;
     Functions: {
+      track_site_visit: {
+        Args: { is_new_visitor?: boolean };
+        Returns: unknown;
+      };
       increment_page_view: {
         Args: Record<string, never>;
         Returns: unknown;
@@ -529,13 +533,12 @@ export function subscribeToSuggestions(onChange: () => void): () => void {
   };
 }
 
+export const UNIQUE_VISITOR_ID_KEY = "kts_unique_visitor_id";
 export const SITE_VIEW_COUNTED_KEY = "kts_view_counted";
-export const VISITOR_ID_STORAGE_KEY = "kts_visitor_id";
+export const VISITOR_ID_STORAGE_KEY = UNIQUE_VISITOR_ID_KEY;
 export const VISIT_RECORDED_STORAGE_KEY = "kts_visit_recorded_v1";
 
 const VISITOR_ID_PATTERN = /^[A-Za-z0-9_-]{8,128}$/;
-
-let inflightSiteVisitPromise: Promise<boolean> | null = null;
 
 function sanitizeCounterValue(value: unknown): number {
   const numeric = Number(value ?? 0);
@@ -549,25 +552,6 @@ function generateVisitorId(): string {
   return `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
-export function getOrCreateVisitorId(): string | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  try {
-    const existing = window.localStorage.getItem(VISITOR_ID_STORAGE_KEY)?.trim();
-    if (existing && VISITOR_ID_PATTERN.test(existing)) {
-      return existing;
-    }
-
-    const created = generateVisitorId();
-    window.localStorage.setItem(VISITOR_ID_STORAGE_KEY, created);
-    return created;
-  } catch {
-    return null;
-  }
-}
-
 function isMissingDatabaseColumnOrFunctionError(
   error: { code?: string; message?: string } | null,
 ): boolean {
@@ -579,90 +563,96 @@ function isMissingDatabaseColumnOrFunctionError(
   return msg.includes("does not exist") || msg.includes("could not find the function");
 }
 
-export async function recordPageView(): Promise<boolean> {
+export async function trackSiteVisitOnLoad(): Promise<{
+  viewsTracked: boolean;
+  isNewVisitor: boolean;
+}> {
+  if (typeof window === "undefined") {
+    return { viewsTracked: false, isNewVisitor: false };
+  }
+
+  let isNewVisitor = false;
+  let resolvedVisitorId: string | null = null;
+
+  try {
+    const existingVisitorId = window.localStorage.getItem(UNIQUE_VISITOR_ID_KEY)?.trim();
+    if (!existingVisitorId || !VISITOR_ID_PATTERN.test(existingVisitorId)) {
+      const uuid = generateVisitorId();
+      window.localStorage.setItem(UNIQUE_VISITOR_ID_KEY, uuid);
+      resolvedVisitorId = uuid;
+      isNewVisitor = true;
+    } else {
+      resolvedVisitorId = existingVisitorId;
+      isNewVisitor = false;
+    }
+  } catch {
+    // If localStorage is blocked/unavailable, never inflate unique visits_count.
+    isNewVisitor = false;
+  }
+
+  try {
+    const { error } = await supabaseClient.rpc("track_site_visit", {
+      is_new_visitor: isNewVisitor,
+    });
+
+    if (!error) {
+      return { viewsTracked: true, isNewVisitor };
+    }
+
+    if (isMissingDatabaseColumnOrFunctionError(error)) {
+      const viewRes = await supabaseClient.rpc("increment_page_view");
+      if (isNewVisitor) {
+        await supabaseClient.rpc(
+          "increment_visit",
+          resolvedVisitorId ? { p_visitor_id: resolvedVisitorId } : {},
+        );
+      }
+      return { viewsTracked: !viewRes.error, isNewVisitor };
+    }
+
+    return { viewsTracked: false, isNewVisitor };
+  } catch {
+    return { viewsTracked: false, isNewVisitor };
+  }
+}
+
+export async function trackPageViewOnly(): Promise<boolean> {
   if (typeof window === "undefined") {
     return false;
   }
 
   try {
-    const { error } = await supabaseClient.rpc("increment_page_view");
-    return !error;
+    const { error } = await supabaseClient.rpc("track_site_visit", {
+      is_new_visitor: false,
+    });
+
+    if (!error) {
+      return true;
+    }
+
+    if (isMissingDatabaseColumnOrFunctionError(error)) {
+      const fallbackRes = await supabaseClient.rpc("increment_page_view");
+      return !fallbackRes.error;
+    }
+
+    return false;
   } catch {
     return false;
   }
+}
+
+export async function recordPageView(): Promise<boolean> {
+  return trackPageViewOnly();
 }
 
 export async function recordVisitOncePerVisitor(): Promise<boolean> {
-  if (typeof window === "undefined") {
-    return false;
-  }
-
-  let localStorageRef: Storage | null = null;
-  let sessionStorageRef: Storage | null = null;
-
-  try {
-    localStorageRef = window.localStorage;
-    if (localStorageRef.getItem(VISIT_RECORDED_STORAGE_KEY) === "1") {
-      return false;
-    }
-  } catch {
-    localStorageRef = null;
-  }
-
-  try {
-    sessionStorageRef = window.sessionStorage;
-    if (sessionStorageRef.getItem(SITE_VIEW_COUNTED_KEY) === "1") {
-      return false;
-    }
-  } catch {
-    sessionStorageRef = null;
-  }
-
-  if (inflightSiteVisitPromise) {
-    return inflightSiteVisitPromise;
-  }
-
-  const visitorId = getOrCreateVisitorId();
-
-  inflightSiteVisitPromise = (async () => {
-    try {
-      const { error } = await supabaseClient.rpc(
-        "increment_visit",
-        visitorId ? { p_visitor_id: visitorId } : {},
-      );
-
-      if (error && isMissingDatabaseColumnOrFunctionError(error)) {
-        const legacyRes = await supabaseClient.rpc("increment_site_views");
-        if (legacyRes.error) {
-          return false;
-        }
-      } else if (error) {
-        return false;
-      }
-
-      try {
-        localStorageRef?.setItem(VISIT_RECORDED_STORAGE_KEY, "1");
-      } catch {
-        /* Storage may be unavailable in restricted contexts. */
-      }
-      try {
-        sessionStorageRef?.setItem(SITE_VIEW_COUNTED_KEY, "1");
-      } catch {
-        /* Storage may be unavailable in restricted contexts. */
-      }
-      return true;
-    } catch {
-      return false;
-    } finally {
-      inflightSiteVisitPromise = null;
-    }
-  })();
-
-  return inflightSiteVisitPromise;
+  const result = await trackSiteVisitOnLoad();
+  return result.isNewVisitor;
 }
 
 export async function recordSiteViewOncePerSession(): Promise<boolean> {
-  return recordVisitOncePerVisitor();
+  const result = await trackSiteVisitOnLoad();
+  return result.viewsTracked;
 }
 
 export async function fetchSiteAnalytics(): Promise<SiteAnalyticsSummary> {
@@ -673,38 +663,23 @@ export async function fetchSiteAnalytics(): Promise<SiteAnalyticsSummary> {
 
   const { data, error } = await supabaseClient
     .from("site_analytics")
-    .select("views_count, visits_count, total_views")
+    .select("visits_count, views_count")
     .eq("id", 1)
     .maybeSingle();
 
   if (error) {
     if (isMissingDatabaseColumnOrFunctionError(error)) {
-      const legacy = await supabaseClient
-        .from("site_analytics")
-        .select("total_views")
-        .eq("id", 1)
-        .maybeSingle();
-
-      if (legacy.error) {
-        throw new Error(legacy.error.message || "تعذّر تحميل إحصائيات الزيارات حالياً.");
-      }
-
-      const legacyCount = sanitizeCounterValue(legacy.data?.total_views);
-      return {
-        viewsCount: legacyCount,
-        visitsCount: legacyCount,
-      };
+      throw new Error(
+        "لم يتم تفعيل عمودَي عدد الزيارات والمشاهدات في قاعدة البيانات بعد — يرجى تشغيل ملف الترحيل في Supabase.",
+      );
     }
 
     throw new Error(error.message || "تعذّر تحميل إحصائيات الزيارات حالياً.");
   }
 
-  const viewsCount = sanitizeCounterValue(data?.views_count ?? data?.total_views);
-  const visitsCount = sanitizeCounterValue(data?.visits_count ?? data?.total_views);
-
   return {
-    viewsCount,
-    visitsCount,
+    visitsCount: sanitizeCounterValue(data?.visits_count),
+    viewsCount: sanitizeCounterValue(data?.views_count),
   };
 }
 

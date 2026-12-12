@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -27,11 +28,11 @@ import {
   fetchSiteAnalytics,
   getOwnerSession,
   OWNER_USERNAME,
-  recordPageView,
-  recordVisitOncePerVisitor,
   signInAsOwner,
   signOutOwner,
   subscribeToOwnerAuthChanges,
+  trackPageViewOnly,
+  trackSiteVisitOnLoad,
   type OwnerSessionUser,
   type SiteAnalyticsSummary,
   type Suggestion,
@@ -549,9 +550,10 @@ export function OwnerPortalProvider({
   const [authError, setAuthError] = useState<string | null>(null);
   const [lockRemainingMs, setLockRemainingMs] = useState(0);
 
-  useEffect(() => {
-    void recordVisitOncePerVisitor();
+  const hasTrackedMountRef = useRef(false);
+  const lastTrackedPathRef = useRef<string | null>(null);
 
+  useEffect(() => {
     let active = true;
     void getOwnerSession().then((sessionOwner) => {
       if (!active) return;
@@ -573,7 +575,17 @@ export function OwnerPortalProvider({
   }, []);
 
   useEffect(() => {
-    void recordPageView();
+    if (!hasTrackedMountRef.current) {
+      hasTrackedMountRef.current = true;
+      lastTrackedPathRef.current = pathname;
+      void trackSiteVisitOnLoad();
+      return;
+    }
+
+    if (lastTrackedPathRef.current !== pathname) {
+      lastTrackedPathRef.current = pathname;
+      void trackPageViewOnly();
+    }
   }, [pathname]);
 
   useEffect(() => {

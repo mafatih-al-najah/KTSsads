@@ -1,17 +1,17 @@
+import { StrictMode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OwnerFooterTrigger, OwnerPortalProvider } from "@/components/OwnerSiteAnalytics";
 import {
+  fetchSiteAnalytics,
   getSupabaseClient,
   OWNER_EMAIL,
-  recordPageView,
-  recordVisitOncePerVisitor,
-  SITE_VIEW_COUNTED_KEY,
-  VISIT_RECORDED_STORAGE_KEY,
-  VISITOR_ID_STORAGE_KEY,
+  trackPageViewOnly,
+  trackSiteVisitOnLoad,
+  UNIQUE_VISITOR_ID_KEY,
 } from "@/lib/supabaseClient";
 
-describe("Discreet circular footer owner portal & split analytics tracking", () => {
+describe("Decoupled visits/views analytics & circular footer owner portal", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
@@ -22,7 +22,7 @@ describe("Discreet circular footer owner portal & split analytics tracking", () 
     cleanup();
   });
 
-  it("increments page views on every load while counting visits once per persistent visitor_id", async () => {
+  it("checks kts_unique_visitor_id before DB call so visits increment once per visitor while views increment every load", async () => {
     const client = getSupabaseClient();
     const rpcSpy = vi.spyOn(client, "rpc").mockResolvedValue({
       data: null,
@@ -32,36 +32,40 @@ describe("Discreet circular footer owner portal & split analytics tracking", () 
       statusText: "OK",
     });
 
-    expect(await recordPageView()).toBe(true);
-    expect(await recordPageView()).toBe(true);
-    expect(await recordPageView()).toBe(true);
-
-    expect(await recordVisitOncePerVisitor()).toBe(true);
-    expect(await recordVisitOncePerVisitor()).toBe(false);
-
-    const firstVisitorId = window.localStorage.getItem(VISITOR_ID_STORAGE_KEY);
+    // First visit (no kts_unique_visitor_id in localStorage)
+    const firstLoad = await trackSiteVisitOnLoad();
+    expect(firstLoad).toEqual({ viewsTracked: true, isNewVisitor: true });
+    const firstVisitorId = window.localStorage.getItem(UNIQUE_VISITOR_ID_KEY);
     expect(firstVisitorId).toMatch(/^[A-Za-z0-9_-]{8,128}$/);
-    expect(window.localStorage.getItem(VISIT_RECORDED_STORAGE_KEY)).toBe("1");
-    expect(window.sessionStorage.getItem(SITE_VIEW_COUNTED_KEY)).toBe("1");
 
-    window.sessionStorage.clear();
-    expect(await recordVisitOncePerVisitor()).toBe(false);
+    // Subsequent loads/refreshes from the same browser must NOT increment visits_count
+    const secondLoad = await trackSiteVisitOnLoad();
+    const thirdLoad = await trackSiteVisitOnLoad();
+    expect(secondLoad).toEqual({ viewsTracked: true, isNewVisitor: false });
+    expect(thirdLoad).toEqual({ viewsTracked: true, isNewVisitor: false });
+    expect(window.localStorage.getItem(UNIQUE_VISITOR_ID_KEY)).toBe(firstVisitorId);
 
+    // Client-side navigation increments only views_count
+    expect(await trackPageViewOnly()).toBe(true);
+
+    // Clear localStorage to simulate a distinct new visitor
     window.localStorage.clear();
-    window.sessionStorage.clear();
-    expect(await recordVisitOncePerVisitor()).toBe(true);
-    const secondVisitorId = window.localStorage.getItem(VISITOR_ID_STORAGE_KEY);
+    const newVisitorLoad = await trackSiteVisitOnLoad();
+    expect(newVisitorLoad).toEqual({ viewsTracked: true, isNewVisitor: true });
+    const secondVisitorId = window.localStorage.getItem(UNIQUE_VISITOR_ID_KEY);
+    expect(secondVisitorId).toMatch(/^[A-Za-z0-9_-]{8,128}$/);
     expect(secondVisitorId).not.toBe(firstVisitorId);
 
-    const pageViewCalls = rpcSpy.mock.calls.filter(([fn]) => fn === "increment_page_view");
-    const visitCalls = rpcSpy.mock.calls.filter(([fn]) => fn === "increment_visit");
-    expect(pageViewCalls).toHaveLength(3);
-    expect(visitCalls).toHaveLength(2);
-    expect(visitCalls[0]?.[1]).toEqual({ p_visitor_id: firstVisitorId });
-    expect(visitCalls[1]?.[1]).toEqual({ p_visitor_id: secondVisitorId });
+    const trackCalls = rpcSpy.mock.calls.filter(([fn]) => fn === "track_site_visit");
+    expect(trackCalls).toHaveLength(5);
+    expect(trackCalls[0]?.[1]).toEqual({ is_new_visitor: true });
+    expect(trackCalls[1]?.[1]).toEqual({ is_new_visitor: false });
+    expect(trackCalls[2]?.[1]).toEqual({ is_new_visitor: false });
+    expect(trackCalls[3]?.[1]).toEqual({ is_new_visitor: false });
+    expect(trackCalls[4]?.[1]).toEqual({ is_new_visitor: true });
   });
 
-  it("tracks navigations while keeping Owner Panel and login modal hidden for regular visitors", async () => {
+  it("prevents StrictMode double-mount execution via useRef guard and tracks route changes cleanly", async () => {
     const client = getSupabaseClient();
     const rpcSpy = vi.spyOn(client, "rpc").mockResolvedValue({
       data: null,
@@ -85,30 +89,32 @@ describe("Discreet circular footer owner portal & split analytics tracking", () 
     });
 
     const { rerender } = render(
-      <OwnerPortalProvider pathname="/">
-        <OwnerFooterTrigger />
-      </OwnerPortalProvider>,
+      <StrictMode>
+        <OwnerPortalProvider pathname="/">
+          <OwnerFooterTrigger />
+        </OwnerPortalProvider>
+      </StrictMode>,
     );
 
     await waitFor(() => {
-      expect(rpcSpy).toHaveBeenCalledWith("increment_page_view");
-      expect(rpcSpy).toHaveBeenCalledWith("increment_visit", {
-        p_visitor_id: expect.any(String),
-      });
+      const trackCalls = rpcSpy.mock.calls.filter(([fn]) => fn === "track_site_visit");
+      expect(trackCalls).toHaveLength(1);
     });
+    expect(rpcSpy.mock.calls[0]?.[1]).toEqual({ is_new_visitor: true });
 
     rerender(
-      <OwnerPortalProvider pathname="/notes">
-        <OwnerFooterTrigger />
-      </OwnerPortalProvider>,
+      <StrictMode>
+        <OwnerPortalProvider pathname="/notes">
+          <OwnerFooterTrigger />
+        </OwnerPortalProvider>
+      </StrictMode>,
     );
 
     await waitFor(() => {
-      const pageViewCalls = rpcSpy.mock.calls.filter(([fn]) => fn === "increment_page_view");
-      const visitCalls = rpcSpy.mock.calls.filter(([fn]) => fn === "increment_visit");
-      expect(pageViewCalls).toHaveLength(2);
-      expect(visitCalls).toHaveLength(1);
+      const trackCalls = rpcSpy.mock.calls.filter(([fn]) => fn === "track_site_visit");
+      expect(trackCalls).toHaveLength(2);
     });
+    expect(rpcSpy.mock.calls[1]?.[1]).toEqual({ is_new_visitor: false });
 
     expect(screen.queryByTestId("owner-panel")).not.toBeInTheDocument();
     expect(screen.queryByTestId("owner-panel-modal")).not.toBeInTheDocument();
@@ -119,7 +125,40 @@ describe("Discreet circular footer owner portal & split analytics tracking", () 
     expect(screen.getByTestId("footer-owner-trigger")).toHaveClass("rounded-full");
   });
 
-  it("opens private لوحة المالك from circular trigger when authenticated, shows stats & pending suggestions, and hides on logout", async () => {
+  it("blocks unauthenticated analytics reads and never copies views_count into visits_count", async () => {
+    const client = getSupabaseClient();
+    vi.spyOn(client.auth, "getSession").mockResolvedValue({
+      data: { session: null },
+      error: null,
+    });
+
+    await expect(fetchSiteAnalytics()).rejects.toThrow("غير مصرح بعرض إحصائيات الزيارات.");
+
+    vi.spyOn(client.auth, "getSession").mockResolvedValue({
+      data: {
+        session: {
+          user: { email: OWNER_EMAIL },
+        } as never,
+      },
+      error: null,
+    });
+    vi.spyOn(client, "from").mockReturnValue({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({
+            data: null,
+            error: { code: "42703", message: "column site_analytics.views_count does not exist" },
+          }),
+        }),
+      }),
+    } as never);
+
+    await expect(fetchSiteAnalytics()).rejects.toThrow(
+      "لم يتم تفعيل عمودَي عدد الزيارات والمشاهدات في قاعدة البيانات بعد",
+    );
+  });
+
+  it("opens private لوحة المالك from circular trigger when authenticated, shows separate counts & pending suggestions, and hides on logout", async () => {
     const client = getSupabaseClient();
     vi.spyOn(client, "rpc").mockResolvedValue({
       data: null,
