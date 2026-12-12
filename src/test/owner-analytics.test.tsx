@@ -1,20 +1,19 @@
-import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SiteViewTrackerAndOwnerBar } from "@/components/OwnerSiteAnalytics";
+import { OwnerFooterTrigger, OwnerPortalProvider } from "@/components/OwnerSiteAnalytics";
 import {
   getSupabaseClient,
   OWNER_EMAIL,
-  recordSiteViewOncePerSession,
+  recordPageView,
+  recordVisitOncePerVisitor,
   SITE_VIEW_COUNTED_KEY,
+  VISIT_RECORDED_STORAGE_KEY,
+  VISITOR_ID_STORAGE_KEY,
 } from "@/lib/supabaseClient";
 
-vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
-}));
-
-describe("Silent visitor tracking and global owner-only views strip", () => {
+describe("Discreet circular footer owner portal & split analytics tracking", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     window.sessionStorage.clear();
     vi.restoreAllMocks();
   });
@@ -23,7 +22,7 @@ describe("Silent visitor tracking and global owner-only views strip", () => {
     cleanup();
   });
 
-  it("silently calls increment_site_views RPC once per browser session", async () => {
+  it("increments page views on every load while counting visits once per persistent visitor_id", async () => {
     const client = getSupabaseClient();
     const rpcSpy = vi.spyOn(client, "rpc").mockResolvedValue({
       data: null,
@@ -33,17 +32,36 @@ describe("Silent visitor tracking and global owner-only views strip", () => {
       statusText: "OK",
     });
 
-    const first = await recordSiteViewOncePerSession();
-    const second = await recordSiteViewOncePerSession();
+    expect(await recordPageView()).toBe(true);
+    expect(await recordPageView()).toBe(true);
+    expect(await recordPageView()).toBe(true);
 
-    expect(first).toBe(true);
-    expect(second).toBe(false);
+    expect(await recordVisitOncePerVisitor()).toBe(true);
+    expect(await recordVisitOncePerVisitor()).toBe(false);
+
+    const firstVisitorId = window.localStorage.getItem(VISITOR_ID_STORAGE_KEY);
+    expect(firstVisitorId).toMatch(/^[A-Za-z0-9_-]{8,128}$/);
+    expect(window.localStorage.getItem(VISIT_RECORDED_STORAGE_KEY)).toBe("1");
     expect(window.sessionStorage.getItem(SITE_VIEW_COUNTED_KEY)).toBe("1");
-    expect(rpcSpy).toHaveBeenCalledTimes(1);
-    expect(rpcSpy).toHaveBeenCalledWith("increment_site_views");
+
+    window.sessionStorage.clear();
+    expect(await recordVisitOncePerVisitor()).toBe(false);
+
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    expect(await recordVisitOncePerVisitor()).toBe(true);
+    const secondVisitorId = window.localStorage.getItem(VISITOR_ID_STORAGE_KEY);
+    expect(secondVisitorId).not.toBe(firstVisitorId);
+
+    const pageViewCalls = rpcSpy.mock.calls.filter(([fn]) => fn === "increment_page_view");
+    const visitCalls = rpcSpy.mock.calls.filter(([fn]) => fn === "increment_visit");
+    expect(pageViewCalls).toHaveLength(3);
+    expect(visitCalls).toHaveLength(2);
+    expect(visitCalls[0]?.[1]).toEqual({ p_visitor_id: firstVisitorId });
+    expect(visitCalls[1]?.[1]).toEqual({ p_visitor_id: secondVisitorId });
   });
 
-  it("renders nothing in the DOM for non-authenticated visitors while recording session view", async () => {
+  it("tracks navigations while keeping Owner Panel and login modal hidden for regular visitors", async () => {
     const client = getSupabaseClient();
     const rpcSpy = vi.spyOn(client, "rpc").mockResolvedValue({
       data: null,
@@ -66,19 +84,42 @@ describe("Silent visitor tracking and global owner-only views strip", () => {
       },
     });
 
-    const { container } = render(<SiteViewTrackerAndOwnerBar />);
+    const { rerender } = render(
+      <OwnerPortalProvider pathname="/">
+        <OwnerFooterTrigger />
+      </OwnerPortalProvider>,
+    );
 
     await waitFor(() => {
-      expect(rpcSpy).toHaveBeenCalledTimes(1);
+      expect(rpcSpy).toHaveBeenCalledWith("increment_page_view");
+      expect(rpcSpy).toHaveBeenCalledWith("increment_visit", {
+        p_visitor_id: expect.any(String),
+      });
     });
 
-    expect(container.firstChild).toBeNull();
-    expect(screen.queryByTestId("owner-global-views-bar")).not.toBeInTheDocument();
-    expect(screen.queryByText(/إحصائيات الزيارات/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/دخول المالك/)).not.toBeInTheDocument();
+    rerender(
+      <OwnerPortalProvider pathname="/notes">
+        <OwnerFooterTrigger />
+      </OwnerPortalProvider>,
+    );
+
+    await waitFor(() => {
+      const pageViewCalls = rpcSpy.mock.calls.filter(([fn]) => fn === "increment_page_view");
+      const visitCalls = rpcSpy.mock.calls.filter(([fn]) => fn === "increment_visit");
+      expect(pageViewCalls).toHaveLength(2);
+      expect(visitCalls).toHaveLength(1);
+    });
+
+    expect(screen.queryByTestId("owner-panel")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("owner-panel-modal")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("owner-login-modal")).not.toBeInTheDocument();
+    expect(screen.queryByText(/عدد الزيارات/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/عدد المشاهدات/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/لوحة المالك/)).not.toBeInTheDocument();
+    expect(screen.getByTestId("footer-owner-trigger")).toHaveClass("rounded-full");
   });
 
-  it("shows owner-only views bar across pages for Domustéon, supports refresh, and hides on logout", async () => {
+  it("opens private لوحة المالك from circular trigger when authenticated, shows stats & pending suggestions, and hides on logout", async () => {
     const client = getSupabaseClient();
     vi.spyOn(client, "rpc").mockResolvedValue({
       data: null,
@@ -106,32 +147,80 @@ describe("Silent visitor tracking and global owner-only views strip", () => {
     });
     const signOutSpy = vi.spyOn(client.auth, "signOut").mockResolvedValue({ error: null });
 
-    const maybeSingleMock = vi
+    const analyticsMaybeSingle = vi
       .fn()
-      .mockResolvedValueOnce({ data: { total_views: 540 }, error: null })
-      .mockResolvedValueOnce({ data: { total_views: 548 }, error: null });
-    const eqMock = vi.fn(() => ({ maybeSingle: maybeSingleMock }));
-    const selectMock = vi.fn(() => ({ eq: eqMock }));
-    vi.spyOn(client, "from").mockImplementation(() => ({ select: selectMock }) as never);
-
-    render(<SiteViewTrackerAndOwnerBar />);
-
-    const bar = await screen.findByTestId("owner-global-views-bar");
-    await waitFor(() => {
-      expect(within(bar).getByTestId("owner-global-views-count")).toHaveTextContent("540");
+      .mockResolvedValueOnce({ data: { visits_count: 312, views_count: 540 }, error: null })
+      .mockResolvedValueOnce({ data: { visits_count: 315, views_count: 548 }, error: null });
+    const pendingOrder = vi.fn().mockResolvedValue({
+      data: [
+        {
+          id: "pend-99",
+          content: "اقتراح بانتظار مراجعة المالك",
+          author_name: "طالب",
+          likes_count: 0,
+          dislikes_count: 0,
+          is_approved: false,
+          created_at: "2026-12-11T08:00:00.000Z",
+        },
+      ],
+      error: null,
     });
 
-    fireEvent.click(within(bar).getByRole("button", { name: "تحديث إحصائيات الزيارات" }));
-    await waitFor(() => {
-      expect(within(bar).getByTestId("owner-global-views-count")).toHaveTextContent("548");
+    vi.spyOn(client, "from").mockImplementation((table: string) => {
+      if (table === "site_analytics") {
+        return {
+          select: () => ({
+            eq: () => ({ maybeSingle: analyticsMaybeSingle }),
+          }),
+        } as never;
+      }
+      return {
+        select: () => ({
+          eq: () => ({ order: pendingOrder }),
+        }),
+      } as never;
     });
 
-    fireEvent.click(within(bar).getByRole("button", { name: "تسجيل الخروج" }));
+    render(
+      <OwnerPortalProvider pathname="/">
+        <OwnerFooterTrigger />
+      </OwnerPortalProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("footer-owner-trigger")).toHaveAttribute(
+        "aria-label",
+        "فتح لوحة المالك",
+      );
+    });
+
+    fireEvent.click(screen.getByTestId("footer-owner-trigger"));
+
+    const modal = await screen.findByTestId("owner-panel-modal");
+    expect(modal).toHaveTextContent("لوحة المالك");
+    expect(modal).toHaveTextContent("إحصائيات الموقع");
+    expect(modal).toHaveTextContent("عدد الزيارات");
+    expect(modal).toHaveTextContent("عدد المشاهدات");
+    expect(modal).toHaveTextContent("الاقتراحات بانتظار الموافقة");
+
+    await waitFor(() => {
+      expect(within(modal).getByTestId("owner-visits-count")).toHaveTextContent("312");
+      expect(within(modal).getByTestId("owner-views-count")).toHaveTextContent("540");
+      expect(within(modal).getByText("اقتراح بانتظار مراجعة المالك")).toBeInTheDocument();
+    });
+
+    fireEvent.click(within(modal).getByRole("button", { name: "تحديث إحصائيات الموقع" }));
+    await waitFor(() => {
+      expect(within(modal).getByTestId("owner-visits-count")).toHaveTextContent("315");
+      expect(within(modal).getByTestId("owner-views-count")).toHaveTextContent("548");
+    });
+
+    fireEvent.click(within(modal).getByRole("button", { name: "تسجيل الخروج" }));
     await waitFor(() => {
       expect(signOutSpy).toHaveBeenCalledTimes(1);
     });
     await waitFor(() => {
-      expect(screen.queryByTestId("owner-global-views-bar")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("owner-panel-modal")).not.toBeInTheDocument();
     });
   });
 });

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OwnerFooterTrigger, OwnerPortalProvider } from "@/components/OwnerSiteAnalytics";
 import { SuggestionsSection } from "@/components/SuggestionsSection";
 import {
   approveSuggestion,
@@ -8,7 +9,7 @@ import {
   DEFAULT_AUTHOR_NAME,
   deleteSuggestion,
   fetchPendingSuggestions,
-  fetchSiteTotalViews,
+  fetchSiteAnalytics,
   fetchSuggestions,
   getOwnerSession,
   isOwnerUser,
@@ -34,7 +35,7 @@ vi.mock("@/lib/supabaseClient", async (importOriginal) => {
     ...actual,
     fetchSuggestions: vi.fn(),
     fetchPendingSuggestions: vi.fn(),
-    fetchSiteTotalViews: vi.fn(),
+    fetchSiteAnalytics: vi.fn(),
     createSuggestion: vi.fn(),
     approveSuggestion: vi.fn(),
     deleteSuggestion: vi.fn(),
@@ -49,7 +50,7 @@ vi.mock("@/lib/supabaseClient", async (importOriginal) => {
 
 const mockedFetchSuggestions = vi.mocked(fetchSuggestions);
 const mockedFetchPending = vi.mocked(fetchPendingSuggestions);
-const mockedFetchSiteTotalViews = vi.mocked(fetchSiteTotalViews);
+const mockedFetchSiteAnalytics = vi.mocked(fetchSiteAnalytics);
 const mockedCreateSuggestion = vi.mocked(createSuggestion);
 const mockedApproveSuggestion = vi.mocked(approveSuggestion);
 const mockedDeleteSuggestion = vi.mocked(deleteSuggestion);
@@ -204,7 +205,7 @@ describe("SuggestionsSection UI, pending moderation & owner login", () => {
     vi.clearAllMocks();
     mockedFetchSuggestions.mockResolvedValue(sortSuggestions(sampleSuggestions));
     mockedFetchPending.mockResolvedValue([]);
-    mockedFetchSiteTotalViews.mockResolvedValue(1284);
+    mockedFetchSiteAnalytics.mockResolvedValue({ visitsCount: 642, viewsCount: 1284 });
     mockedGetOwnerSession.mockResolvedValue(null);
     mockedSubscribeAuth.mockReturnValue(() => {});
     mockedSubscribe.mockReturnValue(() => {});
@@ -356,38 +357,67 @@ describe("SuggestionsSection UI, pending moderation & owner login", () => {
     expect(reloadedDislikeBtn).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("allows owner sign-in via bottom gateway, approves/deletes pending & published suggestions, and signs out", async () => {
+  it("opens Owner Login modal via discreet circular footer button, reveals لوحة المالك with analytics & moderation, and hides on logout", async () => {
+    const authCallbacks = new Set<(owner: { email: string } | null) => void>();
+    mockedSubscribeAuth.mockImplementation((cb) => {
+      authCallbacks.add(cb);
+      return () => {
+        authCallbacks.delete(cb);
+      };
+    });
     mockedFetchPending.mockResolvedValue([...pendingSample]);
-    mockedSignInAsOwner.mockResolvedValueOnce({ email: OWNER_EMAIL });
-    mockedApproveSuggestion.mockResolvedValueOnce({
-      ...pendingSample[0]!,
-      is_approved: true,
+    mockedSignInAsOwner.mockImplementationOnce(async () => {
+      const ownerObj = { email: OWNER_EMAIL };
+      authCallbacks.forEach((cb) => cb(ownerObj));
+      return ownerObj;
+    });
+    mockedApproveSuggestion.mockImplementationOnce(async () => {
+      const approvedItem = { ...pendingSample[0]!, is_approved: true };
+      mockedFetchSuggestions.mockResolvedValue(
+        sortSuggestions([approvedItem, ...sampleSuggestions]),
+      );
+      return approvedItem;
     });
     mockedDeleteSuggestion.mockResolvedValue(undefined);
-    mockedSignOutOwner.mockResolvedValueOnce(undefined);
+    mockedSignOutOwner.mockImplementationOnce(async () => {
+      authCallbacks.forEach((cb) => cb(null));
+    });
 
-    render(<SuggestionsSection />);
+    render(
+      <OwnerPortalProvider pathname="/suggestions">
+        <SuggestionsSection />
+        <footer>
+          <OwnerFooterTrigger />
+        </footer>
+      </OwnerPortalProvider>,
+    );
 
     await waitFor(() => {
       expect(mockedFetchSuggestions).toHaveBeenCalled();
     });
 
-    // Open compact footer Owner Access gateway
-    const triggerBtn = screen.getByRole("button", { name: /دخول المالك/ });
-    expect(triggerBtn).toHaveAttribute("aria-expanded", "false");
+    // Discreet circular footer trigger exists without any prominent rectangular button or visible panel
+    expect(screen.queryByTestId("owner-panel")).not.toBeInTheDocument();
+    const triggerBtn = screen.getByTestId("footer-owner-trigger");
+    expect(triggerBtn).toHaveClass("rounded-full");
+    expect(triggerBtn).toHaveAttribute("aria-label", "دخول المالك");
+    expect(triggerBtn.textContent?.trim()).toBe("");
     fireEvent.click(triggerBtn);
 
+    const loginModal = await screen.findByTestId("owner-login-modal");
     expect(
-      screen.getByText("هذه البوابة مخصصة لمالك المنصة فقط — لا يُسمح للزوار بتسجيل الدخول."),
+      within(loginModal).getByText(
+        "هذه البوابة مخصصة لمالك المنصة فقط — لا يُسمح للزوار بتسجيل الدخول.",
+      ),
     ).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("اسم المستخدم"), {
+    fireEvent.change(within(loginModal).getByLabelText("اسم المستخدم"), {
       target: { value: "Domustéon" },
     });
-    fireEvent.change(screen.getByLabelText("كلمة المرور"), {
+    fireEvent.change(within(loginModal).getByLabelText("كلمة المرور"), {
       target: { value: "secret-pass" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "تسجيل دخول المالك" }));
+    fireEvent.click(within(loginModal).getByRole("button", { name: "تسجيل دخول المالك" }));
 
     await waitFor(() => {
       expect(mockedSignInAsOwner).toHaveBeenCalledWith({
@@ -396,28 +426,37 @@ describe("SuggestionsSection UI, pending moderation & owner login", () => {
       });
     });
 
-    const pendingPanel = await screen.findByTestId("pending-moderation-panel");
+    // Auto-opens private Owner Panel modal right upon login without injecting inline panel inside SuggestionsSection
+    const ownerModal = await screen.findByTestId("owner-panel-modal");
+    const suggestionsEl = document.getElementById("suggestions");
+    expect(suggestionsEl).not.toBeNull();
+    expect(within(suggestionsEl!).queryByTestId("owner-panel")).not.toBeInTheDocument();
+    expect(ownerModal).toHaveTextContent("لوحة المالك");
+    expect(ownerModal).toHaveTextContent("إحصائيات الموقع");
+    expect(ownerModal).toHaveTextContent("عدد الزيارات");
+    expect(ownerModal).toHaveTextContent("عدد المشاهدات");
+
+    const pendingPanel = within(ownerModal).getByTestId("pending-moderation-panel");
     expect(pendingPanel).toHaveTextContent("اقتراحات بانتظار الموافقة");
     expect(
-      within(pendingPanel).getByText("تنظيم جلسات مراجعة مسائية لطلبة الفيزياء"),
+      await within(pendingPanel).findByText("تنظيم جلسات مراجعة مسائية لطلبة الفيزياء"),
     ).toBeInTheDocument();
 
-    // Owner-only Site Views analytics widget appears and supports manual refresh
-    const viewsWidget = await screen.findByTestId("owner-views-widget");
-    expect(viewsWidget).toHaveTextContent("إحصائيات الزيارات");
     await waitFor(() => {
-      expect(screen.getByTestId("owner-views-count")).toHaveTextContent("1,284");
+      expect(within(ownerModal).getByTestId("owner-visits-count")).toHaveTextContent("642");
+      expect(within(ownerModal).getByTestId("owner-views-count")).toHaveTextContent("1,284");
     });
 
-    mockedFetchSiteTotalViews.mockResolvedValueOnce(1299);
-    fireEvent.click(within(viewsWidget).getByRole("button", { name: "تحديث إحصائيات الزيارات" }));
+    mockedFetchSiteAnalytics.mockResolvedValueOnce({ visitsCount: 650, viewsCount: 1299 });
+    fireEvent.click(within(ownerModal).getByRole("button", { name: "تحديث إحصائيات الموقع" }));
     await waitFor(() => {
-      expect(screen.getByTestId("owner-views-count")).toHaveTextContent("1,299");
+      expect(within(ownerModal).getByTestId("owner-visits-count")).toHaveTextContent("650");
+      expect(within(ownerModal).getByTestId("owner-views-count")).toHaveTextContent("1,299");
     });
 
     // Approve & Publish first pending suggestion -> moves onto public approved board
     const approveButtons = within(pendingPanel).getAllByRole("button", {
-      name: "موافقة ونشر",
+      name: "موافقة / نشر",
     });
     fireEvent.click(approveButtons[0]!);
 
@@ -432,7 +471,7 @@ describe("SuggestionsSection UI, pending moderation & owner login", () => {
     });
 
     // Reject & Delete remaining pending suggestion
-    const rejectBtn = within(pendingPanel).getByRole("button", { name: "رفض وحذف" });
+    const rejectBtn = within(pendingPanel).getByRole("button", { name: "حذف / رفض" });
     fireEvent.click(rejectBtn);
 
     await waitFor(() => {
@@ -449,14 +488,16 @@ describe("SuggestionsSection UI, pending moderation & owner login", () => {
       expect(mockedDeleteSuggestion).toHaveBeenCalledWith("sug-4");
     });
 
-    // Logout hides moderation panel and views widget immediately
-    const logoutBtn = screen.getByRole("button", { name: "تسجيل الخروج" });
+    // Logout inside Owner Panel signs out and immediately hides all Owner Panels
+    const logoutBtn = within(ownerModal).getByRole("button", { name: "تسجيل الخروج" });
     fireEvent.click(logoutBtn);
 
     await waitFor(() => {
       expect(mockedSignOutOwner).toHaveBeenCalled();
     });
     await waitFor(() => {
+      expect(screen.queryByTestId("owner-panel-modal")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("owner-panel")).not.toBeInTheDocument();
       expect(screen.queryByTestId("pending-moderation-panel")).not.toBeInTheDocument();
       expect(screen.queryByTestId("owner-views-widget")).not.toBeInTheDocument();
     });

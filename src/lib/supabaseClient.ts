@@ -59,8 +59,15 @@ export type SuggestionUpdate = {
 
 export type SiteAnalytics = {
   id: number;
-  total_views: number;
+  views_count: number;
+  visits_count: number;
+  total_views?: number | null;
   updated_at?: string | null;
+};
+
+export type SiteAnalyticsSummary = {
+  viewsCount: number;
+  visitsCount: number;
 };
 
 export type SuggestionsDatabase = {
@@ -81,6 +88,14 @@ export type SuggestionsDatabase = {
     };
     Views: Record<string, never>;
     Functions: {
+      increment_page_view: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
+      increment_visit: {
+        Args: { p_visitor_id?: string | null };
+        Returns: unknown;
+      };
       increment_site_views: {
         Args: Record<string, never>;
         Returns: unknown;
@@ -321,6 +336,11 @@ export async function fetchSuggestions(): Promise<Suggestion[]> {
 }
 
 export async function fetchPendingSuggestions(): Promise<Suggestion[]> {
+  const owner = await getOwnerSession();
+  if (!owner) {
+    throw new Error("غير مصرح بعرض الاقتراحات المعلقة.");
+  }
+
   const { data, error } = await supabaseClient
     .from("suggestions")
     .select(SUGGESTION_COLUMNS)
@@ -387,6 +407,11 @@ export async function createSuggestion(input: {
 }
 
 export async function approveSuggestion(id: string): Promise<Suggestion> {
+  const owner = await getOwnerSession();
+  if (!owner) {
+    throw new Error("غير مصرح باعتماد الاقتراحات.");
+  }
+
   const { data, error } = await supabaseClient
     .from("suggestions")
     .update({ is_approved: true })
@@ -402,6 +427,11 @@ export async function approveSuggestion(id: string): Promise<Suggestion> {
 }
 
 export async function deleteSuggestion(id: string): Promise<void> {
+  const owner = await getOwnerSession();
+  if (!owner) {
+    throw new Error("غير مصرح بحذف الاقتراحات.");
+  }
+
   const { error } = await supabaseClient.from("suggestions").delete().eq("id", id);
   if (error) {
     throw new Error(error.message || "تعذّر حذف الاقتراح حالياً.");
@@ -500,49 +530,142 @@ export function subscribeToSuggestions(onChange: () => void): () => void {
 }
 
 export const SITE_VIEW_COUNTED_KEY = "kts_view_counted";
+export const VISITOR_ID_STORAGE_KEY = "kts_visitor_id";
+export const VISIT_RECORDED_STORAGE_KEY = "kts_visit_recorded_v1";
 
-let inflightSiteViewPromise: Promise<boolean> | null = null;
+const VISITOR_ID_PATTERN = /^[A-Za-z0-9_-]{8,128}$/;
 
-export async function recordSiteViewOncePerSession(): Promise<boolean> {
+let inflightSiteVisitPromise: Promise<boolean> | null = null;
+
+function sanitizeCounterValue(value: unknown): number {
+  const numeric = Number(value ?? 0);
+  return Number.isFinite(numeric) ? Math.max(0, Math.trunc(numeric)) : 0;
+}
+
+function generateVisitorId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
+export function getOrCreateVisitorId(): string | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const existing = window.localStorage.getItem(VISITOR_ID_STORAGE_KEY)?.trim();
+    if (existing && VISITOR_ID_PATTERN.test(existing)) {
+      return existing;
+    }
+
+    const created = generateVisitorId();
+    window.localStorage.setItem(VISITOR_ID_STORAGE_KEY, created);
+    return created;
+  } catch {
+    return null;
+  }
+}
+
+function isMissingDatabaseColumnOrFunctionError(
+  error: { code?: string; message?: string } | null,
+): boolean {
+  if (!error) return false;
+  if (error.code === "PGRST202" || error.code === "42703" || error.code === "42883") {
+    return true;
+  }
+  const msg = (error.message ?? "").toLowerCase();
+  return msg.includes("does not exist") || msg.includes("could not find the function");
+}
+
+export async function recordPageView(): Promise<boolean> {
   if (typeof window === "undefined") {
     return false;
   }
 
-  let storage: Storage | null = null;
   try {
-    storage = window.sessionStorage;
-    if (storage.getItem(SITE_VIEW_COUNTED_KEY) === "1") {
+    const { error } = await supabaseClient.rpc("increment_page_view");
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function recordVisitOncePerVisitor(): Promise<boolean> {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  let localStorageRef: Storage | null = null;
+  let sessionStorageRef: Storage | null = null;
+
+  try {
+    localStorageRef = window.localStorage;
+    if (localStorageRef.getItem(VISIT_RECORDED_STORAGE_KEY) === "1") {
       return false;
     }
   } catch {
-    storage = null;
-  }
-
-  if (inflightSiteViewPromise) {
-    return inflightSiteViewPromise;
+    localStorageRef = null;
   }
 
   try {
-    storage?.setItem(SITE_VIEW_COUNTED_KEY, "1");
+    sessionStorageRef = window.sessionStorage;
+    if (sessionStorageRef.getItem(SITE_VIEW_COUNTED_KEY) === "1") {
+      return false;
+    }
   } catch {
-    /* Storage may be unavailable in restricted contexts. */
+    sessionStorageRef = null;
   }
 
-  inflightSiteViewPromise = (async () => {
+  if (inflightSiteVisitPromise) {
+    return inflightSiteVisitPromise;
+  }
+
+  const visitorId = getOrCreateVisitorId();
+
+  inflightSiteVisitPromise = (async () => {
     try {
-      const { error } = await supabaseClient.rpc("increment_site_views");
-      return !error;
+      const { error } = await supabaseClient.rpc(
+        "increment_visit",
+        visitorId ? { p_visitor_id: visitorId } : {},
+      );
+
+      if (error && isMissingDatabaseColumnOrFunctionError(error)) {
+        const legacyRes = await supabaseClient.rpc("increment_site_views");
+        if (legacyRes.error) {
+          return false;
+        }
+      } else if (error) {
+        return false;
+      }
+
+      try {
+        localStorageRef?.setItem(VISIT_RECORDED_STORAGE_KEY, "1");
+      } catch {
+        /* Storage may be unavailable in restricted contexts. */
+      }
+      try {
+        sessionStorageRef?.setItem(SITE_VIEW_COUNTED_KEY, "1");
+      } catch {
+        /* Storage may be unavailable in restricted contexts. */
+      }
+      return true;
     } catch {
       return false;
     } finally {
-      inflightSiteViewPromise = null;
+      inflightSiteVisitPromise = null;
     }
   })();
 
-  return inflightSiteViewPromise;
+  return inflightSiteVisitPromise;
 }
 
-export async function fetchSiteTotalViews(): Promise<number> {
+export async function recordSiteViewOncePerSession(): Promise<boolean> {
+  return recordVisitOncePerVisitor();
+}
+
+export async function fetchSiteAnalytics(): Promise<SiteAnalyticsSummary> {
   const owner = await getOwnerSession();
   if (!owner) {
     throw new Error("غير مصرح بعرض إحصائيات الزيارات.");
@@ -550,14 +673,42 @@ export async function fetchSiteTotalViews(): Promise<number> {
 
   const { data, error } = await supabaseClient
     .from("site_analytics")
-    .select("total_views")
+    .select("views_count, visits_count, total_views")
     .eq("id", 1)
     .maybeSingle();
 
   if (error) {
+    if (isMissingDatabaseColumnOrFunctionError(error)) {
+      const legacy = await supabaseClient
+        .from("site_analytics")
+        .select("total_views")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (legacy.error) {
+        throw new Error(legacy.error.message || "تعذّر تحميل إحصائيات الزيارات حالياً.");
+      }
+
+      const legacyCount = sanitizeCounterValue(legacy.data?.total_views);
+      return {
+        viewsCount: legacyCount,
+        visitsCount: legacyCount,
+      };
+    }
+
     throw new Error(error.message || "تعذّر تحميل إحصائيات الزيارات حالياً.");
   }
 
-  const numericViews = Number(data?.total_views ?? 0);
-  return Number.isFinite(numericViews) ? Math.max(0, Math.trunc(numericViews)) : 0;
+  const viewsCount = sanitizeCounterValue(data?.views_count ?? data?.total_views);
+  const visitsCount = sanitizeCounterValue(data?.visits_count ?? data?.total_views);
+
+  return {
+    viewsCount,
+    visitsCount,
+  };
+}
+
+export async function fetchSiteTotalViews(): Promise<number> {
+  const analytics = await fetchSiteAnalytics();
+  return analytics.viewsCount;
 }
