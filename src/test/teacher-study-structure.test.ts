@@ -127,7 +127,17 @@ describe("teacher study structure", () => {
     if (!excellence || !arabic) throw new Error("Missing notes track");
 
     expect(findTeacherWithNotes(excellence, "math", "hayder-walid")?.name).toBe("حيدر وليد");
-    expect(findTeacherWithNotes(arabic, "math", "hayder-walid")).toBeUndefined();
+    expect(findTeacherWithNotes(arabic, "math", "hayder-walid")?.name).toBe("حيدر وليد");
+    expect(findTeacherWithNotes(arabic, "math", "hayder-abdulaimma")).toBeUndefined();
+    expect(findTeacherWithNotes(arabic, "math", "yousif-aljafari")).toBeUndefined();
+    expect(chapterNotes["math"]?.["chapter-4"]?.some((r) => r.teacher === "حيدر وليد")).toBe(true);
+    expect(chapterNotes["math"]?.["chapter-5"]?.some((r) => r.teacher === "حيدر وليد")).toBe(true);
+    expect(
+      arabicCurriculumChapterNotes["math"]?.["chapter-4"]?.some((r) => r.teacher === "حيدر وليد"),
+    ).toBe(true);
+    expect(
+      arabicCurriculumChapterNotes["math"]?.["chapter-5"]?.some((r) => r.teacher === "حيدر وليد"),
+    ).toBe(true);
     expect(findTeacherWithNotes(excellence, "physics", "dalir-alkhalidi")).toBeUndefined();
     expect(findTeacherWithNotes(arabic, "physics", "dalir-alkhalidi")?.name).toBe("دلير الخالدي");
     expect(findTeacherWithNotes(excellence, "chemistry", "ahmed-alnadawi")?.name).toBe(

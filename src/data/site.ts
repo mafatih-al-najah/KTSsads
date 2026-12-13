@@ -823,7 +823,31 @@ export const chapterNotes: NotesBySection = {
         ],
       },
     ],
+    "chapter-4": [
+      {
+        label: "ملزمة الفصل الرابع (متميزين)",
+        teacher: "حيدر وليد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/175Q--pZ8ZaqwBTsuAngDhSFx2NZEBWay/view?usp=sharing",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
     "chapter-5": [
+      {
+        label: "ملزمة الفصل الخامس (متميزين)",
+        teacher: "حيدر وليد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1jX50ful9feltSMJukgDMKc06-PPCVKnl/view?usp=sharing",
+            telegramUrl: "",
+          },
+        ],
+      },
       {
         label: "ملزمة الفصل السادس — الهندسة الفضائية (متميزين)",
         teacher: "حيدر وليد",
@@ -1479,6 +1503,32 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
           {
             label: "الملزمة كاملة",
             url: "https://drive.google.com/file/d/1iMlT753yRYKku9LfNshYry1TGEfmD_7x/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-4": [
+      {
+        label: "ملزمة الفصل الرابع (عربي)",
+        teacher: "حيدر وليد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/175Q--pZ8ZaqwBTsuAngDhSFx2NZEBWay/view?usp=sharing",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-5": [
+      {
+        label: "ملزمة الفصل الخامس (عربي)",
+        teacher: "حيدر وليد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1jX50ful9feltSMJukgDMKc06-PPCVKnl/view?usp=sharing",
             telegramUrl: "",
           },
         ],
