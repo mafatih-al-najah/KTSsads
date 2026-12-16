@@ -19,6 +19,7 @@ import { Route as ExcellenceRouteImport } from './routes/excellence'
 import { Route as MinimumsRouteImport } from './routes/minimums'
 import { Route as NotesRouteImport } from './routes/notes'
 import { Route as PartnersRouteImport } from './routes/partners'
+import { Route as SearchRouteImport } from './routes/search'
 import { Route as SuggestionsRouteImport } from './routes/suggestions'
 import { Route as TipsRouteImport } from './routes/tips'
 import { Route as BooksArabicRouteImport } from './routes/books/arabic'
@@ -89,6 +90,11 @@ const NotesRoute = NotesRouteImport.update({
 const PartnersRoute = PartnersRouteImport.update({
   id: '/partners',
   path: '/partners',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SuggestionsRoute = SuggestionsRouteImport.update({
@@ -216,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/minimums': typeof MinimumsRoute
   '/notes': typeof NotesRouteWithChildren
   '/partners': typeof PartnersRouteWithChildren
+  '/search': typeof SearchRoute
   '/suggestions': typeof SuggestionsRoute
   '/tips': typeof TipsRoute
   '/books/arabic': typeof BooksArabicRouteWithChildren
@@ -249,6 +256,7 @@ export interface FileRoutesByTo {
   '/minimums': typeof MinimumsRoute
   '/notes': typeof NotesRouteWithChildren
   '/partners': typeof PartnersRouteWithChildren
+  '/search': typeof SearchRoute
   '/suggestions': typeof SuggestionsRoute
   '/tips': typeof TipsRoute
   '/books/arabic': typeof BooksArabicRouteWithChildren
@@ -283,6 +291,7 @@ export interface FileRoutesById {
   '/minimums': typeof MinimumsRoute
   '/notes': typeof NotesRouteWithChildren
   '/partners': typeof PartnersRouteWithChildren
+  '/search': typeof SearchRoute
   '/suggestions': typeof SuggestionsRoute
   '/tips': typeof TipsRoute
   '/books/arabic': typeof BooksArabicRouteWithChildren
@@ -318,6 +327,7 @@ export interface FileRouteTypes {
     | '/minimums'
     | '/notes'
     | '/partners'
+    | '/search'
     | '/suggestions'
     | '/tips'
     | '/books/arabic'
@@ -351,6 +361,7 @@ export interface FileRouteTypes {
     | '/minimums'
     | '/notes'
     | '/partners'
+    | '/search'
     | '/suggestions'
     | '/tips'
     | '/books/arabic'
@@ -384,6 +395,7 @@ export interface FileRouteTypes {
     | '/minimums'
     | '/notes'
     | '/partners'
+    | '/search'
     | '/suggestions'
     | '/tips'
     | '/books/arabic'
@@ -418,6 +430,7 @@ export interface RootRouteChildren {
   MinimumsRoute: typeof MinimumsRoute
   NotesRoute: typeof NotesRouteWithChildren
   PartnersRoute: typeof PartnersRouteWithChildren
+  SearchRoute: typeof SearchRoute
   SuggestionsRoute: typeof SuggestionsRoute
   TipsRoute: typeof TipsRoute
 }
@@ -492,6 +505,13 @@ declare module '@tanstack/react-router' {
       path: '/partners'
       fullPath: '/partners'
       preLoaderRoute: typeof PartnersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/suggestions': {
@@ -852,6 +872,7 @@ const rootRouteChildren: RootRouteChildren = {
   MinimumsRoute: MinimumsRoute,
   NotesRoute: NotesRouteWithChildren,
   PartnersRoute: PartnersRouteWithChildren,
+  SearchRoute: SearchRoute,
   SuggestionsRoute: SuggestionsRoute,
   TipsRoute: TipsRoute,
 }
