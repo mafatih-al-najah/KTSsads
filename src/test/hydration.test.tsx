@@ -71,6 +71,7 @@ describe("SSR hydration", () => {
   it("hydrates primary routes without attribute or DOM mismatches", async () => {
     window.localStorage.setItem("theme", "dark");
     window.localStorage.setItem("palette", "ocean");
+    window.localStorage.setItem("kts_preferred_font", "classic");
     window.sessionStorage.setItem("site-page-history", JSON.stringify({ first: 0, last: 2 }));
 
     const routes = [
@@ -90,6 +91,7 @@ describe("SSR hydration", () => {
       "/partners/study",
       "/partners/strategic",
       "/about",
+      "/search",
       "/suggestions",
       "/contact",
       "/announcements",

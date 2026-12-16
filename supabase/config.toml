@@ -1,1 +1,4 @@
-project_id = "nmpefpvvnbpnzhoduodr"
+project_id = "goccwwzasuimuekszxjc"
+
+[functions.submit-suggestion]
+verify_jwt = false

@@ -79,4 +79,10 @@ describe("App routing", () => {
     );
     expect(router.matchRoutes("/partners/strategic").at(-1)?.routeId).toBe("/partners/strategic");
   });
+
+  it("matches the dedicated full-page /search route", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/search").at(-1)?.routeId).toBe("/search");
+  });
 });

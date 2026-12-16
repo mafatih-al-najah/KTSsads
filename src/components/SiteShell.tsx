@@ -12,6 +12,7 @@ import {
   Send,
   Sparkles,
   Sun,
+  Type,
   X,
 } from "lucide-react";
 import { site, tg } from "@/data/site";
@@ -21,6 +22,14 @@ import { GlobalSearch } from "@/components/GlobalSearch";
 import { MotionEffects } from "@/components/MotionEffects";
 import { OwnerFooterTrigger, OwnerPortalProvider } from "@/components/OwnerSiteAnalytics";
 import { Button } from "@/components/ui/button";
+import {
+  applySiteFont,
+  DEFAULT_SITE_FONT,
+  readPreferredFont,
+  savePreferredFont,
+  subscribeToFontChanges,
+  type SiteFont,
+} from "@/lib/font-preference";
 import { sanitizeSafeUrl } from "@/lib/security";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
 
@@ -167,6 +176,97 @@ function ThemeToggle() {
         <Moon className="h-[17px] w-[17px] text-primary transition-transform duration-300" />
       )}
     </button>
+  );
+}
+
+function usePreferredFontState(): [SiteFont, (next: SiteFont) => void] {
+  const [font, setFont] = useState<SiteFont>(DEFAULT_SITE_FONT);
+
+  useEffect(() => {
+    const initial = readPreferredFont();
+    setFont(initial);
+    applySiteFont(initial);
+    return subscribeToFontChanges((next) => {
+      setFont(next);
+    });
+  }, []);
+
+  const updateFont = (next: SiteFont) => {
+    setFont(next);
+    savePreferredFont(next);
+  };
+
+  return [font, updateFont];
+}
+
+function FontToggle() {
+  const [font, updateFont] = usePreferredFontState();
+  const isClassic = font === "classic";
+  const nextFont: SiteFont = isClassic ? "aa-typo" : "classic";
+
+  return (
+    <button
+      type="button"
+      data-testid="font-switcher-toggle"
+      onClick={() => updateFont(nextFont)}
+      aria-pressed={isClassic}
+      aria-label={isClassic ? "تبديل الخط إلى الخط الجديد AA-TYPO" : "تبديل الخط إلى الخط الأصلي"}
+      title={
+        isClassic
+          ? "الخط الحالي: الأصلي — اضغط للتبديل إلى الخط الجديد (AA-TYPO)"
+          : "الخط الحالي: AA-TYPO — اضغط للتبديل إلى الخط الأصلي"
+      }
+      className="btn-surface ripple-surface flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border/80 bg-card/90 px-2.5 text-xs font-bold text-foreground shadow-sm hover:border-primary sm:h-10 sm:px-3"
+    >
+      <Type className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+      <span className="hidden sm:inline">{isClassic ? "الخط: الأصلي" : "الخط: AA-TYPO"}</span>
+    </button>
+  );
+}
+
+function MobileFontSelector() {
+  const [font, updateFont] = usePreferredFontState();
+
+  return (
+    <div
+      dir="rtl"
+      className="flex items-center justify-between gap-2 rounded-2xl border border-border/70 bg-card/90 px-3.5 py-2.5 shadow-sm"
+    >
+      <span className="inline-flex items-center gap-2 text-xs font-bold text-foreground">
+        <Type className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <span>خط الموقع</span>
+      </span>
+      <div
+        role="group"
+        aria-label="اختيار خط الموقع"
+        className="inline-flex items-center rounded-xl border border-border/75 bg-muted/60 p-0.5"
+      >
+        <button
+          type="button"
+          onClick={() => updateFont("aa-typo")}
+          aria-pressed={font === "aa-typo"}
+          className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+            font === "aa-typo"
+              ? "bg-primary text-primary-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          AA-TYPO
+        </button>
+        <button
+          type="button"
+          onClick={() => updateFont("classic")}
+          aria-pressed={font === "classic"}
+          className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+            font === "classic"
+              ? "bg-primary text-primary-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          الأصلي
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -358,7 +458,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
     <OwnerPortalProvider pathname={pathname}>
       <div dir="rtl" className="relative flex min-h-screen flex-col overflow-x-clip">
         <header className="relative z-40 border-b border-border bg-card/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:gap-8 lg:px-8">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3.5 sm:gap-4 sm:px-6 lg:gap-6 lg:px-8">
             <Link
               to="/"
               onClick={() => {
@@ -553,8 +653,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
               </div>
             </nav>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <GlobalSearch />
+              <FontToggle />
               <PalettePicker />
               <ThemeToggle />
               <button
@@ -596,6 +697,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                     </Link>
                   ))}
                 </div>
+                <MobileFontSelector />
               </div>
             </div>
           )}

@@ -360,13 +360,41 @@ export async function fetchPendingSuggestions(): Promise<Suggestion[]> {
     .filter((row) => !row.is_approved);
 }
 
+async function extractEdgeFunctionError(error: unknown, fallback: string): Promise<string> {
+  if (error && typeof error === "object" && "context" in error) {
+    const context = (error as { context?: unknown }).context;
+    if (context && typeof (context as Response).clone === "function") {
+      try {
+        const parsed = (await (context as Response).clone().json()) as { error?: unknown };
+        if (typeof parsed?.error === "string" && parsed.error.trim().length > 0) {
+          return parsed.error.trim();
+        }
+      } catch {
+        /* Ignore non-JSON error responses and fall back cleanly. */
+      }
+    }
+  }
+
+  if (error instanceof Error && error.message.trim().length > 0) {
+    return error.message;
+  }
+
+  return fallback;
+}
+
 export async function createSuggestion(input: {
   content: string;
   authorName?: string;
+  turnstileToken: string;
   honeypot?: string;
 }): Promise<Suggestion> {
   if (input.honeypot && input.honeypot.trim().length > 0) {
     throw new Error("تعذّر حفظ الاقتراح. حاول مرة أخرى.");
+  }
+
+  const token = input.turnstileToken?.trim() ?? "";
+  if (!token || token.length > 4096) {
+    throw new Error("يرجى إكمال التحقق الأمني (Turnstile) قبل إرسال الاقتراح.");
   }
 
   const cleanedContent = sanitizeSuggestionContent(input.content);
@@ -380,18 +408,27 @@ export async function createSuggestion(input: {
   }
   const createdAt = new Date().toISOString();
 
-  // Insert without .select() so anon RLS policies permitting insert(is_approved=false)
-  // and restricting select(is_approved=true) never fail post-insert row projection.
-  const { error } = await supabaseClient.from("suggestions").insert({
-    content: cleanedContent,
-    author_name: cleanedAuthor,
-    likes_count: 0,
-    dislikes_count: 0,
-    is_approved: false,
+  const { data, error } = await supabaseClient.functions.invoke<{
+    suggestion?: Partial<Suggestion>;
+    error?: string;
+  }>("submit-suggestion", {
+    body: {
+      content: cleanedContent,
+      authorName: cleanedAuthor,
+      turnstileToken: token,
+    },
   });
 
   if (error) {
-    throw new Error(error.message || "تعذّر حفظ الاقتراح. حاول مرة أخرى.");
+    const message = await extractEdgeFunctionError(
+      error,
+      "تعذّر التحقق أو حفظ الاقتراح. حاول مرة أخرى.",
+    );
+    throw new Error(message);
+  }
+
+  if (data?.error) {
+    throw new Error(data.error);
   }
 
   const generatedId =
@@ -399,15 +436,17 @@ export async function createSuggestion(input: {
       ? crypto.randomUUID()
       : `pending-${Date.now()}`;
 
-  return normalizeSuggestionRow({
-    id: generatedId,
-    content: cleanedContent,
-    author_name: cleanedAuthor,
-    likes_count: 0,
-    dislikes_count: 0,
-    is_approved: false,
-    created_at: createdAt,
-  });
+  return normalizeSuggestionRow(
+    data?.suggestion ?? {
+      id: generatedId,
+      content: cleanedContent,
+      author_name: cleanedAuthor,
+      likes_count: 0,
+      dislikes_count: 0,
+      is_approved: false,
+      created_at: createdAt,
+    },
+  );
 }
 
 export async function approveSuggestion(id: string): Promise<Suggestion> {

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OwnerFooterTrigger, OwnerPortalProvider } from "@/components/OwnerSiteAnalytics";
 import { SuggestionsSection } from "@/components/SuggestionsSection";
@@ -238,55 +238,89 @@ describe("SuggestionsSection UI, pending moderation & owner login", () => {
     expect(screen.queryByText("إحصائيات الزيارات")).not.toBeInTheDocument();
   });
 
-  it("submits visitor suggestion as pending without adding to public list and shows owner-review confirmation", async () => {
-    const newSuggestion: Suggestion = {
-      id: "sug-new",
-      content: "إضافة ملخصات مصورة للكيمياء العضوية",
-      author_name: "زائر",
-      likes_count: 0,
-      dislikes_count: 0,
-      is_approved: false,
-      created_at: "2026-12-09T12:00:00.000Z",
+  it("requires Turnstile verification before enabling submit, submits visitor suggestion with token, and auto-resets Turnstile", async () => {
+    vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "0x4AAAAAAA_test_site_key");
+    let capturedCallback: ((token: string) => void) | undefined;
+    const resetSpy = vi.fn();
+    const removeSpy = vi.fn();
+
+    window.turnstile = {
+      render: vi.fn((_el, opts) => {
+        capturedCallback = opts.callback;
+        return "widget-1";
+      }),
+      reset: resetSpy,
+      remove: removeSpy,
     };
-    mockedCreateSuggestion.mockResolvedValueOnce(newSuggestion);
 
-    render(<SuggestionsSection />);
-
-    await waitFor(() => {
-      expect(mockedFetchSuggestions).toHaveBeenCalled();
-    });
-
-    const textarea = screen.getByPlaceholderText("شاركنا فكرتك أو اقتراحك لتطوير المنصة...");
-    const submitBtn = screen.getByRole("button", { name: "نشر الاقتراح" });
-
-    // Empty / whitespace rejection
-    fireEvent.change(textarea, { target: { value: "    " } });
-    fireEvent.click(submitBtn);
-
-    expect(mockedCreateSuggestion).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("يرجى كتابة اقتراح واضح قبل النشر.");
-
-    // Valid submission -> saved as pending, warm confirmation shown
-    fireEvent.change(textarea, { target: { value: "إضافة ملخصات مصورة للكيمياء العضوية" } });
-    expect(screen.getByText("35 / 400")).toBeInTheDocument();
-    fireEvent.click(submitBtn);
-
-    await waitFor(() => {
-      expect(mockedCreateSuggestion).toHaveBeenCalledWith({
+    try {
+      const newSuggestion: Suggestion = {
+        id: "sug-new",
         content: "إضافة ملخصات مصورة للكيمياء العضوية",
-        authorName: "",
+        author_name: "زائر",
+        likes_count: 0,
+        dislikes_count: 0,
+        is_approved: false,
+        created_at: "2026-12-09T12:00:00.000Z",
+      };
+      mockedCreateSuggestion.mockResolvedValueOnce(newSuggestion);
+
+      render(<SuggestionsSection />);
+
+      await waitFor(() => {
+        expect(mockedFetchSuggestions).toHaveBeenCalled();
       });
-    });
 
-    await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "شكراً لاقتراحك! سيظهر للجميع فور مراجعته والموافقة عليه من قبل المالك.",
-      );
-    });
-    expect(screen.queryByText("إضافة ملخصات مصورة للكيمياء العضوية")).not.toBeInTheDocument();
+      const textarea = screen.getByPlaceholderText("شاركنا فكرتك أو اقتراحك لتطوير المنصة...");
+      const submitBtn = screen.getByRole("button", { name: "نشر الاقتراح" });
 
-    // 10s cooldown active on submit button
-    expect(screen.getByRole("button", { name: /انتظر \d+ ث/ })).toBeDisabled();
+      // Disabled until Turnstile produces a token
+      expect(submitBtn).toBeDisabled();
+      expect(screen.getByTestId("turnstile-widget-wrapper")).toBeInTheDocument();
+
+      // Complete Turnstile challenge -> enables submit
+      await act(async () => {
+        capturedCallback?.("cf-turnstile-valid-token");
+      });
+
+      await waitFor(() => {
+        expect(submitBtn).toBeEnabled();
+      });
+
+      // Empty / whitespace rejection
+      fireEvent.change(textarea, { target: { value: "    " } });
+      fireEvent.click(submitBtn);
+
+      expect(mockedCreateSuggestion).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toHaveTextContent("يرجى كتابة اقتراح واضح قبل النشر.");
+
+      // Valid submission -> saved via Edge Function with turnstileToken & auto-resets Turnstile
+      fireEvent.change(textarea, { target: { value: "إضافة ملخصات مصورة للكيمياء العضوية" } });
+      expect(screen.getByText("35 / 400")).toBeInTheDocument();
+      fireEvent.click(submitBtn);
+
+      await waitFor(() => {
+        expect(mockedCreateSuggestion).toHaveBeenCalledWith({
+          content: "إضافة ملخصات مصورة للكيمياء العضوية",
+          authorName: "",
+          turnstileToken: "cf-turnstile-valid-token",
+        });
+      });
+
+      await waitFor(() => {
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "شكراً لاقتراحك! سيظهر للجميع فور مراجعته والموافقة عليه من قبل المالك.",
+        );
+      });
+      expect(resetSpy).toHaveBeenCalledWith("widget-1");
+      expect(screen.queryByText("إضافة ملخصات مصورة للكيمياء العضوية")).not.toBeInTheDocument();
+
+      // 10s cooldown active on submit button
+      expect(screen.getByRole("button", { name: /انتظر \d+ ث/ })).toBeDisabled();
+    } finally {
+      delete window.turnstile;
+      vi.unstubAllEnvs();
+    }
   });
 
   it("handles like, like-to-dislike switch updating both counts, and persists votes across reloads", async () => {

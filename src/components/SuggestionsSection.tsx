@@ -27,6 +27,7 @@ import {
   SUGGESTIONS_SYNC_EVENT,
   type SuggestionsSyncDetail,
 } from "@/components/OwnerSiteAnalytics";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 import {
   AUTHOR_NAME_MAX_LENGTH,
   computeVoteTransition,
@@ -157,6 +158,8 @@ export function SuggestionsSection({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [cooldownSec, setCooldownSec] = useState(0);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const [votes, setVotes] = useState<VoteMap>({});
   const [pendingVoteIds, setPendingVoteIds] = useState<Record<string, boolean>>({});
@@ -325,12 +328,31 @@ export function SuggestionsSection({
     return () => window.clearTimeout(timer);
   }, [submitSuccess]);
 
+  const handleTurnstileTokenChange = useCallback((token: string | null) => {
+    setTurnstileToken(token);
+    if (token) {
+      setSubmitError((prev) =>
+        prev === "يرجى إكمال التحقق الأمني قبل نشر الاقتراح." ? null : prev,
+      );
+    }
+  }, []);
+
+  const resetTurnstile = useCallback(() => {
+    setTurnstileToken(null);
+    setTurnstileResetKey((prev) => prev + 1);
+  }, []);
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitting) return;
 
     setSubmitError(null);
     setSubmitSuccess(null);
+
+    if (!turnstileToken) {
+      setSubmitError("يرجى إكمال التحقق الأمني قبل نشر الاقتراح.");
+      return;
+    }
 
     const activeCooldown = readCooldownRemainingSec();
     if (activeCooldown > 0) {
@@ -350,6 +372,7 @@ export function SuggestionsSection({
       await createSuggestion({
         content: cleanedContent,
         authorName,
+        turnstileToken,
       });
 
       const nowMs = Date.now();
@@ -362,8 +385,10 @@ export function SuggestionsSection({
 
       setContent("");
       setAuthorName("");
+      resetTurnstile();
       setSubmitSuccess("شكراً لاقتراحك! سيظهر للجميع فور مراجعته والموافقة عليه من قبل المالك.");
     } catch (err) {
+      resetTurnstile();
       setSubmitError(err instanceof Error ? err.message : "تعذّر نشر الاقتراح. حاول مرة أخرى.");
     } finally {
       setSubmitting(false);
@@ -650,8 +675,8 @@ export function SuggestionsSection({
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative flex-1 sm:max-w-xs">
+            <div className="space-y-4 border-t border-border/60 pt-4">
+              <div className="relative sm:max-w-sm">
                 <label htmlFor={`${id}-author`} className="sr-only">
                   اسم الكاتب (اختياري)
                 </label>
@@ -672,35 +697,42 @@ export function SuggestionsSection({
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={submitting || cooldownSec > 0}
-                data-tactile="true"
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-6 py-2.5 text-sm font-extrabold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65 disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-                style={{
-                  background:
-                    "linear-gradient(135deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 62%, var(--sug-accent)))",
-                  boxShadow:
-                    "0 12px 28px -12px color-mix(in oklab, var(--sug-primary) 65%, transparent)",
-                }}
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>جاري النشر...</span>
-                  </>
-                ) : cooldownSec > 0 ? (
-                  <>
-                    <Loader2 className="h-4 w-4" />
-                    <span className="tabular-nums">انتظر {cooldownSec} ث</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" />
-                    <span>نشر الاقتراح</span>
-                  </>
-                )}
-              </button>
+              <TurnstileWidget
+                resetTrigger={turnstileResetKey}
+                onTokenChange={handleTurnstileTokenChange}
+              />
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={submitting || cooldownSec > 0 || !turnstileToken}
+                  data-tactile="true"
+                  className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-6 py-2.5 text-sm font-extrabold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65 disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:w-auto"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 62%, var(--sug-accent)))",
+                    boxShadow:
+                      "0 12px 28px -12px color-mix(in oklab, var(--sug-primary) 65%, transparent)",
+                  }}
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>جاري النشر...</span>
+                    </>
+                  ) : cooldownSec > 0 ? (
+                    <>
+                      <Loader2 className="h-4 w-4" />
+                      <span className="tabular-nums">انتظر {cooldownSec} ث</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4" />
+                      <span>نشر الاقتراح</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {submitError && (
