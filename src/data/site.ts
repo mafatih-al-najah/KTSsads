@@ -938,6 +938,17 @@ export const chapterNotes: NotesBySection = {
     "chapter-4": [
       {
         label: "ملزمة الفصل الرابع (متميزين)",
+        teacher: "حسين الهاشمي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/15VFNt7y8qmlebbgJAuE-PpMiYE-EwFAr/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ملزمة الفصل الرابع (متميزين)",
         teacher: "احمد النداوي",
         parts: [
           {
@@ -949,6 +960,17 @@ export const chapterNotes: NotesBySection = {
       },
     ],
     "chapter-5": [
+      {
+        label: "ملزمة الفصل الخامس (متميزين)",
+        teacher: "حسين الهاشمي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1Y7feDzy4_skEW_cHId53izatjSyuRa7F/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
       {
         label: "ملزمة الفصل الخامس (متميزين)",
         teacher: "احمد النداوي",
@@ -964,6 +986,17 @@ export const chapterNotes: NotesBySection = {
     "chapter-6": [
       {
         label: "ملزمة الفصل السادس (متميزين)",
+        teacher: "حسين الهاشمي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1K4cJriClAHYEdhYgoHzcR0K8uQbTB1OG/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ملزمة الفصل السادس (متميزين)",
         teacher: "احمد النداوي",
         parts: [
           {
@@ -977,6 +1010,17 @@ export const chapterNotes: NotesBySection = {
     "chapter-7": [
       {
         label: "ملزمة الفصل السابع (متميزين)",
+        teacher: "حسين الهاشمي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1_db85kUcPq7HdguJlwccvuKmxRPLkQBW/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ملزمة الفصل السابع (متميزين)",
         teacher: "احمد النداوي",
         parts: [
           {
@@ -988,6 +1032,17 @@ export const chapterNotes: NotesBySection = {
       },
     ],
     "chapter-8": [
+      {
+        label: "ملزمة الفصل الثامن (متميزين)",
+        teacher: "حسين الهاشمي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/19QJBePEAP4Jgr3tAzT7PJCZ6G8VWWu3L/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
       {
         label: "ملزمة الفصل الثامن (متميزين)",
         teacher: "احمد النداوي",

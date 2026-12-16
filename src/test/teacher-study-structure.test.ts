@@ -160,6 +160,18 @@ describe("teacher study structure", () => {
       (r) => r.teacher === "احمد النداوي",
     );
     expect(arabicCh7?.parts.map((p) => p.label)).toEqual(["الجزء الأول", "الجزء الثاني"]);
+
+    for (let chapter = 1; chapter <= 8; chapter += 1) {
+      const key = `chapter-${chapter}`;
+      expect(chapterNotes["chemistry"]?.[key]?.some((r) => r.teacher === "حسين الهاشمي")).toBe(
+        true,
+      );
+      if (chapter >= 4) {
+        expect(
+          homeworkNotes["chemistry"]?.[key]?.some((r) => r.teacher === "حسين الهاشمي") ?? false,
+        ).toBe(false);
+      }
+    }
   });
 
   it("maps every uploaded note to an existing subject teacher and valid Drive or local PDF link", () => {
