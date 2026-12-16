@@ -215,7 +215,7 @@ function FullPageSearch() {
               maxLength={120}
               value={query}
               onChange={(event) => {
-                setQuery(sanitizeTextInput(event.target.value, 120));
+                setQuery(sanitizeTextInput(event.target.value, 120, { trim: false }));
                 setActiveIndex(0);
               }}
               onKeyDown={handleInputKeyDown}

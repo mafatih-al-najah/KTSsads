@@ -28,6 +28,7 @@ describe("Security hardening utilities", () => {
 
   it("strips control characters and caps text length", () => {
     expect(sanitizeTextInput("  مرحباً\u0000\u0007 بالعالم  ", 10)).toBe("مرحباً بال");
+    expect(sanitizeTextInput("حسين\u0000 ", 120, { trim: false })).toBe("حسين ");
   });
 
   it("blocks disallowed HTTP methods, traversal paths, and probe routes", () => {

@@ -45,7 +45,7 @@ export function BookShelf({
           type="text"
           maxLength={120}
           value={query}
-          onChange={(e) => setQuery(sanitizeTextInput(e.target.value, 120))}
+          onChange={(e) => setQuery(sanitizeTextInput(e.target.value, 120, { trim: false }))}
           placeholder="ابحث عن كتاب..."
           aria-label="بحث عن كتاب"
           className="w-full rounded-2xl border border-border/80 bg-card/90 py-3.5 pr-12 pl-12 text-base shadow-sm backdrop-blur-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"

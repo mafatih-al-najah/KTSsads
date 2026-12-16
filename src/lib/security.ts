@@ -35,8 +35,13 @@ export interface SafeUrlOptions {
   allowRelative?: boolean;
 }
 
-export function sanitizeTextInput(value: string, maxLength = 120): string {
-  return stripControlChars(value).trim().slice(0, maxLength);
+export function sanitizeTextInput(
+  value: string,
+  maxLength = 120,
+  options: { trim?: boolean } = {},
+): string {
+  const cleaned = stripControlChars(value);
+  return (options.trim === false ? cleaned : cleaned.trim()).slice(0, maxLength);
 }
 
 export function sanitizeSafeUrl(rawUrl: string, options: SafeUrlOptions = {}): string {

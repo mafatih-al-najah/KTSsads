@@ -125,6 +125,25 @@ describe("Full-page Search (/search)", () => {
     });
   });
 
+  it("preserves spaces while typing multi-word search queries", async () => {
+    await withTestShell(async () => {
+      const { unmount } = await mountApp(["/search"]);
+
+      const input = (await screen.findByLabelText("ابحث في المحتوى التعليمي")) as HTMLInputElement;
+      fireEvent.change(input, { target: { value: "حسين " } });
+      expect(input.value).toBe("حسين ");
+
+      fireEvent.change(input, { target: { value: "حسين الهاشمي" } });
+      expect(input.value).toBe("حسين الهاشمي");
+
+      await waitFor(() => {
+        expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
+      });
+
+      unmount();
+    });
+  });
+
   it("supports quick topic buttons, empty-state reset, and safe fallback back to / on direct entry", async () => {
     await withTestShell(async () => {
       const { router, unmount } = await mountApp(["/search"]);
