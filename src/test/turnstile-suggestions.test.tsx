@@ -1,8 +1,10 @@
+import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SuggestionsSection } from "@/components/SuggestionsSection";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { createSuggestion, getSupabaseClient } from "@/lib/supabaseClient";
+import { loadTurnstileScript, resetTurnstileLoaderForTests } from "@/lib/turnstile";
 
 describe("Cloudflare Turnstile anti-spam & Edge Function submission", () => {
   beforeEach(() => {
@@ -10,15 +12,19 @@ describe("Cloudflare Turnstile anti-spam & Edge Function submission", () => {
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
     delete window.turnstile;
+    resetTurnstileLoaderForTests();
+    document.querySelectorAll('script[data-turnstile-script="true"]').forEach((el) => el.remove());
   });
 
   afterEach(() => {
     delete window.turnstile;
     vi.unstubAllEnvs();
+    resetTurnstileLoaderForTests();
+    document.querySelectorAll('script[data-turnstile-script="true"]').forEach((el) => el.remove());
     cleanup();
   });
 
-  it("rejects empty Turnstile token locally and routes valid submissions strictly to submit-suggestion Edge Function", async () => {
+  it("rejects empty Turnstile token locally and routes valid submissions strictly to submit-suggestion Edge Function with author_name", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -59,12 +65,62 @@ describe("Cloudflare Turnstile anti-spam & Edge Function submission", () => {
     expect(init?.method).toBe("POST");
     expect(JSON.parse(String(init?.body))).toEqual({
       content: "إضافة اختبارات أسبوعية تفاعلية",
-      authorName: "علي محمد",
+      author_name: "علي محمد",
       turnstileToken: "cf-verified-token-abc",
     });
     expect(fromSpy).not.toHaveBeenCalled();
     expect(created.is_approved).toBe(false);
     expect(created.id).toBe("edge-sug-1");
+  });
+
+  it("renders Turnstile in dark RTL mode without duplicate script tags under StrictMode", async () => {
+    const renderSpy = vi.fn(
+      (_container: HTMLElement | string, _options: Record<string, unknown>) => "widget-strict",
+    );
+    const removeSpy = vi.fn();
+
+    window.turnstile = {
+      render: renderSpy,
+      reset: vi.fn(),
+      remove: removeSpy,
+    };
+
+    const { unmount } = render(
+      <StrictMode>
+        <TurnstileWidget siteKey=" 0x4AAAAAAA_strict_key " onTokenChange={vi.fn()} />
+      </StrictMode>,
+    );
+
+    await waitFor(() => {
+      expect(renderSpy).toHaveBeenCalledTimes(1);
+    });
+
+    expect(renderSpy.mock.lastCall?.[1]).toMatchObject({
+      sitekey: "0x4AAAAAAA_strict_key",
+      language: "ar",
+      theme: "dark",
+      size: "flexible",
+    });
+
+    unmount();
+    expect(removeSpy).toHaveBeenCalledWith("widget-strict");
+  });
+
+  it("loads the Turnstile script once without duplicate tags when invoked concurrently", async () => {
+    const p1 = loadTurnstileScript();
+    const p2 = loadTurnstileScript();
+
+    const scripts = document.querySelectorAll('script[data-turnstile-script="true"]');
+    expect(scripts).toHaveLength(1);
+
+    window.turnstile = {
+      render: vi.fn(() => "w-1"),
+      reset: vi.fn(),
+      remove: vi.fn(),
+    };
+    scripts[0]!.dispatchEvent(new Event("load"));
+
+    await expect(Promise.all([p1, p2])).resolves.toBeDefined();
   });
 
   it("surfaces Arabic error returned by the Edge Function when Turnstile server verification fails", async () => {
@@ -138,6 +194,10 @@ describe("Cloudflare Turnstile anti-spam & Edge Function submission", () => {
     const submitBtn = await screen.findByRole("button", { name: "نشر الاقتراح" });
     expect(submitBtn).toBeDisabled();
 
+    await waitFor(() => {
+      expect(capturedCallback).toBeTypeOf("function");
+    });
+
     await act(async () => {
       capturedCallback?.("expired-or-rejected-token");
     });
@@ -157,13 +217,15 @@ describe("Cloudflare Turnstile anti-spam & Edge Function submission", () => {
     expect(submitBtn).toBeDisabled();
   });
 
-  it("shows clear configuration notice and keeps token null when VITE_TURNSTILE_SITE_KEY is unset", () => {
+  it("shows clear configuration notice, logs warning, and keeps token null when VITE_TURNSTILE_SITE_KEY is unset", () => {
     vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "");
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const onTokenChange = vi.fn();
 
     render(<TurnstileWidget onTokenChange={onTokenChange} />);
 
     expect(screen.getByTestId("turnstile-missing-key")).toBeInTheDocument();
     expect(onTokenChange).toHaveBeenCalledWith(null);
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("VITE_TURNSTILE_SITE_KEY"));
   });
 });

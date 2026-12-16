@@ -414,7 +414,7 @@ export async function createSuggestion(input: {
   }>("submit-suggestion", {
     body: {
       content: cleanedContent,
-      authorName: cleanedAuthor,
+      author_name: cleanedAuthor,
       turnstileToken: token,
     },
   });

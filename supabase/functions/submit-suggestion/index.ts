@@ -12,8 +12,10 @@ const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/sit
 
 const corsHeaders: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-api-version",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
 };
 
 const INJECTION_PATTERNS: RegExp[] = [
@@ -120,7 +122,12 @@ Deno.serve(async (req: Request) => {
   }
 
   const rawContent = typeof body["content"] === "string" ? body["content"] : "";
-  const rawAuthor = typeof body["authorName"] === "string" ? body["authorName"] : "";
+  const rawAuthor =
+    typeof body["author_name"] === "string"
+      ? body["author_name"]
+      : typeof body["authorName"] === "string"
+        ? body["authorName"]
+        : "";
 
   if (rawContent.trim().length === 0) {
     return jsonResponse({ error: "يرجى كتابة نص الاقتراح قبل الإرسال." }, 400);

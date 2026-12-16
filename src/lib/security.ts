@@ -236,12 +236,12 @@ export function buildSecurityHeaders(options?: {
 
   const cspDirectives = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https:",
-    "frame-src 'self' https://drive.google.com https://docs.google.com https://drive.usercontent.google.com https://*.googleusercontent.com",
-    "connect-src 'self' ws: wss: https://*.supabase.co",
+    "frame-src 'self' https://challenges.cloudflare.com https://drive.google.com https://docs.google.com https://drive.usercontent.google.com https://*.googleusercontent.com",
+    "connect-src 'self' ws: wss: https://*.supabase.co https://challenges.cloudflare.com",
     "media-src 'self' https:",
     "object-src 'self'",
     "base-uri 'self'",

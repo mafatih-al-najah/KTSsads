@@ -279,6 +279,10 @@ describe("SuggestionsSection UI, pending moderation & owner login", () => {
       expect(screen.getByTestId("turnstile-widget-wrapper")).toBeInTheDocument();
 
       // Complete Turnstile challenge -> enables submit
+      await waitFor(() => {
+        expect(capturedCallback).toBeTypeOf("function");
+      });
+
       await act(async () => {
         capturedCallback?.("cf-turnstile-valid-token");
       });

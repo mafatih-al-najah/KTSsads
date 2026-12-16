@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { ShieldCheck } from "lucide-react";
-import { getTurnstileSiteKey, TURNSTILE_SCRIPT_SRC } from "@/lib/turnstile";
+import { RefreshCw, ShieldCheck } from "lucide-react";
+import { getTurnstileSiteKey, loadTurnstileScript } from "@/lib/turnstile";
 
 declare global {
   interface Window {
     turnstile?: {
+      ready?: (callback: () => void) => void;
       render: (
         container: HTMLElement | string,
         options: {
@@ -40,6 +41,8 @@ export function TurnstileWidget({
   const onTokenChangeRef = useRef(onTokenChange);
   const prevResetRef = useRef(resetTrigger);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [canRetryLoad, setCanRetryLoad] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     onTokenChangeRef.current = onTokenChange;
@@ -47,24 +50,29 @@ export function TurnstileWidget({
 
   useEffect(() => {
     if (!resolvedSiteKey) {
+      console.warn(
+        "[Turnstile] Missing VITE_TURNSTILE_SITE_KEY environment variable; verification widget cannot render.",
+      );
       onTokenChangeRef.current(null);
       return;
     }
 
     let active = true;
+    const containerEl = containerRef.current;
 
-    const renderWidget = () => {
-      if (!active || !containerRef.current || widgetIdRef.current !== null) return;
+    const mountWidget = () => {
+      if (!active || !containerEl || widgetIdRef.current !== null) return;
       const api = window.turnstile;
       if (!api || typeof api.render !== "function") return;
 
-      const isDark = document.documentElement.classList.contains("dark");
+      containerEl.innerHTML = "";
       setStatusMessage(null);
+      setCanRetryLoad(false);
 
-      widgetIdRef.current = api.render(containerRef.current, {
+      widgetIdRef.current = api.render(containerEl, {
         sitekey: resolvedSiteKey,
         language: "ar",
-        theme: isDark ? "dark" : "light",
+        theme: "dark",
         size: "flexible",
         callback: (token: string) => {
           if (!active) return;
@@ -77,60 +85,42 @@ export function TurnstileWidget({
           onTokenChangeRef.current(null);
           setStatusMessage("انتهت صلاحية التحقق الأمني، يرجى إعادة التحقق.");
         },
-        "error-callback": () => {
+        "error-callback": (errorCode?: unknown) => {
           if (!active) return;
+          console.error("[Turnstile] Widget verification error:", errorCode ?? "unknown");
           onTokenChangeRef.current(null);
           setStatusMessage("تعذّر التحقق الأمني، يرجى المحاولة مرة أخرى.");
         },
       });
     };
 
-    if (typeof window.turnstile?.render === "function") {
-      renderWidget();
-    } else {
-      let script = document.querySelector<HTMLScriptElement>(
-        `script[src="${TURNSTILE_SCRIPT_SRC}"]`,
-      );
-      if (!script) {
-        script = document.createElement("script");
-        script.src = TURNSTILE_SCRIPT_SRC;
-        script.async = true;
-        script.defer = true;
-        script.dataset["turnstileScript"] = "true";
-        document.head.appendChild(script);
-      }
-
-      const handleLoad = () => {
-        renderWidget();
-      };
-      const handleScriptError = () => {
+    void loadTurnstileScript()
+      .then(() => {
+        mountWidget();
+      })
+      .catch((error: unknown) => {
         if (!active) return;
+        console.error("[Turnstile] Failed to initialize Turnstile widget:", error);
         onTokenChangeRef.current(null);
+        setCanRetryLoad(true);
         setStatusMessage("تعذّر تحميل أداة التحقق الأمني حالياً.");
-      };
-
-      script.addEventListener("load", handleLoad);
-      script.addEventListener("error", handleScriptError);
-
-      return () => {
-        active = false;
-        script?.removeEventListener("load", handleLoad);
-        script?.removeEventListener("error", handleScriptError);
-        if (widgetIdRef.current !== null) {
-          window.turnstile?.remove?.(widgetIdRef.current);
-          widgetIdRef.current = null;
-        }
-      };
-    }
+      });
 
     return () => {
       active = false;
       if (widgetIdRef.current !== null) {
-        window.turnstile?.remove?.(widgetIdRef.current);
+        try {
+          window.turnstile?.remove?.(widgetIdRef.current);
+        } catch {
+          /* Ignore teardown errors when script or DOM node was removed concurrently. */
+        }
         widgetIdRef.current = null;
       }
+      if (containerEl) {
+        containerEl.innerHTML = "";
+      }
     };
-  }, [resolvedSiteKey]);
+  }, [resolvedSiteKey, loadAttempt]);
 
   useEffect(() => {
     if (resetTrigger === prevResetRef.current) return;
@@ -165,9 +155,25 @@ export function TurnstileWidget({
       )}
 
       {statusMessage && (
-        <p role="alert" className="text-xs font-semibold text-destructive">
-          {statusMessage}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p role="alert" className="text-xs font-semibold text-destructive">
+            {statusMessage}
+          </p>
+          {canRetryLoad && (
+            <button
+              type="button"
+              onClick={() => {
+                setStatusMessage(null);
+                setCanRetryLoad(false);
+                setLoadAttempt((n) => n + 1);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-card px-2.5 py-1 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
+            >
+              <RefreshCw className="h-3 w-3" aria-hidden="true" />
+              <span>إعادة التحميل</span>
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

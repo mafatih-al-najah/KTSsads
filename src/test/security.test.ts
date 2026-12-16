@@ -91,5 +91,14 @@ describe("Security hardening utilities", () => {
     expect(headers["Content-Security-Policy"]).toContain("upgrade-insecure-requests");
     expect(headers["Content-Security-Policy"]).toContain("https://drive.google.com");
     expect(headers["Content-Security-Policy"]).toContain("https://drive.usercontent.google.com");
+    expect(headers["Content-Security-Policy"]).toMatch(
+      /script-src[^;]*https:\/\/challenges\.cloudflare\.com/,
+    );
+    expect(headers["Content-Security-Policy"]).toMatch(
+      /frame-src[^;]*https:\/\/challenges\.cloudflare\.com/,
+    );
+    expect(headers["Content-Security-Policy"]).toMatch(
+      /connect-src[^;]*https:\/\/challenges\.cloudflare\.com/,
+    );
   });
 });
