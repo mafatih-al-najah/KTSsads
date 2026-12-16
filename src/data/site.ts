@@ -2845,6 +2845,10 @@ export type PartnerLink = {
 };
 
 export const partnersData = {
+  iraqiStudentPortal: {
+    title: "بوابة الطالب العراقي التعليمية",
+    url: "https://t.me/IraqiStudentPortal",
+  },
   dhs: {
     title: "قناة (DHS)",
     subtitle: "الشريك الدراسي الأبرز — مجتمع طلابي متكامل ومحتوى تعليمي موثوق",

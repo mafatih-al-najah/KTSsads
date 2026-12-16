@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
-import { ArrowLeft, ArrowUpRight, BookMarked, Clock, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookMarked, Clock, GraduationCap, Sparkles } from "lucide-react";
 import { BackLink } from "@/components/NotesNav";
 import { meta, PageHero } from "@/components/SiteShell";
 import { partnersData } from "@/data/site";
@@ -16,6 +16,7 @@ function StudyPartnersPage() {
   if (pathname.replace(/\/$/, "") !== "/partners/study") return <Outlet />;
 
   const dhsSafeUrl = sanitizeSafeUrl(partnersData.dhs.url, { allowRelative: false });
+  const portalSafeUrl = sanitizeSafeUrl(partnersData.iraqiStudentPortal.url, { allowRelative: false });
 
   return (
     <>
@@ -26,14 +27,14 @@ function StudyPartnersPage() {
       <div className="mx-auto max-w-5xl px-4 py-8">
         <BackLink to="/partners" label="العودة إلى شركاؤنا" />
 
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-6 sm:grid-cols-3">
           {dhsSafeUrl && (
             <a
               href={dhsSafeUrl}
               target="_blank"
               rel="noopener noreferrer"
               data-tactile="true"
-              className="grain card-lift rise group relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-3xl border border-primary/40 bg-brand p-8 text-primary-foreground shadow-glow sm:col-span-2 sm:flex-row sm:items-center sm:p-10"
+              className="grain card-lift rise group relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-3xl border border-primary/40 bg-brand p-8 text-primary-foreground shadow-glow sm:col-span-3 sm:flex-row sm:items-center sm:p-10"
             >
               <div
                 aria-hidden="true"
@@ -107,6 +108,27 @@ function StudyPartnersPage() {
               <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-1" />
             </span>
           </Link>
+          {portalSafeUrl && (
+            <a
+              href={portalSafeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-tactile="true"
+              className="card-lift card-glow rise group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-3xl border border-border/80 bg-card/90 p-5 shadow-sm backdrop-blur-sm sm:flex sm:flex-col sm:items-start sm:justify-between sm:p-7"
+              style={{ animationDelay: "210ms" }}
+            >
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary shadow-sm sm:h-14 sm:w-14">
+                <GraduationCap className="h-6 w-6 sm:h-7 sm:w-7" />
+              </span>
+              <h3 className="min-w-0 font-display text-lg font-extrabold leading-relaxed transition-colors group-hover:text-primary sm:mt-5 sm:text-xl">
+                {partnersData.iraqiStudentPortal.title}
+              </h3>
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-primary sm:mt-6">
+                <span className="hidden sm:inline">زيارة القناة</span>
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
+            </a>
+          )}
         </div>
       </div>
     </>
