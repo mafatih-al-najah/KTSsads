@@ -1249,7 +1249,11 @@
   .aura-breathe,
   .christmas-snowflake,
   .christmas-fairy-bulb,
-  .christmas-character-bob {
+  .christmas-character-bob,
+  .christmas-tree-light,
+  .christmas-tree-star,
+  .christmas-ornament-pop,
+  .christmas-tree-hint-pulse {
     animation: none !important;
   }
   .christmas-snow-layer {
@@ -1315,6 +1319,28 @@
   animation: christmas-character-bob 5.2s ease-in-out infinite;
 }
 
+.christmas-season .christmas-tree-light {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: christmas-tree-twinkle ease-in-out infinite;
+}
+
+.christmas-season .christmas-tree-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: christmas-star-glow 5.6s ease-in-out infinite;
+}
+
+.christmas-season .christmas-ornament-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: christmas-ornament-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.christmas-season .christmas-tree-hint-pulse {
+  animation: christmas-hint-glow 3.4s ease-in-out infinite;
+}
+
 @keyframes christmas-snow-fall {
   0% {
     transform: translate3d(0, -16px, 0);
@@ -1346,5 +1372,54 @@
   }
   50% {
     transform: translate3d(0, -2.5px, 0);
+  }
+}
+
+@keyframes christmas-tree-twinkle {
+  0%,
+  100% {
+    opacity: 0.48;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes christmas-star-glow {
+  0%,
+  100% {
+    opacity: 0.82;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes christmas-ornament-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) translateY(-4px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.16) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes christmas-hint-glow {
+  0%,
+  100% {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+  50% {
+    box-shadow: 0 4px 18px rgba(248, 212, 106, 0.35);
   }
 }

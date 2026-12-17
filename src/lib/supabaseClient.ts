@@ -70,6 +70,24 @@ export type SiteAnalyticsSummary = {
   visitsCount: number;
 };
 
+export type TreeOrnamentRow = {
+  id: string;
+  x: number;
+  y: number;
+  type: string;
+  color: string;
+  created_at: string;
+};
+
+export type TreeOrnamentInsert = {
+  id?: string;
+  x: number;
+  y: number;
+  type: string;
+  color: string;
+  created_at?: string;
+};
+
 export type SuggestionsDatabase = {
   public: {
     Tables: {
@@ -83,6 +101,12 @@ export type SuggestionsDatabase = {
         Row: SiteAnalytics;
         Insert: Partial<SiteAnalytics>;
         Update: Partial<SiteAnalytics>;
+        Relationships: [];
+      };
+      tree_ornaments: {
+        Row: TreeOrnamentRow;
+        Insert: TreeOrnamentInsert;
+        Update: Partial<TreeOrnamentInsert>;
         Relationships: [];
       };
     };

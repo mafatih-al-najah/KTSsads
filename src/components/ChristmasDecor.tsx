@@ -1,4 +1,25 @@
-import type { CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
+import {
+  clampPointToTreeCanopy,
+  fetchTreeOrnaments,
+  hasDeviceDecoratedTree,
+  insertTreeOrnament,
+  markDeviceDecoratedTree,
+  pickOrnamentPointFromIndex,
+  pickRandomOrnamentSpec,
+  subscribeToTreeOrnaments,
+  TREE_VIEWBOX_HEIGHT,
+  TREE_VIEWBOX_WIDTH,
+  type TreeOrnament,
+} from "@/lib/tree-ornaments";
 
 /**
  * Seasonal Christmas decoration toggle.
@@ -417,6 +438,441 @@ export function ChristmasStudentHug({
           </g>
         )}
       </svg>
+    </div>
+  );
+}
+
+function TreeOrnamentGlyph({ ornament }: { ornament: TreeOrnament }) {
+  const { type, color } = ornament;
+  const contrastRibbon = color === "#E8B948" ? "#C83E4D" : "#F8D46A";
+
+  return (
+    <g
+      data-testid="tree-ornament"
+      data-ornament-type={type}
+      data-ornament-color={color}
+      transform={`translate(${ornament.x} ${ornament.y})`}
+      className="christmas-ornament-pop pointer-events-none"
+    >
+      {type === "ball" && (
+        <g>
+          <path d="M0 -6.4V-3.8" stroke="#F8D46A" strokeWidth="1" strokeLinecap="round" />
+          <rect x="-1.6" y="-4.3" width="3.2" height="1.6" rx="0.6" fill="#F8D46A" />
+          <circle
+            cx="0"
+            cy="0.6"
+            r="4.5"
+            fill={color}
+            stroke="#0C2419"
+            strokeOpacity="0.24"
+            strokeWidth="0.6"
+          />
+          <circle cx="-1.5" cy="-1" r="1.35" fill="#FFFFFF" fillOpacity="0.7" />
+        </g>
+      )}
+
+      {type === "bell" && (
+        <g>
+          <circle cx="0" cy="-4.6" r="1" fill="#F8D46A" />
+          <path
+            d="M0 -4C-2.5 -4 -3.6 -1.8 -3.9 1.2L-4.9 2.9H4.9L3.9 1.2C3.6 -1.8 2.5 -4 0 -4Z"
+            fill={color}
+            stroke="#0C2419"
+            strokeOpacity="0.24"
+            strokeWidth="0.55"
+          />
+          <circle cx="0" cy="3.6" r="1.15" fill="#F8D46A" />
+          <path
+            d="M-1.8 -2C-2.1 -0.6 -2.4 0.5 -2.7 1.6"
+            stroke="#FFFFFF"
+            strokeOpacity="0.6"
+            strokeWidth="0.85"
+            strokeLinecap="round"
+          />
+        </g>
+      )}
+
+      {type === "ribbon" && (
+        <g>
+          <path
+            d="M0 0C-2.4 -3.6 -6 -2.8 -5.4 0.2C-4.8 2.4 -1.6 1.6 0 0Z"
+            fill={color}
+            stroke="#0C2419"
+            strokeOpacity="0.22"
+            strokeWidth="0.5"
+          />
+          <path
+            d="M0 0C2.4 -3.6 6 -2.8 5.4 0.2C4.8 2.4 1.6 1.6 0 0Z"
+            fill={color}
+            stroke="#0C2419"
+            strokeOpacity="0.22"
+            strokeWidth="0.5"
+          />
+          <path d="M-0.7 0.7L-3.6 5.4L-1.6 4.7L-0.3 5.8L0 1.2Z" fill={color} fillOpacity="0.92" />
+          <path d="M0.7 0.7L3.6 5.4L1.6 4.7L0.3 5.8L0 1.2Z" fill={color} fillOpacity="0.92" />
+          <circle cx="0" cy="0.2" r="1.5" fill={contrastRibbon} />
+        </g>
+      )}
+
+      {type === "gift" && (
+        <g>
+          <path d="M0 -6.4V-3.8" stroke="#F8D46A" strokeWidth="0.9" strokeLinecap="round" />
+          <rect
+            x="-4.2"
+            y="-2.4"
+            width="8.4"
+            height="7.2"
+            rx="1.2"
+            fill={color}
+            stroke="#0C2419"
+            strokeOpacity="0.22"
+            strokeWidth="0.5"
+          />
+          <rect x="-4.7" y="-3.6" width="9.4" height="2" rx="0.8" fill={color} />
+          <rect x="-0.85" y="-3.6" width="1.7" height="8.4" fill={contrastRibbon} />
+          <rect x="-4.2" y="0.2" width="8.4" height="1.5" fill={contrastRibbon} />
+          <path d="M0 -3.6C-1.5 -5.2 -3 -4.2 -1.8 -3.2H0Z" fill={contrastRibbon} />
+          <path d="M0 -3.6C1.5 -5.2 3 -4.2 1.8 -3.2H0Z" fill={contrastRibbon} />
+        </g>
+      )}
+    </g>
+  );
+}
+
+/**
+ * Large, community-shared interactive inline SVG Christmas tree.
+ * Starts completely bare (layered forest-green pine tiers, snow dusting, glowing star),
+ * loads existing ornaments from Supabase, subscribes to real-time INSERT updates,
+ * and allows each student/device to place one ornament directly onto the branches.
+ */
+export function ChristmasTree({ className = "" }: { className?: string }) {
+  const [ornaments, setOrnaments] = useState<TreeOrnament[]>([]);
+  const [hasDecorated, setHasDecorated] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    message: string;
+    tone: "success" | "info" | "error";
+  } | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  const showFeedback = useCallback((message: string, tone: "success" | "info" | "error") => {
+    setFeedback({ message, tone });
+    if (typeof window !== "undefined") {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+      feedbackTimerRef.current = window.setTimeout(() => {
+        setFeedback(null);
+        feedbackTimerRef.current = null;
+      }, 4200);
+    }
+  }, []);
+
+  const mergeOrnament = useCallback((incoming: TreeOrnament) => {
+    setOrnaments((prev) => {
+      if (prev.some((item) => item.id === incoming.id)) {
+        return prev;
+      }
+      return [...prev, incoming];
+    });
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setHasDecorated(hasDeviceDecoratedTree());
+
+    void fetchTreeOrnaments().then((rows) => {
+      if (!active || rows.length === 0) return;
+      setOrnaments(rows);
+    });
+
+    const unsubscribe = subscribeToTreeOrnaments((incoming) => {
+      if (!active) return;
+      mergeOrnament(incoming);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+      if (feedbackTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, [mergeOrnament]);
+
+  const placeOrnamentAt = useCallback(
+    async (rawX: number, rawY: number) => {
+      if (hasDecorated) {
+        showFeedback("لقد أضفت زينتك للشجرة مسبقاً 🎄", "info");
+        return;
+      }
+      if (isSubmitting) return;
+
+      const coords = clampPointToTreeCanopy(rawX, rawY);
+      const spec = pickRandomOrnamentSpec();
+      setIsSubmitting(true);
+
+      try {
+        const saved = await insertTreeOrnament({
+          x: coords.x,
+          y: coords.y,
+          type: spec.type,
+          color: spec.color,
+        });
+        mergeOrnament(saved);
+        markDeviceDecoratedTree(saved.id);
+        setHasDecorated(true);
+        showFeedback("شكراً! لقد أضفت زينتك للشجرة بنجاح", "success");
+      } catch {
+        showFeedback("تعذّر إضافة الزينة حالياً، يرجى المحاولة لاحقاً", "error");
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [hasDecorated, isSubmitting, mergeOrnament, showFeedback],
+  );
+
+  const resolveSvgCoords = useCallback(
+    (clientX: number, clientY: number): { x: number; y: number } => {
+      const svg = svgRef.current;
+      if (!svg) {
+        return pickOrnamentPointFromIndex(ornaments.length + 1);
+      }
+
+      if (typeof svg.createSVGPoint === "function" && typeof svg.getScreenCTM === "function") {
+        const ctm = svg.getScreenCTM();
+        if (ctm) {
+          const pt = svg.createSVGPoint();
+          pt.x = clientX;
+          pt.y = clientY;
+          const transformed = pt.matrixTransform(ctm.inverse());
+          if (Number.isFinite(transformed.x) && Number.isFinite(transformed.y)) {
+            return { x: transformed.x, y: transformed.y };
+          }
+        }
+      }
+
+      const rect = svg.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        return {
+          x: ((clientX - rect.left) / rect.width) * TREE_VIEWBOX_WIDTH,
+          y: ((clientY - rect.top) / rect.height) * TREE_VIEWBOX_HEIGHT,
+        };
+      }
+
+      return pickOrnamentPointFromIndex(ornaments.length + 1);
+    },
+    [ornaments.length],
+  );
+
+  const handleCanopyClick = useCallback(
+    (event: MouseEvent<SVGGElement>) => {
+      event.stopPropagation();
+      const { x, y } = resolveSvgCoords(event.clientX, event.clientY);
+      void placeOrnamentAt(x, y);
+    },
+    [placeOrnamentAt, resolveSvgCoords],
+  );
+
+  const handleCanopyKeyDown = useCallback(
+    (event: KeyboardEvent<SVGGElement>) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      const point = pickOrnamentPointFromIndex(ornaments.length + 1);
+      void placeOrnamentAt(point.x, point.y);
+    },
+    [ornaments.length, placeOrnamentAt],
+  );
+
+  if (!CHRISTMAS_THEME_ENABLED) return null;
+
+  return (
+    <div className={`christmas-tree-wrap select-none ${className}`.trim()}>
+      <div className="relative flex flex-col items-center">
+        {feedback && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="christmas-tree-feedback"
+            className={`pointer-events-none absolute -top-3 left-1/2 z-30 w-max max-w-[15rem] -translate-x-1/2 rounded-2xl border px-3 py-1.5 text-center text-[11px] font-bold shadow-lg backdrop-blur-md sm:max-w-[17rem] sm:text-xs ${
+              feedback.tone === "success"
+                ? "border-emerald-300/60 bg-emerald-950/90 text-emerald-50"
+                : feedback.tone === "error"
+                  ? "border-rose-300/60 bg-rose-950/90 text-rose-50"
+                  : "border-amber-300/60 bg-slate-950/90 text-amber-50"
+            }`}
+          >
+            {feedback.message}
+          </div>
+        )}
+
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${TREE_VIEWBOX_WIDTH} ${TREE_VIEWBOX_HEIGHT}`}
+          className="h-[225px] w-auto drop-shadow-[0_12px_26px_rgba(0,0,0,0.34)] sm:h-[280px] lg:h-[325px] xl:h-[370px]"
+          fill="none"
+          aria-label="شجرة الكريسماس التفاعلية لطلبة مفاتيح النجاح"
+        >
+          <defs>
+            <radialGradient id="christmas-tree-aura" cx="50%" cy="46%" r="50%">
+              <stop offset="0%" stopColor="#F8D46A" stopOpacity="0.2" />
+              <stop offset="60%" stopColor="#4D9A7A" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#F8D46A" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+
+          {/* Soft ambient halo behind tree */}
+          <ellipse
+            cx="110"
+            cy="142"
+            rx="95"
+            ry="118"
+            fill="url(#christmas-tree-aura)"
+            className="pointer-events-none"
+          />
+
+          {/* Cozy snow bank & soft ground shadow */}
+          <g className="pointer-events-none">
+            <ellipse cx="110" cy="264" rx="88" ry="8" fill="#09111E" fillOpacity="0.32" />
+            <ellipse cx="110" cy="261" rx="78" ry="6.5" fill="#F1F7FC" fillOpacity="0.88" />
+            <ellipse cx="110" cy="260" rx="56" ry="4" fill="#FFFFFF" fillOpacity="0.92" />
+
+            {/* Warm wooden trunk */}
+            <rect x="99" y="216" width="22" height="42" rx="4" fill="#5A3724" />
+            <rect x="99" y="216" width="8" height="42" rx="3" fill="#734831" fillOpacity="0.65" />
+          </g>
+
+          {/* Interactive bare layered pine canopy */}
+          <g
+            role="button"
+            tabIndex={0}
+            data-testid="christmas-tree-canopy"
+            aria-label="اضغط على الشجرة لإضافة زينتك"
+            aria-busy={isSubmitting}
+            onClick={handleCanopyClick}
+            onKeyDown={handleCanopyKeyDown}
+            className={`focus:outline-none ${hasDecorated ? "cursor-default" : "cursor-pointer"}`}
+          >
+            {/* Tier 5 (Bottom-most pine tier) */}
+            <path
+              d="M110 132L182 222C184.5 225.2 182.2 229 178 229H42C37.8 229 35.5 225.2 38 222L110 132Z"
+              fill="#15402E"
+            />
+            <path d="M110 132L180 229H110V132Z" fill="#103425" fillOpacity="0.55" />
+            <path
+              d="M46 214C42 220 39 224 42 228C49 229 57 227 64 228C71 229 79 226 86 228C94 229 102 227 110 228C118 227 126 229 134 228C141 226 149 229 156 228C163 227 171 229 178 228C181 224 178 220 174 214C167 219 158 221 148 219C138 222 125 220 110 221C95 220 82 222 72 219C62 221 53 219 46 214Z"
+              fill="#F4F9FD"
+              fillOpacity="0.72"
+            />
+
+            {/* Tier 4 */}
+            <path
+              d="M110 102L171 184C173.3 187 171.2 190.5 167.2 190.5H52.8C48.8 190.5 46.7 187 49 184L110 102Z"
+              fill="#1B5039"
+            />
+            <path d="M110 102L169 190.5H110V102Z" fill="#15412E" fillOpacity="0.5" />
+            <path
+              d="M55 177C51 182 48 186 52 190C59 191 67 189 74 190C83 191 95 189 110 190C125 189 137 191 146 190C153 189 161 191 168 190C172 186 169 182 165 177C157 182 146 184 136 182C126 184 118 183 110 183C102 183 94 184 84 182C74 184 63 182 55 177Z"
+              fill="#F4F9FD"
+              fillOpacity="0.76"
+            />
+
+            {/* Tier 3 */}
+            <path
+              d="M110 74L159 147C161.2 150 159.1 153.5 155.2 153.5H64.8C60.9 153.5 58.8 150 61 147L110 74Z"
+              fill="#216146"
+            />
+            <path d="M110 74L157 153.5H110V74Z" fill="#1B513A" fillOpacity="0.48" />
+            <path
+              d="M66 140C62 145 60 149 64 153C72 154 81 152 90 153C99 154 105 152 110 153C115 152 121 154 130 153C139 152 148 154 156 153C160 149 158 145 154 140C146 145 135 147 125 145C118 147 114 146 110 146C106 146 102 147 95 145C85 147 74 145 66 140Z"
+              fill="#F6FAFE"
+              fillOpacity="0.8"
+            />
+
+            {/* Tier 2 */}
+            <path
+              d="M110 50L147 111C149 114 147 117.5 143.2 117.5H76.8C73 117.5 71 114 73 111L110 50Z"
+              fill="#287354"
+            />
+            <path d="M110 50L145 117.5H110V50Z" fill="#206046" fillOpacity="0.45" />
+            <path
+              d="M78 104C74 109 72 113 76 117C85 118 96 116 110 117C124 116 135 118 144 117C148 113 146 109 142 104C133 109 122 111 110 110C98 111 87 109 78 104Z"
+              fill="#F8FBFF"
+              fillOpacity="0.84"
+            />
+
+            {/* Tier 1 (Top pine tier) */}
+            <path
+              d="M110 29L136 77C137.8 80 135.8 83 132.2 83H87.8C84.2 83 82.2 80 84 77L110 29Z"
+              fill="#318763"
+            />
+            <path d="M110 29L134 83H110V29Z" fill="#266F50" fillOpacity="0.42" />
+            <path
+              d="M88 71C85 75 83 79 87 82.5C94 83.5 102 82 110 82.5C118 82 126 83.5 133 82.5C137 79 135 75 132 71C125 75 118 77 110 76.5C102 77 95 75 88 71Z"
+              fill="#FFFFFF"
+              fillOpacity="0.88"
+            />
+          </g>
+
+          {/* Warm glowing star on top */}
+          <g className="pointer-events-none">
+            <circle
+              cx="110"
+              cy="19"
+              r="15"
+              fill="#F8D46A"
+              fillOpacity="0.24"
+              className="christmas-tree-star"
+            />
+            <circle
+              cx="110"
+              cy="19"
+              r="9.5"
+              fill="#F8D46A"
+              fillOpacity="0.34"
+              className="christmas-tree-star"
+            />
+            <path
+              d="M110 5L113.8 13.7L123.3 14.6L116.1 20.9L118.2 30.2L110 25.3L101.8 30.2L103.9 20.9L96.7 14.6L106.2 13.7L110 5Z"
+              fill="#F8D46A"
+              className="christmas-tree-star"
+            />
+            <path
+              d="M110 10.5L112 15.2L117 15.7L113.2 19L114.3 23.9L110 21.3L105.7 23.9L106.8 19L103 15.7L108 15.2L110 10.5Z"
+              fill="#FFFBEB"
+              fillOpacity="0.82"
+            />
+          </g>
+
+          {/* Community-shared ornaments loaded from Supabase & live Realtime */}
+          <g aria-hidden="true" className="pointer-events-none">
+            {ornaments.map((ornament) => (
+              <TreeOrnamentGlyph key={ornament.id} ornament={ornament} />
+            ))}
+          </g>
+        </svg>
+
+        {/* Cozy, unobtrusive Arabic hint tooltip */}
+        <button
+          type="button"
+          data-testid="christmas-tree-hint"
+          onClick={() => {
+            const point = pickOrnamentPointFromIndex(ornaments.length + 1);
+            void placeOrnamentAt(point.x, point.y);
+          }}
+          disabled={isSubmitting}
+          className={`christmas-tree-hint-pulse -mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/65 px-3 py-1 text-[11px] font-bold text-white shadow-md backdrop-blur-md transition hover:border-amber-300/70 hover:bg-black/80 sm:text-xs ${
+            hasDecorated ? "opacity-90" : ""
+          }`}
+        >
+          <span>
+            {hasDecorated
+              ? `أضفت زينتك (${ornaments.length}) 🎄`
+              : "اضغط على الشجرة لإضافة زينتك 🎄"}
+          </span>
+        </button>
+      </div>
     </div>
   );
 }
