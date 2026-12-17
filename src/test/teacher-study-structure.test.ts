@@ -71,14 +71,19 @@ describe("teacher study structure", () => {
   });
 
   it("includes the requested chapter and unit counts", () => {
-    expect(sectionsFor("math")).toHaveLength(5);
+    expect(sectionsFor("math")).toHaveLength(6);
     expect(sectionsFor("math").map((item) => item.label)).toEqual([
       "الفصل الأول | CHAPTER 1",
       "الفصل الثاني | CHAPTER 2",
       "الفصل الثالث | CHAPTER 3",
       "الفصل الرابع | CHAPTER 4",
       "الفصل الخامس | CHAPTER 5",
+      "الفصل السادس | CHAPTER 6",
     ]);
+    for (const track of notesTracks) {
+      const mathSections = track.structure.find((s) => s.slug === "math")?.sections ?? [];
+      expect(mathSections.map((s) => s.slug)).toContain("chapter-6");
+    }
     expect(sectionsFor("english")).toHaveLength(8);
     expect(sectionsFor("english")[0]?.label).toBe("يونت 1 | UNIT 1");
     expect(sectionsFor("english")[7]?.label).toBe("يونت 8 | UNIT 8");
@@ -131,7 +136,13 @@ describe("teacher study structure", () => {
     expect(findTeacherWithNotes(arabic, "math", "hayder-abdulaimma")).toBeUndefined();
     expect(findTeacherWithNotes(arabic, "math", "yousif-aljafari")).toBeUndefined();
     expect(chapterNotes["math"]?.["chapter-4"]?.some((r) => r.teacher === "حيدر وليد")).toBe(true);
-    expect(chapterNotes["math"]?.["chapter-5"]?.some((r) => r.teacher === "حيدر وليد")).toBe(true);
+    expect(chapterNotes["math"]?.["chapter-5"]?.map((r) => r.label)).toEqual([
+      "ملزمة الفصل الخامس (متميزين)",
+    ]);
+    expect(chapterNotes["math"]?.["chapter-6"]?.map((r) => r.label)).toEqual([
+      "ملزمة الفصل السادس — الهندسة الفضائية (متميزين)",
+    ]);
+    expect(chapterNotes["math"]?.["chapter-6"]?.some((r) => r.teacher === "حيدر وليد")).toBe(true);
     expect(
       arabicCurriculumChapterNotes["math"]?.["chapter-4"]?.some((r) => r.teacher === "حيدر وليد"),
     ).toBe(true);

@@ -473,7 +473,7 @@ export const teacherStudyStructure: {
   {
     slug: "math",
     subject: "الرياضيات",
-    sections: chapters(5),
+    sections: chapters(6),
   },
   {
     slug: "english",
@@ -848,6 +848,8 @@ export const chapterNotes: NotesBySection = {
           },
         ],
       },
+    ],
+    "chapter-6": [
       {
         label: "ملزمة الفصل السادس — الهندسة الفضائية (متميزين)",
         teacher: "حيدر وليد",
