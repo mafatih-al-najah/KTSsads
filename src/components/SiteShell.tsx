@@ -21,6 +21,7 @@ import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { MotionEffects } from "@/components/MotionEffects";
 import { OwnerFooterTrigger, OwnerPortalProvider } from "@/components/OwnerSiteAnalytics";
+import { PWAInstallButton } from "@/components/PWAInstallPrompt";
 import { Button } from "@/components/ui/button";
 import {
   applySiteFont,
@@ -655,6 +656,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <GlobalSearch />
+              <PWAInstallButton compact />
               <FontToggle />
               <PalettePicker />
               <ThemeToggle />
@@ -698,6 +700,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   ))}
                 </div>
                 <MobileFontSelector />
+                <div className="flex justify-center empty:hidden">
+                  <PWAInstallButton />
+                </div>
               </div>
             </div>
           )}

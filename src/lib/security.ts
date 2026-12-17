@@ -251,6 +251,8 @@ export function buildSecurityHeaders(options?: {
     "object-src 'self'",
     "base-uri 'self'",
     "form-action 'self'",
+    "manifest-src 'self'",
+    "worker-src 'self'",
   ];
 
   if (isHttps && !isDev) {
