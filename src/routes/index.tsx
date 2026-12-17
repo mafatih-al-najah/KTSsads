@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Reveal, useScrollReveal } from "@/components/MotionEffects";
+import { ChristmasFrostCap, ChristmasStudentHug } from "@/components/ChristmasDecor";
 import { meta, nav } from "@/components/SiteShell";
 import { WelcomeHero } from "@/components/WelcomeHero";
 import { smoothScrollToId, smoothScrollToTop } from "@/lib/smooth-scroll";
@@ -105,45 +106,49 @@ function Index() {
           </p>
         </Reveal>
 
-        <div className="relative mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <Reveal
-            as="article"
-            id="excellence-curriculum"
-            className="card-lift card-glow rise flex scroll-mt-6 flex-col justify-between rounded-3xl border border-border bg-card p-7 shadow-sm"
-          >
-            <div>
-              <div className="flex items-center gap-3.5">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow">
-                  <GraduationCap className="h-5 w-5" />
-                </span>
-                <h3 className="font-display text-xl font-extrabold">منهج المتميزين</h3>
+        <div className="relative mt-10 grid grid-cols-1 gap-6 md:mt-14 lg:grid-cols-3">
+          <div className="relative flex flex-col">
+            <ChristmasStudentHug variant="boy" className="hidden md:block" />
+            <Reveal
+              as="article"
+              id="excellence-curriculum"
+              className="card-lift card-glow rise relative z-10 flex flex-1 scroll-mt-6 flex-col justify-between rounded-3xl border border-border bg-card p-7 shadow-sm"
+            >
+              <ChristmasFrostCap corner="right" />
+              <div>
+                <div className="flex items-center gap-3.5">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow">
+                    <GraduationCap className="h-5 w-5" />
+                  </span>
+                  <h3 className="font-display text-xl font-extrabold">منهج المتميزين</h3>
+                </div>
+                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                  ملازم الأساتذة المعتمدين باللغة الإنجليزية والفرنسية بالإضافة إلى الكتب الرسمية
+                  لمدارس المتميزين.
+                </p>
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                ملازم الأساتذة المعتمدين باللغة الإنجليزية والفرنسية بالإضافة إلى الكتب الرسمية
-                لمدارس المتميزين.
-              </p>
-            </div>
-            <div className="mt-6 flex flex-wrap gap-2.5">
-              <Link
-                to="/notes/$track"
-                params={{ track: "teachers" }}
-                data-tactile="true"
-                onClick={smoothScrollToTop}
-                className="btn-brand whitespace-nowrap !rounded-xl !px-4 !py-2.5 text-sm"
-              >
-                <span>ملازم المتميزين</span>
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/books/excellence"
-                data-tactile="true"
-                onClick={smoothScrollToTop}
-                className="btn-surface ripple-surface inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-border bg-background px-4 py-2 text-sm font-bold text-foreground hover:border-primary hover:text-primary"
-              >
-                كتب المتميزين
-              </Link>
-            </div>
-          </Reveal>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                <Link
+                  to="/notes/$track"
+                  params={{ track: "teachers" }}
+                  data-tactile="true"
+                  onClick={smoothScrollToTop}
+                  className="btn-brand whitespace-nowrap !rounded-xl !px-4 !py-2.5 text-sm"
+                >
+                  <span>ملازم المتميزين</span>
+                  <ArrowLeft className="h-4 w-4" />
+                </Link>
+                <Link
+                  to="/books/excellence"
+                  data-tactile="true"
+                  onClick={smoothScrollToTop}
+                  className="btn-surface ripple-surface inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-border bg-background px-4 py-2 text-sm font-bold text-foreground hover:border-primary hover:text-primary"
+                >
+                  كتب المتميزين
+                </Link>
+              </div>
+            </Reveal>
+          </div>
 
           <Reveal
             as="article"
@@ -151,6 +156,7 @@ function Index() {
             className="card-lift card-glow rise flex scroll-mt-6 flex-col justify-between rounded-3xl border border-border bg-card p-7 shadow-sm"
             style={{ transitionDelay: "70ms", animationDelay: "70ms" }}
           >
+            <ChristmasFrostCap corner="left" />
             <div>
               <div className="flex items-center gap-3.5">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow">
@@ -184,43 +190,47 @@ function Index() {
             </div>
           </Reveal>
 
-          <Reveal
-            as="article"
-            id="books-curriculum"
-            className="card-lift card-glow rise flex scroll-mt-6 flex-col justify-between rounded-3xl border border-border bg-card p-7 shadow-sm"
-            style={{ transitionDelay: "140ms", animationDelay: "140ms" }}
-          >
-            <div>
-              <div className="flex items-center gap-3.5">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow">
-                  <BookMarked className="h-5 w-5" />
-                </span>
-                <h3 className="font-display text-xl font-extrabold">الكتب الرسمية والملازم</h3>
+          <div className="relative flex flex-col">
+            <ChristmasStudentHug variant="scholar" className="hidden md:block" />
+            <Reveal
+              as="article"
+              id="books-curriculum"
+              className="card-lift card-glow rise relative z-10 flex flex-1 scroll-mt-6 flex-col justify-between rounded-3xl border border-border bg-card p-7 shadow-sm"
+              style={{ transitionDelay: "140ms", animationDelay: "140ms" }}
+            >
+              <ChristmasFrostCap corner="right" />
+              <div>
+                <div className="flex items-center gap-3.5">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow">
+                    <BookMarked className="h-5 w-5" />
+                  </span>
+                  <h3 className="font-display text-xl font-extrabold">الكتب الرسمية والملازم</h3>
+                </div>
+                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                  استعراض وتحميل مباشر للكتب المنهجية الرسمية والمؤشّرات المعتمدة لكلا المسارين.
+                </p>
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                استعراض وتحميل مباشر للكتب المنهجية الرسمية والمؤشّرات المعتمدة لكلا المسارين.
-              </p>
-            </div>
-            <div className="mt-6 flex flex-wrap gap-2.5">
-              <Link
-                to="/books"
-                data-tactile="true"
-                onClick={smoothScrollToTop}
-                className="btn-brand whitespace-nowrap !rounded-xl !px-4 !py-2.5 text-sm"
-              >
-                <span>مكتبة الكتب</span>
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/notes"
-                data-tactile="true"
-                onClick={smoothScrollToTop}
-                className="btn-surface ripple-surface inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-border bg-background px-4 py-2 text-sm font-bold text-foreground hover:border-primary hover:text-primary"
-              >
-                كافة الملازم
-              </Link>
-            </div>
-          </Reveal>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                <Link
+                  to="/books"
+                  data-tactile="true"
+                  onClick={smoothScrollToTop}
+                  className="btn-brand whitespace-nowrap !rounded-xl !px-4 !py-2.5 text-sm"
+                >
+                  <span>مكتبة الكتب</span>
+                  <ArrowLeft className="h-4 w-4" />
+                </Link>
+                <Link
+                  to="/notes"
+                  data-tactile="true"
+                  onClick={smoothScrollToTop}
+                  className="btn-surface ripple-surface inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-border bg-background px-4 py-2 text-sm font-bold text-foreground hover:border-primary hover:text-primary"
+                >
+                  كافة الملازم
+                </Link>
+              </div>
+            </Reveal>
+          </div>
         </div>
 
         <div id="all-sections" className="relative mt-20 scroll-mt-6 border-t border-border pt-14">

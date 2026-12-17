@@ -1246,8 +1246,14 @@
   .soon-letter,
   .soon-card-aura,
   .menu-pop,
-  .aura-breathe {
+  .aura-breathe,
+  .christmas-snowflake,
+  .christmas-fairy-bulb,
+  .christmas-character-bob {
     animation: none !important;
+  }
+  .christmas-snow-layer {
+    display: none !important;
   }
   .reveal-ready {
     opacity: 1 !important;
@@ -1276,5 +1282,69 @@
   .part-card:active,
   .part-card[data-tapping="true"] {
     transform: none !important;
+  }
+}
+
+/* ====== ثيم الكريسماس الموسمي (يمكن تعطيله بسهولة عبر CHRISTMAS_THEME_ENABLED) ====== */
+.christmas-season .christmas-snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: color-mix(in oklab, #bae6fd 58%, #ffffff);
+  box-shadow: 0 0 3px rgba(15, 23, 42, 0.14);
+  will-change: transform;
+  animation: christmas-snow-fall linear infinite;
+}
+
+.dark .christmas-season .christmas-snowflake {
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 5px rgba(186, 230, 253, 0.35);
+}
+
+.christmas-season .christmas-fairy-bulb {
+  position: absolute;
+  top: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  transform: translateX(-50%);
+  animation: christmas-light-twinkle ease-in-out infinite;
+}
+
+.christmas-season .christmas-character-bob {
+  animation: christmas-character-bob 5.2s ease-in-out infinite;
+}
+
+@keyframes christmas-snow-fall {
+  0% {
+    transform: translate3d(0, -16px, 0);
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 14px), 52vh, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 14px) * -0.4), 104vh, 0);
+  }
+}
+
+@keyframes christmas-light-twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translateX(-50%) scale(0.92);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translateX(-50%) scale(1.12);
+  }
+}
+
+@keyframes christmas-character-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0);
   }
 }

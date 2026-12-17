@@ -22,6 +22,13 @@ import { GlobalSearch } from "@/components/GlobalSearch";
 import { MotionEffects } from "@/components/MotionEffects";
 import { OwnerFooterTrigger, OwnerPortalProvider } from "@/components/OwnerSiteAnalytics";
 import { PWAInstallButton } from "@/components/PWAInstallPrompt";
+import {
+  CHRISTMAS_THEME_ENABLED,
+  ChristmasFrostCap,
+  ChristmasHeaderLights,
+  ChristmasHollyAccent,
+  ChristmasSnowfall,
+} from "@/components/ChristmasDecor";
 import { Button } from "@/components/ui/button";
 import {
   applySiteFont,
@@ -457,7 +464,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <OwnerPortalProvider pathname={pathname}>
-      <div dir="rtl" className="relative flex min-h-screen flex-col overflow-x-clip">
+      <div
+        dir="rtl"
+        className={`relative flex min-h-screen flex-col overflow-x-clip ${
+          CHRISTMAS_THEME_ENABLED ? "christmas-season" : ""
+        }`.trim()}
+      >
+        <ChristmasSnowfall />
         <header className="relative z-40 border-b border-border bg-card/95 backdrop-blur-md">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3.5 sm:gap-4 sm:px-6 lg:gap-6 lg:px-8">
             <Link
@@ -708,6 +721,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           )}
 
           <MotionEffects />
+          <ChristmasHeaderLights />
         </header>
 
         <PageNavigation />
@@ -730,7 +744,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 <div className="flex items-center gap-3">
                   <BrandMark size="footer" />
                   <div>
-                    <p className="font-display text-lg font-extrabold">{site.name}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-display text-lg font-extrabold">{site.name}</p>
+                      <ChristmasHollyAccent className="h-4 w-6 opacity-85" />
+                    </div>
                     <p className="text-xs opacity-85 sm:text-sm">{site.tagline}</p>
                   </div>
                 </div>
@@ -818,6 +835,8 @@ export function PageHero({ title, subtitle }: { title: string; subtitle?: string
   return (
     <section className="relative px-4 pt-5 sm:px-6 sm:pt-7 lg:px-8">
       <div className="grain relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] border border-white/10 bg-brand px-5 py-11 text-center text-primary-foreground shadow-glow sm:px-8 md:py-16">
+        <ChristmasFrostCap corner="right" />
+        <ChristmasHollyAccent className="pointer-events-none absolute left-5 top-4 z-10 h-6 w-9 opacity-80 sm:left-7 sm:top-5" />
         <div aria-hidden="true" className="hero-grid absolute inset-0" />
         <div aria-hidden="true" className="hero-blob -right-16 -top-20 h-64 w-64 bg-primary" />
         <div
