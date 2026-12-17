@@ -73,6 +73,44 @@ describe("PWA Readiness & Compliance", () => {
     expect(existsSync(resolve(rootDir, "public/icons/apple-touch-icon.png"))).toBe(true);
   });
 
+  it("provides valid Android TWA Digital Asset Links and vercel.json JSON header", () => {
+    const assetLinksPath = resolve(rootDir, "public/.well-known/assetlinks.json");
+    expect(existsSync(assetLinksPath)).toBe(true);
+
+    const assetLinks = JSON.parse(readFileSync(assetLinksPath, "utf-8")) as {
+      relation: string[];
+      target: {
+        namespace: string;
+        package_name: string;
+        sha256_cert_fingerprints: string[];
+      };
+    }[];
+
+    expect(Array.isArray(assetLinks)).toBe(true);
+    expect(assetLinks).toHaveLength(1);
+    expect(assetLinks[0]).toEqual({
+      relation: ["delegate_permission/common.handle_all_urls"],
+      target: {
+        namespace: "android_app",
+        package_name: "app.vercel.kts_sads.twa",
+        sha256_cert_fingerprints: [
+          "E9:07:3C:F6:91:90:FF:40:D6:2C:6E:D5:05:9C:31:D9:36:85:FE:9E:24:90:9B:0E:59:81:F5:56:4B:07:6E:47",
+        ],
+      },
+    });
+
+    const vercelConfig = JSON.parse(readFileSync(resolve(rootDir, "vercel.json"), "utf-8")) as {
+      headers: { source: string; headers: { key: string; value: string }[] }[];
+    };
+    const assetLinksRule = vercelConfig.headers.find(
+      (rule) => rule.source === "/.well-known/assetlinks.json",
+    );
+    expect(assetLinksRule?.headers).toContainEqual({
+      key: "Content-Type",
+      value: "application/json",
+    });
+  });
+
   it("provides a network-first Service Worker that bypasses Supabase, Edge Functions, and Turnstile", () => {
     const swPath = resolve(rootDir, "public/sw.js");
     expect(existsSync(swPath)).toBe(true);

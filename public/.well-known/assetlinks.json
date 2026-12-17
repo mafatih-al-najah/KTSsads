@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.kts_sads.twa",
+      "sha256_cert_fingerprints": [
+        "E9:07:3C:F6:91:90:FF:40:D6:2C:6E:D5:05:9C:31:D9:36:85:FE:9E:24:90:9B:0E:59:81:F5:56:4B:07:6E:47"
+      ]
+    }
+  }
+]
