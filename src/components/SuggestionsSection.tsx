@@ -23,6 +23,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import { ChristmasFrostCap, ChristmasHollyAccent } from "@/components/ChristmasDecor";
 import {
   SUGGESTIONS_SYNC_EVENT,
   type SuggestionsSyncDetail,
@@ -583,6 +584,8 @@ export function SuggestionsSection({
               : "0 16px 42px -26px color-mix(in oklab, var(--sug-primary) 28%, transparent)",
           }}
         >
+          <ChristmasFrostCap corner="left" className="opacity-75" />
+          <ChristmasHollyAccent className="pointer-events-none absolute bottom-4 left-5 z-10 hidden h-5 w-8 opacity-65 sm:block" />
           {/* Decorative editorial corner highlight */}
           <div
             aria-hidden="true"
@@ -867,6 +870,7 @@ export function SuggestionsSection({
                         : undefined,
                   }}
                 >
+                  <ChristmasFrostCap corner="left" className="opacity-45" />
                   {isTopThree && (
                     <div
                       aria-hidden="true"

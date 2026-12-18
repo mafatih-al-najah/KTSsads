@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { ArrowLeft, Compass, GraduationCap } from "lucide-react";
+import { ChristmasFrostCap } from "@/components/ChristmasDecor";
 import { meta, PageHero } from "@/components/SiteShell";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
 
@@ -23,8 +24,9 @@ function PartnersPage() {
           to="/partners/study"
           data-tactile="true"
           onClick={smoothScrollToTop}
-          className="card-lift card-glow rise group flex flex-col items-center rounded-3xl border border-border/80 bg-card/90 p-10 text-center shadow-sm backdrop-blur-sm"
+          className="card-lift card-glow rise group relative flex flex-col items-center overflow-hidden rounded-3xl border border-border/80 bg-card/90 p-10 text-center shadow-sm backdrop-blur-sm"
         >
+          <ChristmasFrostCap corner="left" className="opacity-65" />
           <span className="grid h-16 w-16 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
             <GraduationCap className="h-7 w-7" />
           </span>
@@ -44,9 +46,10 @@ function PartnersPage() {
           to="/partners/strategic"
           data-tactile="true"
           onClick={smoothScrollToTop}
-          className="card-lift card-glow rise group flex flex-col items-center rounded-3xl border border-border/80 bg-card/90 p-10 text-center shadow-sm backdrop-blur-sm"
+          className="card-lift card-glow rise group relative flex flex-col items-center overflow-hidden rounded-3xl border border-border/80 bg-card/90 p-10 text-center shadow-sm backdrop-blur-sm"
           style={{ animationDelay: "80ms" }}
         >
+          <ChristmasFrostCap corner="left" className="opacity-65" />
           <span className="grid h-16 w-16 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
             <Compass className="h-7 w-7" />
           </span>

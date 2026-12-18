@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BookOpen } from "lucide-react";
+import { ChristmasFrostCap } from "@/components/ChristmasDecor";
 import { Button } from "@/components/ui/button";
 import { DownloadChoices } from "@/components/DownloadChoices";
 import { PdfViewer } from "@/components/PdfViewer";
@@ -11,9 +12,10 @@ function ResourceItem({ resource, index }: { resource: StudyResource; index: num
 
   return (
     <article
-      className="rise rounded-3xl border border-border/80 bg-card/85 p-5 shadow-sm backdrop-blur-sm transition hover:border-primary/40 sm:p-6"
+      className="rise relative overflow-hidden rounded-3xl border border-border/80 bg-card/85 p-5 shadow-sm backdrop-blur-sm transition hover:border-primary/40 sm:p-6"
       style={{ animationDelay: `${index * 45}ms` }}
     >
+      <ChristmasFrostCap corner="left" className="opacity-55" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <h2 className="font-display text-lg font-extrabold leading-snug">{resource.label}</h2>

@@ -1,13 +1,13 @@
 import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { ArrowLeft, BookOpen } from "lucide-react";
+import { ChristmasFrostCap } from "@/components/ChristmasDecor";
 import { meta, PageHero } from "@/components/SiteShell";
 import { notesTracks } from "@/data/site";
 import { BackLink, NotFoundSection } from "@/components/NotesNav";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
 
 export const Route = createFileRoute("/notes/$track")({
-  head: ({ params }) =>
-    meta(notesTracks.find((t) => t.slug === params.track)?.title ?? "الملازم"),
+  head: ({ params }) => meta(notesTracks.find((t) => t.slug === params.track)?.title ?? "الملازم"),
   component: TrackPage,
 });
 
@@ -30,9 +30,10 @@ function TrackPage() {
               params={{ track: track.slug, subject: slug }}
               data-tactile="true"
               onClick={smoothScrollToTop}
-              className="card-lift card-glow rise group flex min-h-36 items-center gap-4 rounded-3xl border border-border/80 bg-card/90 p-5 shadow-sm backdrop-blur-sm sm:p-6"
+              className="card-lift card-glow rise group relative flex min-h-36 items-center gap-4 overflow-hidden rounded-3xl border border-border/80 bg-card/90 p-5 shadow-sm backdrop-blur-sm sm:p-6"
               style={{ animationDelay: `${index * 45}ms` }}
             >
+              <ChristmasFrostCap corner="left" className="opacity-60" />
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
                 <BookOpen className="h-6 w-6" />
               </span>

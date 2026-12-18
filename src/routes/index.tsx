@@ -19,6 +19,7 @@ import {
 import { Reveal, useScrollReveal } from "@/components/MotionEffects";
 import {
   ChristmasFrostCap,
+  ChristmasHollyAccent,
   ChristmasStudentHug,
   ChristmasTreeShowcase,
 } from "@/components/ChristmasDecor";
@@ -71,8 +72,9 @@ function SectionCardLink({
         animationDelay: `${index * 45}ms`,
         transitionDelay: `${(index % 3) * 55}ms`,
       }}
-      className={`card-lift card-glow rise group flex items-center gap-4 overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6 ${revealClassName}`.trim()}
+      className={`card-lift card-glow rise group relative flex items-center gap-4 overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6 ${revealClassName}`.trim()}
     >
+      <ChristmasFrostCap corner="left" className="opacity-65" />
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow transition duration-200 group-hover:-rotate-6 group-hover:scale-105">
         <Icon className="h-5 w-5" />
       </span>
@@ -95,7 +97,6 @@ function Index() {
   return (
     <>
       <WelcomeHero />
-      <ChristmasTreeShowcase />
 
       <section
         id="curricula"
@@ -241,7 +242,10 @@ function Index() {
         <div id="all-sections" className="relative mt-20 scroll-mt-6 border-t border-border pt-14">
           <Reveal className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold text-primary sm:text-sm">خريطة المنصة</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-primary sm:text-sm">
+                <span>خريطة المنصة</span>
+                <ChristmasHollyAccent className="h-4 w-6 opacity-80" />
+              </p>
               <h3 className="mt-1 font-display text-2xl font-black sm:text-3xl">
                 كل ما تحتاجه <span className="text-gradient">في مكان واحد</span>
               </h3>
@@ -269,6 +273,8 @@ function Index() {
           </div>
         </div>
       </section>
+
+      <ChristmasTreeShowcase />
     </>
   );
 }

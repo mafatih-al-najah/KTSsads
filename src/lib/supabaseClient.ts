@@ -72,19 +72,26 @@ export type SiteAnalyticsSummary = {
 
 export type TreeOrnamentRow = {
   id: string;
+  tree_index?: number | null;
+  tree_id?: string | null;
   x: number;
   y: number;
   type: string;
   color: string;
+  student_name?: string | null;
   created_at: string;
 };
 
 export type TreeOrnamentInsert = {
   id?: string;
+  tree_index?: number;
+  tree_id?: string;
   x: number;
   y: number;
   type: string;
   color: string;
+  student_name?: string;
+  client_token?: string;
   created_at?: string;
 };
 
@@ -127,6 +134,10 @@ export type SuggestionsDatabase = {
       increment_site_views: {
         Args: Record<string, never>;
         Returns: unknown;
+      };
+      delete_own_ornament: {
+        Args: { p_id: string; p_token: string };
+        Returns: boolean;
       };
     };
     Enums: Record<string, never>;

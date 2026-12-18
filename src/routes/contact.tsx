@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Send, Mail, Megaphone, Users, ArrowUpRight, type LucideIcon } from "lucide-react";
+import { ChristmasFrostCap } from "@/components/ChristmasDecor";
 import { meta, PageHero } from "@/components/SiteShell";
 import { site, tg } from "@/data/site";
 import { sanitizeSafeUrl } from "@/lib/security";
@@ -41,9 +42,10 @@ export const Route = createFileRoute("/contact")({
           return (
             <div
               key={title}
-              className="card-lift card-glow rise group flex flex-col items-center rounded-3xl border border-border/80 bg-card/90 p-7 text-center shadow-sm backdrop-blur-sm"
+              className="card-lift card-glow rise group relative flex flex-col items-center overflow-hidden rounded-3xl border border-border/80 bg-card/90 p-7 text-center shadow-sm backdrop-blur-sm"
               style={{ animationDelay: `${index * 60}ms` }}
             >
+              <ChristmasFrostCap corner="left" className="opacity-60" />
               <span className="grid h-14 w-14 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
                 <I className="h-6 w-6" />
               </span>

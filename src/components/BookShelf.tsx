@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { BookOpen, Search, X } from "lucide-react";
+import { ChristmasFrostCap } from "@/components/ChristmasDecor";
 import { Button } from "@/components/ui/button";
 import { DownloadChoices } from "@/components/DownloadChoices";
 import type { StudyResource } from "@/lib/download-options";
@@ -74,6 +75,7 @@ export function BookShelf({
                 className="card-lift card-glow rise group relative flex items-center justify-between gap-4 overflow-hidden rounded-3xl border border-border/80 bg-card/90 p-5 shadow-sm backdrop-blur-sm sm:p-6"
                 style={{ animationDelay: `${index * 45}ms` }}
               >
+                <ChristmasFrostCap corner="left" className="opacity-60" />
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute -left-8 -top-8 h-28 w-28 rounded-full bg-primary/10 blur-2xl transition-opacity duration-300 group-hover:opacity-90"

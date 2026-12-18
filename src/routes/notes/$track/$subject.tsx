@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { ArrowLeft, User } from "lucide-react";
+import { ChristmasFrostCap } from "@/components/ChristmasDecor";
 import { ResourceLibrary } from "@/components/ResourceLibrary";
 import { meta, PageHero } from "@/components/SiteShell";
 import { notesTracks, teacherNotes, teachersWithNotes } from "@/data/site";
@@ -49,9 +50,10 @@ function SubjectPage() {
                 params={{ track: track.slug, subject: subject.slug, teacher: teacher.slug }}
                 data-tactile="true"
                 onClick={smoothScrollToTop}
-                className="card-lift card-glow rise group flex flex-col items-center rounded-3xl border border-border/80 bg-card/90 p-7 text-center shadow-sm backdrop-blur-sm"
+                className="card-lift card-glow rise group relative flex flex-col items-center overflow-hidden rounded-3xl border border-border/80 bg-card/90 p-7 text-center shadow-sm backdrop-blur-sm"
                 style={{ animationDelay: `${index * 60}ms` }}
               >
+                <ChristmasFrostCap corner="left" className="opacity-60" />
                 <div className="teacher-avatar mb-4 group/av">
                   {teacher.photo ? (
                     <img
