@@ -452,89 +452,91 @@ function TreeOrnamentGlyph({ ornament }: { ornament: TreeOrnament }) {
       data-ornament-type={type}
       data-ornament-color={color}
       transform={`translate(${ornament.x} ${ornament.y})`}
-      className="christmas-ornament-pop pointer-events-none"
+      className="pointer-events-none"
     >
-      {type === "ball" && (
-        <g>
-          <path d="M0 -6.4V-3.8" stroke="#F8D46A" strokeWidth="1" strokeLinecap="round" />
-          <rect x="-1.6" y="-4.3" width="3.2" height="1.6" rx="0.6" fill="#F8D46A" />
-          <circle
-            cx="0"
-            cy="0.6"
-            r="4.5"
-            fill={color}
-            stroke="#0C2419"
-            strokeOpacity="0.24"
-            strokeWidth="0.6"
-          />
-          <circle cx="-1.5" cy="-1" r="1.35" fill="#FFFFFF" fillOpacity="0.7" />
-        </g>
-      )}
+      <g className="christmas-ornament-pop">
+        {type === "ball" && (
+          <g>
+            <path d="M0 -8.2V-5.1" stroke="#F8D46A" strokeWidth="1.15" strokeLinecap="round" />
+            <rect x="-2" y="-5.6" width="4" height="2" rx="0.7" fill="#F8D46A" />
+            <circle
+              cx="0"
+              cy="0.8"
+              r="5.8"
+              fill={color}
+              stroke="#081C13"
+              strokeOpacity="0.32"
+              strokeWidth="0.7"
+            />
+            <circle cx="-1.9" cy="-1.2" r="1.7" fill="#FFFFFF" fillOpacity="0.72" />
+          </g>
+        )}
 
-      {type === "bell" && (
-        <g>
-          <circle cx="0" cy="-4.6" r="1" fill="#F8D46A" />
-          <path
-            d="M0 -4C-2.5 -4 -3.6 -1.8 -3.9 1.2L-4.9 2.9H4.9L3.9 1.2C3.6 -1.8 2.5 -4 0 -4Z"
-            fill={color}
-            stroke="#0C2419"
-            strokeOpacity="0.24"
-            strokeWidth="0.55"
-          />
-          <circle cx="0" cy="3.6" r="1.15" fill="#F8D46A" />
-          <path
-            d="M-1.8 -2C-2.1 -0.6 -2.4 0.5 -2.7 1.6"
-            stroke="#FFFFFF"
-            strokeOpacity="0.6"
-            strokeWidth="0.85"
-            strokeLinecap="round"
-          />
-        </g>
-      )}
+        {type === "bell" && (
+          <g>
+            <circle cx="0" cy="-6" r="1.25" fill="#F8D46A" />
+            <path
+              d="M0 -5.2C-3.2 -5.2 -4.6 -2.4 -5 1.5L-6.3 3.7H6.3L5 1.5C4.6 -2.4 3.2 -5.2 0 -5.2Z"
+              fill={color}
+              stroke="#081C13"
+              strokeOpacity="0.32"
+              strokeWidth="0.65"
+            />
+            <circle cx="0" cy="4.6" r="1.5" fill="#F8D46A" />
+            <path
+              d="M-2.2 -2.6C-2.6 -0.8 -3 0.6 -3.4 2"
+              stroke="#FFFFFF"
+              strokeOpacity="0.65"
+              strokeWidth="1"
+              strokeLinecap="round"
+            />
+          </g>
+        )}
 
-      {type === "ribbon" && (
-        <g>
-          <path
-            d="M0 0C-2.4 -3.6 -6 -2.8 -5.4 0.2C-4.8 2.4 -1.6 1.6 0 0Z"
-            fill={color}
-            stroke="#0C2419"
-            strokeOpacity="0.22"
-            strokeWidth="0.5"
-          />
-          <path
-            d="M0 0C2.4 -3.6 6 -2.8 5.4 0.2C4.8 2.4 1.6 1.6 0 0Z"
-            fill={color}
-            stroke="#0C2419"
-            strokeOpacity="0.22"
-            strokeWidth="0.5"
-          />
-          <path d="M-0.7 0.7L-3.6 5.4L-1.6 4.7L-0.3 5.8L0 1.2Z" fill={color} fillOpacity="0.92" />
-          <path d="M0.7 0.7L3.6 5.4L1.6 4.7L0.3 5.8L0 1.2Z" fill={color} fillOpacity="0.92" />
-          <circle cx="0" cy="0.2" r="1.5" fill={contrastRibbon} />
-        </g>
-      )}
+        {type === "ribbon" && (
+          <g>
+            <path
+              d="M0 0C-3.1 -4.6 -7.6 -3.6 -6.8 0.3C-6.1 3 -2 2 0 0Z"
+              fill={color}
+              stroke="#081C13"
+              strokeOpacity="0.3"
+              strokeWidth="0.6"
+            />
+            <path
+              d="M0 0C3.1 -4.6 7.6 -3.6 6.8 0.3C6.1 3 2 2 0 0Z"
+              fill={color}
+              stroke="#081C13"
+              strokeOpacity="0.3"
+              strokeWidth="0.6"
+            />
+            <path d="M-0.9 0.9L-4.5 6.8L-2 5.9L-0.4 7.3L0 1.5Z" fill={color} fillOpacity="0.94" />
+            <path d="M0.9 0.9L4.5 6.8L2 5.9L0.4 7.3L0 1.5Z" fill={color} fillOpacity="0.94" />
+            <circle cx="0" cy="0.3" r="1.9" fill={contrastRibbon} />
+          </g>
+        )}
 
-      {type === "gift" && (
-        <g>
-          <path d="M0 -6.4V-3.8" stroke="#F8D46A" strokeWidth="0.9" strokeLinecap="round" />
-          <rect
-            x="-4.2"
-            y="-2.4"
-            width="8.4"
-            height="7.2"
-            rx="1.2"
-            fill={color}
-            stroke="#0C2419"
-            strokeOpacity="0.22"
-            strokeWidth="0.5"
-          />
-          <rect x="-4.7" y="-3.6" width="9.4" height="2" rx="0.8" fill={color} />
-          <rect x="-0.85" y="-3.6" width="1.7" height="8.4" fill={contrastRibbon} />
-          <rect x="-4.2" y="0.2" width="8.4" height="1.5" fill={contrastRibbon} />
-          <path d="M0 -3.6C-1.5 -5.2 -3 -4.2 -1.8 -3.2H0Z" fill={contrastRibbon} />
-          <path d="M0 -3.6C1.5 -5.2 3 -4.2 1.8 -3.2H0Z" fill={contrastRibbon} />
-        </g>
-      )}
+        {type === "gift" && (
+          <g>
+            <path d="M0 -8.2V-4.9" stroke="#F8D46A" strokeWidth="1.05" strokeLinecap="round" />
+            <rect
+              x="-5.4"
+              y="-3.1"
+              width="10.8"
+              height="9.2"
+              rx="1.5"
+              fill={color}
+              stroke="#081C13"
+              strokeOpacity="0.3"
+              strokeWidth="0.65"
+            />
+            <rect x="-6" y="-4.6" width="12" height="2.5" rx="0.9" fill={color} />
+            <rect x="-1.1" y="-4.6" width="2.2" height="10.7" fill={contrastRibbon} />
+            <rect x="-5.4" y="0.3" width="10.8" height="1.9" fill={contrastRibbon} />
+            <path d="M0 -4.6C-1.9 -6.6 -3.8 -5.4 -2.3 -4.1H0Z" fill={contrastRibbon} />
+            <path d="M0 -4.6C1.9 -6.6 3.8 -5.4 2.3 -4.1H0Z" fill={contrastRibbon} />
+          </g>
+        )}
+      </g>
     </g>
   );
 }
@@ -545,7 +547,15 @@ function TreeOrnamentGlyph({ ornament }: { ornament: TreeOrnament }) {
  * loads existing ornaments from Supabase, subscribes to real-time INSERT updates,
  * and allows each student/device to place one ornament directly onto the branches.
  */
-export function ChristmasTree({ className = "" }: { className?: string }) {
+export function ChristmasTree({
+  className = "",
+  svgClassName = "h-[310px] w-auto sm:h-[380px] lg:h-[440px] xl:h-[490px]",
+  onOrnamentsCountChange,
+}: {
+  className?: string;
+  svgClassName?: string;
+  onOrnamentsCountChange?: (count: number) => void;
+}) {
   const [ornaments, setOrnaments] = useState<TreeOrnament[]>([]);
   const [hasDecorated, setHasDecorated] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -600,6 +610,10 @@ export function ChristmasTree({ className = "" }: { className?: string }) {
       }
     };
   }, [mergeOrnament]);
+
+  useEffect(() => {
+    onOrnamentsCountChange?.(ornaments.length);
+  }, [onOrnamentsCountChange, ornaments.length]);
 
   const placeOrnamentAt = useCallback(
     async (rawX: number, rawY: number) => {
@@ -710,7 +724,7 @@ export function ChristmasTree({ className = "" }: { className?: string }) {
         <svg
           ref={svgRef}
           viewBox={`0 0 ${TREE_VIEWBOX_WIDTH} ${TREE_VIEWBOX_HEIGHT}`}
-          className="h-[225px] w-auto drop-shadow-[0_12px_26px_rgba(0,0,0,0.34)] sm:h-[280px] lg:h-[325px] xl:h-[370px]"
+          className={`drop-shadow-[0_14px_28px_rgba(0,0,0,0.42)] ${svgClassName}`.trim()}
           fill="none"
           aria-label="شجرة الكريسماس التفاعلية لطلبة مفاتيح النجاح"
         >
@@ -862,7 +876,7 @@ export function ChristmasTree({ className = "" }: { className?: string }) {
             void placeOrnamentAt(point.x, point.y);
           }}
           disabled={isSubmitting}
-          className={`christmas-tree-hint-pulse -mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/65 px-3 py-1 text-[11px] font-bold text-white shadow-md backdrop-blur-md transition hover:border-amber-300/70 hover:bg-black/80 sm:text-xs ${
+          className={`christmas-tree-hint-pulse -mt-1 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/70 px-4 py-1.5 text-xs font-bold text-white shadow-md backdrop-blur-md transition hover:border-amber-300/70 hover:bg-black/85 sm:text-sm ${
             hasDecorated ? "opacity-90" : ""
           }`}
         >
@@ -874,5 +888,67 @@ export function ChristmasTree({ className = "" }: { className?: string }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Spacious seasonal showcase section giving the community-shared interactive
+ * Christmas tree ample room to stand tall and clearly display every student's ornament.
+ */
+export function ChristmasTreeShowcase() {
+  const [count, setCount] = useState(0);
+
+  if (!CHRISTMAS_THEME_ENABLED) return null;
+
+  return (
+    <section
+      aria-labelledby="christmas-tree-showcase-heading"
+      className="relative px-4 pt-6 sm:px-6 sm:pt-8 lg:px-8"
+    >
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] border border-emerald-900/35 bg-gradient-to-br from-[#071f1a] via-[#0c2d25] to-[#081a24] text-white shadow-glow sm:rounded-[2.5rem] dark:border-white/10">
+        <ChristmasFrostCap corner="right" />
+        <ChristmasHollyAccent className="pointer-events-none absolute bottom-5 right-6 z-10 hidden h-6 w-9 opacity-80 sm:block" />
+
+        {/* Soft ambient winter night glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(38rem_24rem_at_24%_48%,rgba(248,212,106,0.12),transparent_65%),radial-gradient(34rem_22rem_at_88%_18%,rgba(77,154,122,0.14),transparent_65%)]"
+        />
+
+        <div className="relative grid items-center gap-6 px-6 py-8 sm:px-10 sm:py-10 lg:grid-cols-12 lg:gap-8 lg:px-14 lg:py-10">
+          <div className="space-y-4 text-center lg:col-span-5 lg:text-right">
+            <p className="text-xs font-semibold text-amber-200/90 sm:text-sm">
+              مساحة تشاركية موسمية لطلبة المنصة
+            </p>
+            <h2
+              id="christmas-tree-showcase-heading"
+              className="font-display text-2xl font-black leading-snug text-white sm:text-3xl lg:text-[2.15rem]"
+            >
+              شجرة مفاتيح النجاح التشاركية
+            </h2>
+            <p className="mx-auto max-w-md text-sm leading-relaxed text-emerald-100/85 sm:text-base lg:mx-0">
+              اضغط في أي مكان على أغصان الشجرة لتعليق زينتك الخاصة من الكرات والهدايا والأجراس
+              والأشرطة، وتبقى ظاهرة لجميع الطلبة بشكل فوري ومباشر.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-1 text-xs font-semibold text-amber-100/90 sm:text-sm lg:justify-start">
+              <span>
+                {count > 0 ? `الزينة المعلّقة حالياً: ${count}` : "الشجرة بانتظار أول زينة منك ✨"}
+              </span>
+              <span aria-hidden="true" className="text-white/25">
+                ·
+              </span>
+              <span className="text-emerald-200/80">كرة · هدية · جرس · شريط</span>
+            </div>
+          </div>
+
+          <div className="relative flex justify-center lg:col-span-7">
+            <ChristmasTree
+              onOrnamentsCountChange={setCount}
+              svgClassName="h-[340px] w-auto sm:h-[420px] lg:h-[465px] xl:h-[505px]"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

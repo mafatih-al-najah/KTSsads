@@ -3,11 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { ArrowDown, BookOpen, Library, Send } from "lucide-react";
 import heroStudyImg from "@/assets/images/hero_study_sanctuary_1795247764417.jpg";
 import {
-  CHRISTMAS_THEME_ENABLED,
   ChristmasFrostCap,
   ChristmasHollyAccent,
   ChristmasStudentHug,
-  ChristmasTree,
 } from "@/components/ChristmasDecor";
 import { site } from "@/data/site";
 import { sanitizeSafeUrl } from "@/lib/security";
@@ -105,13 +103,7 @@ export function WelcomeHero() {
             </div>
 
             <div className="relative p-4 pt-0 sm:p-6 sm:pt-0 lg:col-span-5 lg:p-6">
-              <div
-                className={`relative h-full overflow-hidden rounded-[1.5rem] border border-border/70 bg-brand shadow-sm lg:min-h-full ${
-                  CHRISTMAS_THEME_ENABLED
-                    ? "min-h-[24rem] sm:min-h-[27rem]"
-                    : "min-h-[19rem] sm:min-h-[24rem]"
-                }`}
-              >
+              <div className="relative h-full min-h-[19rem] overflow-hidden rounded-[1.5rem] border border-border/70 bg-brand shadow-sm sm:min-h-[24rem] lg:min-h-full">
                 <div
                   aria-hidden="true"
                   className="orbit-spin pointer-events-none absolute -right-24 -top-24 z-10 h-60 w-60 rounded-full border border-white/15"
@@ -136,15 +128,7 @@ export function WelcomeHero() {
                   className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"
                 />
 
-                <ChristmasTree className="absolute bottom-3 left-2 z-20 sm:left-4" />
-
-                <div
-                  className={`float-slow absolute z-20 flex items-center gap-3.5 rounded-2xl border border-white/20 bg-black/50 p-3.5 text-white backdrop-blur-md sm:p-4 ${
-                    CHRISTMAS_THEME_ENABLED
-                      ? "inset-x-3 top-3 sm:left-auto sm:right-4 sm:top-4 sm:max-w-[18.5rem]"
-                      : "inset-x-4 bottom-4 sm:inset-x-5 sm:bottom-5"
-                  }`}
-                >
+                <div className="float-slow absolute inset-x-4 bottom-4 z-20 flex items-center gap-3.5 rounded-2xl border border-white/20 bg-black/50 p-3.5 text-white backdrop-blur-md sm:inset-x-5 sm:bottom-5 sm:p-4">
                   <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full border border-white/50 bg-white/95 p-0.5 shadow-sm">
                     <img
                       src={site.logoUrl || "/favicon.png"}

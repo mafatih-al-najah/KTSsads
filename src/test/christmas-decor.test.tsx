@@ -8,6 +8,7 @@ import {
   ChristmasSnowfall,
   ChristmasStudentHug,
   ChristmasTree,
+  ChristmasTreeShowcase,
 } from "@/components/ChristmasDecor";
 import * as treeOrnamentsLib from "@/lib/tree-ornaments";
 
@@ -108,6 +109,11 @@ describe("ChristmasDecor", () => {
       await waitFor(() => {
         expect(container.querySelectorAll('[data-testid="tree-ornament"]')).toHaveLength(1);
       });
+      const placed = container.querySelector('[data-testid="tree-ornament"]');
+      expect(placed?.getAttribute("transform")).toBe("translate(112 120)");
+      expect(placed?.getAttribute("class")).not.toContain("christmas-ornament-pop");
+      expect(placed?.querySelector(".christmas-ornament-pop")).not.toBeNull();
+
       expect(screen.getByTestId("christmas-tree-feedback")).toHaveTextContent(
         "شكراً! لقد أضفت زينتك للشجرة بنجاح",
       );
@@ -141,7 +147,7 @@ describe("ChristmasDecor", () => {
     expect(unsubscribeSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("loads previously shared ornaments from Supabase on mount", async () => {
+  it("loads previously shared ornaments from Supabase on mount and renders the spacious showcase", async () => {
     vi.spyOn(treeOrnamentsLib, "fetchTreeOrnaments").mockResolvedValueOnce([
       {
         id: "33333333-3333-4333-8333-333333333333",
@@ -164,11 +170,12 @@ describe("ChristmasDecor", () => {
 
     const { container } = render(
       <div className="christmas-season">
-        <ChristmasTree />
+        <ChristmasTreeShowcase />
       </div>,
     );
 
     if (CHRISTMAS_THEME_ENABLED) {
+      expect(screen.getByText("شجرة مفاتيح النجاح التشاركية")).toBeInTheDocument();
       await waitFor(() => {
         expect(container.querySelectorAll('[data-testid="tree-ornament"]')).toHaveLength(2);
       });

@@ -1332,8 +1332,7 @@
 }
 
 .christmas-season .christmas-ornament-pop {
-  transform-box: fill-box;
-  transform-origin: center;
+  transform-origin: 0 0;
   animation: christmas-ornament-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 

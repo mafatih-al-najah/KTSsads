@@ -113,6 +113,64 @@ export function markDeviceDecoratedTree(ornamentId: string): void {
 
 const TREE_ORNAMENT_COLUMNS = "id, x, y, type, color, created_at";
 
+export const TREE_FALLBACK_ORNAMENTS_KEY = "kts_christmas_tree_fallback_ornaments_v1";
+
+function isMissingTreeTableError(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (!error) return false;
+  if (error.code === "PGRST205" || error.code === "42P01") return true;
+  const msg = (error.message ?? "").toLowerCase();
+  return msg.includes("does not exist") || msg.includes("could not find the table");
+}
+
+function readFallbackTreeOrnaments(): TreeOrnament[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(TREE_FALLBACK_ORNAMENTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((item) => normalizeTreeOrnamentRow(item as Partial<TreeOrnamentRow>))
+      .filter((item): item is TreeOrnament => item !== null)
+      .slice(-MAX_RENDERED_TREE_ORNAMENTS);
+  } catch {
+    return [];
+  }
+}
+
+function writeFallbackTreeOrnament(ornament: TreeOrnament): void {
+  if (typeof window === "undefined") return;
+  try {
+    const existing = readFallbackTreeOrnaments().filter((item) => item.id !== ornament.id);
+    const next = [...existing, ornament].slice(-MAX_RENDERED_TREE_ORNAMENTS);
+    window.localStorage.setItem(TREE_FALLBACK_ORNAMENTS_KEY, JSON.stringify(next));
+  } catch {
+    /* Storage may be unavailable in restricted embeds. */
+  }
+}
+
+function createLocalOrnament(input: {
+  x: number;
+  y: number;
+  type: TreeOrnamentType;
+  color: TreeOrnamentColor;
+}): TreeOrnament {
+  const id =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return {
+    id,
+    x: input.x,
+    y: input.y,
+    type: input.type,
+    color: input.color,
+    created_at: new Date().toISOString(),
+  };
+}
+
 export async function fetchTreeOrnaments(): Promise<TreeOrnament[]> {
   try {
     const { data, error } = await supabaseClient
@@ -122,14 +180,18 @@ export async function fetchTreeOrnaments(): Promise<TreeOrnament[]> {
       .limit(MAX_RENDERED_TREE_ORNAMENTS);
 
     if (error || !data) {
-      return [];
+      return readFallbackTreeOrnaments();
     }
 
-    return data
+    const remote = data
       .map((row) => normalizeTreeOrnamentRow(row))
       .filter((item): item is TreeOrnament => item !== null);
+    const fallback = readFallbackTreeOrnaments();
+    if (fallback.length === 0) return remote;
+    const seen = new Set(remote.map((item) => item.id));
+    return [...remote, ...fallback.filter((item) => !seen.has(item.id))];
   } catch {
-    return [];
+    return readFallbackTreeOrnaments();
   }
 }
 
@@ -155,6 +217,16 @@ export async function insertTreeOrnament(input: {
     .single();
 
   if (error || !data) {
+    if (isMissingTreeTableError(error)) {
+      const localOrnament = createLocalOrnament({
+        x: clamped.x,
+        y: clamped.y,
+        type: safeType,
+        color: safeColor,
+      });
+      writeFallbackTreeOrnament(localOrnament);
+      return localOrnament;
+    }
     throw new Error(error?.message || "تعذّر إضافة الزينة للشجرة حالياً.");
   }
 

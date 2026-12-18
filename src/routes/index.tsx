@@ -17,7 +17,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Reveal, useScrollReveal } from "@/components/MotionEffects";
-import { ChristmasFrostCap, ChristmasStudentHug } from "@/components/ChristmasDecor";
+import {
+  ChristmasFrostCap,
+  ChristmasStudentHug,
+  ChristmasTreeShowcase,
+} from "@/components/ChristmasDecor";
 import { meta, nav } from "@/components/SiteShell";
 import { WelcomeHero } from "@/components/WelcomeHero";
 import { smoothScrollToId, smoothScrollToTop } from "@/lib/smooth-scroll";
@@ -91,6 +95,7 @@ function Index() {
   return (
     <>
       <WelcomeHero />
+      <ChristmasTreeShowcase />
 
       <section
         id="curricula"
