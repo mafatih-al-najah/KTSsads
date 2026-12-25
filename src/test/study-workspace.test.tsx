@@ -248,7 +248,7 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
     });
   });
 
-  it("enforces 3-layer Palm Rejection (pen priority + 250ms cooldown, Stylus-Only dock toggle, and touch contact-area filtering)", () => {
+  it("enforces iPad-friendly Smart Palm Rejection (finger draws when no stylus active, pen ignores simultaneous touch + 250ms cooldown, Stylus-Only toggles ON/OFF cleanly)", () => {
     let now = 10_000;
     const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => now);
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -256,8 +256,9 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
     render(<StudyWorkspaceWhiteboard />);
     const canvas = screen.getByTestId("whiteboard-canvas");
     expect(canvas.className).toContain("touch-none");
+    expect(canvas.className).toContain("whiteboard-canvas-surface");
 
-    // Layer 3 (Stylus-Only OFF): large palm contact (width > 35 / height > 35) is rejected
+    // Typical iPadOS finger contact (width ~48, height ~44 CSS px) MUST draw cleanly when no stylus is active & Stylus-Only is OFF
     fireEvent.pointerDown(canvas, {
       pointerId: 10,
       pointerType: "touch",
@@ -280,9 +281,9 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
       clientX: 90,
       clientY: 90,
     });
-    expect(readWhiteboardState().strokes).toHaveLength(0);
+    expect(readWhiteboardState().strokes).toHaveLength(1);
 
-    // Normal finger contact draws cleanly when Stylus-Only is OFF
+    // Normal finger contact also draws cleanly when Stylus-Only is OFF
     fireEvent.pointerDown(canvas, {
       pointerId: 11,
       pointerType: "touch",
@@ -305,7 +306,7 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
       clientX: 70,
       clientY: 70,
     });
-    expect(readWhiteboardState().strokes).toHaveLength(1);
+    expect(readWhiteboardState().strokes).toHaveLength(2);
 
     // Layer 1: Active pen ignores simultaneous touch AND blocks touch during 250ms post-pen cooldown
     fireEvent.pointerDown(canvas, {
@@ -343,7 +344,7 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
       clientX: 85,
       clientY: 55,
     });
-    expect(readWhiteboardState().strokes).toHaveLength(2);
+    expect(readWhiteboardState().strokes).toHaveLength(3);
 
     // Touch within 250ms cool-down window (at t = 10_220) is rejected
     now = 10_220;
@@ -361,7 +362,7 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
       clientX: 15,
       clientY: 15,
     });
-    expect(readWhiteboardState().strokes).toHaveLength(2);
+    expect(readWhiteboardState().strokes).toHaveLength(3);
 
     // Touch after cool-down window expires (at t = 10_400) draws normally
     now = 10_400;
@@ -379,7 +380,7 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
       clientX: 30,
       clientY: 30,
     });
-    expect(readWhiteboardState().strokes).toHaveLength(3);
+    expect(readWhiteboardState().strokes).toHaveLength(4);
 
     // Layer 2: Stylus-Only toggle button persists in localStorage, blocks touch, allows pen & mouse
     const palmToggle = screen.getByRole("button", { name: "رفض راحة اليد / القلم فقط" });
@@ -403,7 +404,7 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
       clientX: 50,
       clientY: 50,
     });
-    expect(readWhiteboardState().strokes).toHaveLength(3);
+    expect(readWhiteboardState().strokes).toHaveLength(4);
 
     // Pen and Mouse still work cleanly (including Highlighter)
     fireEvent.click(screen.getByRole("button", { name: "تظليل" }));
@@ -419,7 +420,27 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
       clientX: 95,
       clientY: 95,
     });
-    expect(readWhiteboardState().strokes).toHaveLength(4);
+    expect(readWhiteboardState().strokes).toHaveLength(5);
+
+    // Toggling Stylus-Only OFF immediately restores finger drawing cleanly
+    fireEvent.click(palmToggle);
+    expect(palmToggle).toHaveAttribute("aria-pressed", "false");
+    expect(readWhiteboardState().stylusOnly).toBe(false);
+    fireEvent.pointerDown(canvas, {
+      pointerId: 32,
+      pointerType: "touch",
+      width: 44,
+      height: 44,
+      clientX: 40,
+      clientY: 80,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 32,
+      pointerType: "touch",
+      clientX: 80,
+      clientY: 80,
+    });
+    expect(readWhiteboardState().strokes).toHaveLength(6);
 
     // PNG Export still works cleanly
     fireEvent.click(screen.getByRole("button", { name: "تصدير PNG" }));
@@ -617,23 +638,23 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
 
     const canvas = screen.getByTestId("whiteboard-canvas");
 
-    // Wide palm touch must still be rejected even in Text mode
+    // Huge resting palm touch must still be rejected even in Text mode
     fireEvent.pointerDown(canvas, {
       pointerId: 40,
       pointerType: "touch",
-      width: 48,
-      height: 44,
+      width: 72,
+      height: 68,
       clientX: 100,
       clientY: 100,
     });
     expect(screen.queryByTestId("canvas-text-box")).not.toBeInTheDocument();
 
-    // Normal finger touch tap opens the text box even when Stylus-Only is active
+    // Normal iPad finger touch tap opens the text box even when Stylus-Only is active
     fireEvent.pointerDown(canvas, {
       pointerId: 41,
       pointerType: "touch",
-      width: 12,
-      height: 12,
+      width: 44,
+      height: 44,
       clientX: 120,
       clientY: 90,
     });

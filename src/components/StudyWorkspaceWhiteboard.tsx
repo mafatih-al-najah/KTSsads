@@ -74,10 +74,11 @@ const TOOL_OPTIONS: readonly {
 ];
 
 const PEN_TOUCH_COOLDOWN_MS = 250;
-const PALM_MAX_CONTACT_SPAN = 35;
-const PALM_MAX_CONTACT_AREA = 1100;
+// Raised above normal iPadOS fingertip CSS diameters (~38–52px) so finger drawing is never misclassified as a palm.
+const PALM_MAX_CONTACT_SPAN = 64;
+const PALM_MAX_CONTACT_AREA = 3200;
 
-function isPalmTouchContact(e: {
+function isHugePalmContact(e: {
   pointerType?: string;
   width?: number;
   height?: number;
@@ -90,7 +91,7 @@ function isPalmTouchContact(e: {
 
   if (w > PALM_MAX_CONTACT_SPAN || h > PALM_MAX_CONTACT_SPAN) return true;
   if (w * h > PALM_MAX_CONTACT_AREA) return true;
-  if (p >= 0.92 && (w > 24 || h > 24)) return true;
+  if (p >= 0.95 && (w > 48 || h > 48)) return true;
   return false;
 }
 
@@ -477,10 +478,35 @@ export function StudyWorkspaceWhiteboard() {
   const activePointerIdRef = useRef<number | null>(null);
   const activePointerTypeRef = useRef<string | null>(null);
   const lastPenUpAtRef = useRef<number>(0);
+  const activeToolRef = useRef<DrawingTool>(activeTool);
+  activeToolRef.current = activeTool;
   const textComposingRef = useRef(false);
   const textAreaRef = useRef<HTMLTextAreaElement | null>(null);
   const textDraftRef = useRef<CanvasTextDraft | null>(null);
   textDraftRef.current = textDraft;
+
+  // Prevent iPadOS Safari from stealing finger / Apple Pencil drags for modal scrolling,
+  // rubber-banding, text-selection loupes, or callouts on the drawing canvas itself.
+  useEffect(() => {
+    const canvas = inkCanvasRef.current;
+    if (!canvas) return;
+
+    const onTouchStart = (ev: TouchEvent) => {
+      if (activeToolRef.current !== "text") {
+        ev.preventDefault();
+      }
+    };
+    const onTouchMove = (ev: TouchEvent) => {
+      ev.preventDefault();
+    };
+
+    canvas.addEventListener("touchstart", onTouchStart, { passive: false });
+    canvas.addEventListener("touchmove", onTouchMove, { passive: false });
+    return () => {
+      canvas.removeEventListener("touchstart", onTouchStart);
+      canvas.removeEventListener("touchmove", onTouchMove);
+    };
+  }, []);
 
   // Sync theme dark/light automatically if user toggles header ThemeToggle while modal open
   useEffect(() => {
@@ -669,9 +695,9 @@ export function StudyWorkspaceWhiteboard() {
     const pointerType = e.pointerType || "mouse";
     if (pointerType === "mouse" && typeof e.button === "number" && e.button !== 0) return;
 
-    // Text Tool placement: allow mouse, pen, and finger taps (reject only wide palm contacts)
+    // Text Tool placement: allow mouse, pen, and finger taps (reject only huge resting palms)
     if (activeTool === "text") {
-      if (isPalmTouchContact(e)) return;
+      if (isHugePalmContact(e)) return;
       activePointerIdRef.current = null;
       activePointerTypeRef.current = null;
       activeStrokeRef.current = null;
@@ -705,11 +731,12 @@ export function StudyWorkspaceWhiteboard() {
       return;
     }
 
-    // Layer 1: Automatic Pen Priority & 250ms post-pen cool-down against accidental palm touch
+    // Layer 1: Smart Pen Priority — never block finger drawing when no stylus is active.
+    // Ignore touch only while an Apple Pencil/pen stroke is active or during the brief post-pen cool-down.
     if (pointerType === "touch") {
       if (activePointerTypeRef.current === "pen") return;
       if (Date.now() - lastPenUpAtRef.current < PEN_TOUCH_COOLDOWN_MS) return;
-      if (!boardState.stylusOnly && isPalmTouchContact(e)) return;
+      if (e.isPrimary === false && activePointerIdRef.current !== null) return;
     }
 
     // If a palm touch started just before stylus contact, preempt and discard the stray touch
@@ -718,7 +745,12 @@ export function StudyWorkspaceWhiteboard() {
         const canvas = inkCanvasRef.current;
         if (canvas && typeof canvas.releasePointerCapture === "function") {
           try {
-            canvas.releasePointerCapture(activePointerIdRef.current);
+            if (
+              typeof canvas.hasPointerCapture !== "function" ||
+              canvas.hasPointerCapture(activePointerIdRef.current)
+            ) {
+              canvas.releasePointerCapture(activePointerIdRef.current);
+            }
           } catch {
             /* Ignore synthetic test pointer capture failures */
           }
@@ -733,6 +765,9 @@ export function StudyWorkspaceWhiteboard() {
       return;
     }
 
+    // Prevent WebKit text-selection/drag side effects during active drawing strokes
+    e.preventDefault();
+
     // If a Canvas text draft is open while switching to a drawing tool, commit it cleanly
     if (textDraftRef.current) {
       handleCommitCanvasText();
@@ -746,7 +781,7 @@ export function StudyWorkspaceWhiteboard() {
       try {
         canvas.setPointerCapture(pointerId);
       } catch {
-        /* Ignore synthetic test pointer capture failures */
+        /* Ignore synthetic test / WebKit pointer capture edge cases */
       }
     }
 
@@ -848,33 +883,41 @@ export function StudyWorkspaceWhiteboard() {
     const current = activeStrokeRef.current;
     if (!current) return;
 
-    // Layer 3 mid-stroke guard: discard touch if contact widens into a palm early
-    if (activePointerTypeRef.current === "touch") {
-      if (boardState.stylusOnly) return;
-      if (isPalmTouchContact(e)) {
-        if (current.points.length <= 3) {
-          activePointerIdRef.current = null;
-          activePointerTypeRef.current = null;
-          activeStrokeRef.current = null;
-          redrawCanvases();
-        }
-        return;
+    // If Stylus-Only mode was turned ON mid-stroke, stop tracking touch contacts cleanly
+    if (activePointerTypeRef.current === "touch" && boardState.stylusOnly) {
+      return;
+    }
+
+    e.preventDefault();
+
+    const nativeEvent = e.nativeEvent as PointerEvent | undefined;
+    const coalesced =
+      nativeEvent && typeof nativeEvent.getCoalescedEvents === "function"
+        ? nativeEvent.getCoalescedEvents()
+        : null;
+    const samples: ReadonlyArray<{ clientX: number; clientY: number }> =
+      coalesced && coalesced.length > 0 ? coalesced : [e];
+
+    let changed = false;
+    for (const sample of samples) {
+      const rawPt = getRelativePoint(sample.clientX, sample.clientY);
+      if (current.tool === "pen" || current.tool === "highlighter" || current.tool === "eraser") {
+        const last = current.points[current.points.length - 1];
+        if (last && Math.hypot(rawPt.x - last.x, rawPt.y - last.y) < 1.5) continue;
+        current.points.push(rawPt);
+        changed = true;
+      } else {
+        const origin = current.points[0];
+        if (!origin) return;
+        const snapped = snapEndpoint(origin, rawPt, current.tool);
+        current.points = [origin, snapped];
+        changed = true;
       }
     }
 
-    const rawPt = getRelativePoint(e.clientX, e.clientY);
-    if (current.tool === "pen" || current.tool === "highlighter" || current.tool === "eraser") {
-      const last = current.points[current.points.length - 1];
-      if (last && Math.hypot(rawPt.x - last.x, rawPt.y - last.y) < 1.5) return;
-      current.points.push(rawPt);
-    } else {
-      const origin = current.points[0];
-      if (!origin) return;
-      const snapped = snapEndpoint(origin, rawPt, current.tool);
-      current.points = [origin, snapped];
+    if (changed) {
+      redrawCanvases(current);
     }
-
-    redrawCanvases(current);
   };
 
   const finishStroke = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -885,6 +928,17 @@ export function StudyWorkspaceWhiteboard() {
     activePointerIdRef.current = null;
     activePointerTypeRef.current = null;
     activeStrokeRef.current = null;
+
+    const canvas = inkCanvasRef.current;
+    if (canvas && typeof canvas.releasePointerCapture === "function" && e.pointerId !== undefined) {
+      try {
+        if (typeof canvas.hasPointerCapture !== "function" || canvas.hasPointerCapture(pointerId)) {
+          canvas.releasePointerCapture(pointerId);
+        }
+      } catch {
+        /* Ignore synthetic test / already-released capture errors */
+      }
+    }
 
     if (wasPen) {
       lastPenUpAtRef.current = Date.now();
@@ -1149,7 +1203,7 @@ export function StudyWorkspaceWhiteboard() {
               textAreaRef.current?.focus({ preventScroll: true });
             }
           }}
-          className={`relative z-10 h-full w-full touch-none select-none ${
+          className={`whiteboard-canvas-surface relative z-10 block h-full w-full touch-none select-none ${
             activeTool === "text" ? "cursor-text" : "cursor-crosshair"
           }`}
         />
@@ -1417,6 +1471,10 @@ export function StudyWorkspaceWhiteboard() {
                 title="رفض راحة اليد / القلم فقط"
                 aria-pressed={boardState.stylusOnly}
                 onClick={() => {
+                  activePointerIdRef.current = null;
+                  activePointerTypeRef.current = null;
+                  activeStrokeRef.current = null;
+                  lastPenUpAtRef.current = 0;
                   setBoardState((prev) => ({ ...prev, stylusOnly: !prev.stylusOnly }));
                   playWorkspaceTick("tool");
                 }}
