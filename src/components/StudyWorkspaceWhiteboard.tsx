@@ -9,7 +9,6 @@ import {
   Grip,
   Hand,
   Highlighter,
-  Maximize2,
   Minus,
   PenTool,
   Plus,
@@ -87,8 +86,9 @@ const PEN_TOUCH_COOLDOWN_MS = 250;
 const PALM_MAX_CONTACT_SPAN = 64;
 const PALM_MAX_CONTACT_AREA = 3200;
 const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 2.0;
+const MAX_ZOOM = 3.0;
 const ZOOM_STEP = 0.25;
+const MAX_CANVAS_PIXELS = 12_000_000;
 
 interface ViewportTransform {
   zoom: number;
@@ -99,6 +99,25 @@ interface ViewportTransform {
 function clampZoom(raw: number): number {
   if (!Number.isFinite(raw)) return 1;
   return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(raw * 100) / 100));
+}
+
+function getEffectiveDpr(width: number, height: number): number {
+  if (typeof window === "undefined") return 1;
+  const rawDpr = window.devicePixelRatio || 1;
+  const targetDpr = Math.min(rawDpr, width * height <= 600_000 ? 3 : 2.5);
+  const maxSafeDpr = Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, width * height));
+  return Math.max(1, Math.min(targetDpr, maxSafeDpr));
+}
+
+function safeReleasePointerCapture(canvas: HTMLCanvasElement | null, pointerId: number) {
+  if (!canvas || typeof canvas.releasePointerCapture !== "function") return;
+  try {
+    if (typeof canvas.hasPointerCapture !== "function" || canvas.hasPointerCapture(pointerId)) {
+      canvas.releasePointerCapture(pointerId);
+    }
+  } catch {
+    /* Ignore synthetic test / already-released capture errors */
+  }
 }
 
 function clonePageStrokes(strokes: readonly WhiteboardStroke[]): WhiteboardStroke[] {
@@ -562,14 +581,14 @@ export function StudyWorkspaceWhiteboard() {
     const zoom = clampZoom(next.zoom);
     const { width: viewW, height: viewH } = viewportSizeRef.current;
     const { width: sheetW, height: sheetH } = sheetSizeRef.current;
-    const margin = 72;
+    const margin = 96;
     const scaledW = sheetW * zoom;
     const scaledH = sheetH * zoom;
 
-    const minPanX = scaledW <= viewW ? (viewW - scaledW) / 2 - 48 : viewW - scaledW - margin;
-    const maxPanX = scaledW <= viewW ? (viewW - scaledW) / 2 + 48 : margin;
-    const minPanY = scaledH <= viewH ? (viewH - scaledH) / 2 - 48 : viewH - scaledH - margin;
-    const maxPanY = scaledH <= viewH ? (viewH - scaledH) / 2 + 48 : margin;
+    const minPanX = scaledW <= viewW ? (viewW - scaledW) / 2 - 64 : viewW - scaledW - margin;
+    const maxPanX = scaledW <= viewW ? (viewW - scaledW) / 2 + 64 : margin;
+    const minPanY = scaledH <= viewH ? (viewH - scaledH) / 2 - 64 : viewH - scaledH - margin;
+    const maxPanY = scaledH <= viewH ? (viewH - scaledH) / 2 + 64 : margin;
 
     return {
       zoom,
@@ -578,10 +597,11 @@ export function StudyWorkspaceWhiteboard() {
     };
   }, []);
 
-  // Prevent iPadOS Safari from stealing finger / Apple Pencil drags for modal scrolling,
-  // rubber-banding, text-selection loupes, or callouts on the drawing canvas itself.
+  // Prevent iPhone/iPad Safari & Android browsers from stealing finger / Apple Pencil drags
+  // or two-finger pinches to zoom/scroll the entire webpage instead of the whiteboard sheet.
   useEffect(() => {
     const canvas = inkCanvasRef.current;
+    const stage = stageRef.current;
     if (!canvas) return;
 
     const onTouchStart = (ev: TouchEvent) => {
@@ -590,14 +610,43 @@ export function StudyWorkspaceWhiteboard() {
       }
     };
     const onTouchMove = (ev: TouchEvent) => {
+      const target = ev.target as Element | null;
+      if (target && target.closest('[data-testid="canvas-text-box"]')) return;
+      ev.preventDefault();
+    };
+    const onTouchEndOrCancel = (ev: TouchEvent) => {
+      // Clear any orphaned touch contacts if the browser dropped a pointerup (e.g., OS gesture)
+      if (ev.touches.length === 0) {
+        activeTouchesRef.current.clear();
+        if (pinchRef.current) {
+          pinchRef.current = null;
+          setZoomPercent(Math.round(viewRef.current.zoom * 100));
+        }
+      }
+    };
+    const onSafariGesture = (ev: Event) => {
       ev.preventDefault();
     };
 
     canvas.addEventListener("touchstart", onTouchStart, { passive: false });
     canvas.addEventListener("touchmove", onTouchMove, { passive: false });
+    canvas.addEventListener("touchend", onTouchEndOrCancel, { passive: true });
+    canvas.addEventListener("touchcancel", onTouchEndOrCancel, { passive: true });
+    if (stage) {
+      stage.addEventListener("gesturestart", onSafariGesture, { passive: false });
+      stage.addEventListener("gesturechange", onSafariGesture, { passive: false });
+      stage.addEventListener("gestureend", onSafariGesture, { passive: false });
+    }
     return () => {
       canvas.removeEventListener("touchstart", onTouchStart);
       canvas.removeEventListener("touchmove", onTouchMove);
+      canvas.removeEventListener("touchend", onTouchEndOrCancel);
+      canvas.removeEventListener("touchcancel", onTouchEndOrCancel);
+      if (stage) {
+        stage.removeEventListener("gesturestart", onSafariGesture);
+        stage.removeEventListener("gesturechange", onSafariGesture);
+        stage.removeEventListener("gestureend", onSafariGesture);
+      }
     };
   }, []);
 
@@ -637,7 +686,7 @@ export function StudyWorkspaceWhiteboard() {
       const { width: viewW, height: viewH } = viewportSizeRef.current;
       const { width: sheetW, height: sheetH } = sheetSizeRef.current;
       const { zoom, panX, panY } = viewRef.current;
-      const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+      const dpr = getEffectiveDpr(viewW, viewH);
       const currentBoard = boardStateRef.current;
 
       const bgCanvas = bgCanvasRef.current;
@@ -795,7 +844,7 @@ export function StudyWorkspaceWhiteboard() {
       const rect = stage.getBoundingClientRect();
       const w = Math.max(280, Math.round(rect.width));
       const h = Math.max(280, Math.round(rect.height));
-      const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+      const dpr = getEffectiveDpr(w, h);
       viewportSizeRef.current = { width: w, height: h };
       if (!sheetSizeRef.current.initialized) {
         sheetSizeRef.current = { width: w, height: h, initialized: true };
@@ -1114,24 +1163,14 @@ export function StudyWorkspaceWhiteboard() {
       }
       if (activeTouchesRef.current.size >= 2) {
         e.preventDefault();
-        // Cancel any stray single-finger stroke that started just before the second finger landed
+        // Cancel any stray single-finger stroke BEFORE releasing capture so lostpointercapture
+        // cannot mistake this pinch transition for a dropped finger or delete activeTouchesRef.
         if (activePointerIdRef.current !== null && activePointerTypeRef.current === "touch") {
-          const canvas = inkCanvasRef.current;
-          if (canvas && typeof canvas.releasePointerCapture === "function") {
-            try {
-              if (
-                typeof canvas.hasPointerCapture !== "function" ||
-                canvas.hasPointerCapture(activePointerIdRef.current)
-              ) {
-                canvas.releasePointerCapture(activePointerIdRef.current);
-              }
-            } catch {
-              /* Ignore capture release errors */
-            }
-          }
+          const canceledPointerId = activePointerIdRef.current;
           activePointerIdRef.current = null;
           activePointerTypeRef.current = null;
           activeStrokeRef.current = null;
+          safeReleasePointerCapture(inkCanvasRef.current, canceledPointerId);
           redrawCanvases();
         }
 
@@ -1204,23 +1243,12 @@ export function StudyWorkspaceWhiteboard() {
     // If a palm touch started just before stylus contact, preempt and discard the stray touch
     if (pointerType === "pen" && activePointerIdRef.current !== null) {
       if (activePointerTypeRef.current === "touch") {
-        const canvas = inkCanvasRef.current;
-        if (canvas && typeof canvas.releasePointerCapture === "function") {
-          try {
-            if (
-              typeof canvas.hasPointerCapture !== "function" ||
-              canvas.hasPointerCapture(activePointerIdRef.current)
-            ) {
-              canvas.releasePointerCapture(activePointerIdRef.current);
-            }
-          } catch {
-            /* Ignore synthetic test pointer capture failures */
-          }
-        }
+        const canceledPointerId = activePointerIdRef.current;
         activePointerIdRef.current = null;
         activePointerTypeRef.current = null;
         activeStrokeRef.current = null;
         pinchRef.current = null;
+        safeReleasePointerCapture(inkCanvasRef.current, canceledPointerId);
       } else {
         return;
       }
@@ -1431,22 +1459,8 @@ export function StudyWorkspaceWhiteboard() {
 
     if (middlePanRef.current && middlePanRef.current.pointerId === pointerId) {
       middlePanRef.current = null;
-      const canvas = inkCanvasRef.current;
-      if (
-        canvas &&
-        typeof canvas.releasePointerCapture === "function" &&
-        e.pointerId !== undefined
-      ) {
-        try {
-          if (
-            typeof canvas.hasPointerCapture !== "function" ||
-            canvas.hasPointerCapture(pointerId)
-          ) {
-            canvas.releasePointerCapture(pointerId);
-          }
-        } catch {
-          /* Ignore synthetic test errors */
-        }
+      if (e.pointerId !== undefined) {
+        safeReleasePointerCapture(inkCanvasRef.current, pointerId);
       }
       return;
     }
@@ -1466,15 +1480,8 @@ export function StudyWorkspaceWhiteboard() {
     activePointerTypeRef.current = null;
     activeStrokeRef.current = null;
 
-    const canvas = inkCanvasRef.current;
-    if (canvas && typeof canvas.releasePointerCapture === "function" && e.pointerId !== undefined) {
-      try {
-        if (typeof canvas.hasPointerCapture !== "function" || canvas.hasPointerCapture(pointerId)) {
-          canvas.releasePointerCapture(pointerId);
-        }
-      } catch {
-        /* Ignore synthetic test / already-released capture errors */
-      }
+    if (e.pointerId !== undefined) {
+      safeReleasePointerCapture(inkCanvasRef.current, pointerId);
     }
 
     if (wasPen) {
@@ -1490,6 +1497,40 @@ export function StudyWorkspaceWhiteboard() {
       ? { ...completed, points: refineFreehandStroke(completed.points, completed.tool) }
       : completed;
 
+    updateActivePage((page) => ({
+      ...page,
+      strokes: [...page.strokes, finalized],
+      updatedAt: Date.now(),
+    }));
+    const pageId = boardStateRef.current.activePageId;
+    setRedoByPage((r) => (r[pageId]?.length ? { ...r, [pageId]: [] } : r));
+  };
+
+  // Deliberately separated from finishStroke: when switching from 1-finger touch to 2-finger pinch
+  // we call releasePointerCapture(), which synchronously fires lostpointercapture on real phones/iPads.
+  // Never remove contacts from activeTouchesRef or cancel pinchRef here.
+  const handleLostPointerCapture = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const pointerId = e.pointerId ?? 0;
+    if (middlePanRef.current && middlePanRef.current.pointerId === pointerId) {
+      middlePanRef.current = null;
+      return;
+    }
+    if (activePointerIdRef.current !== pointerId || pinchRef.current) return;
+    const wasPen = activePointerTypeRef.current === "pen" || e.pointerType === "pen";
+    const completed = activeStrokeRef.current;
+    activePointerIdRef.current = null;
+    activePointerTypeRef.current = null;
+    activeStrokeRef.current = null;
+    if (wasPen) {
+      lastPenUpAtRef.current = Date.now();
+    }
+    if (!completed || completed.points.length === 0) {
+      redrawCanvases();
+      return;
+    }
+    const finalized: WhiteboardStroke = boardState.smartSmoothing
+      ? { ...completed, points: refineFreehandStroke(completed.points, completed.tool) }
+      : completed;
     updateActivePage((page) => ({
       ...page,
       strokes: [...page.strokes, finalized],
@@ -1723,7 +1764,7 @@ export function StudyWorkspaceWhiteboard() {
           role="group"
           aria-label="أدوات التكبير والتصغير"
           data-testid="whiteboard-zoom-controls"
-          className="flex items-center gap-1 rounded-2xl border border-border/75 bg-card/90 p-1 shadow-sm"
+          className="flex shrink-0 items-center gap-1 rounded-2xl border border-border/75 bg-card/90 p-1 shadow-sm"
         >
           <button
             type="button"
@@ -1732,9 +1773,9 @@ export function StudyWorkspaceWhiteboard() {
             title="تصغير (-)"
             disabled={zoomPercent <= MIN_ZOOM * 100}
             onClick={handleZoomOut}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted/70 hover:text-foreground disabled:opacity-35"
+            className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted/70 hover:text-foreground disabled:opacity-35 sm:h-8 sm:w-8"
           >
-            <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <ZoomOut className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
           </button>
 
           <button
@@ -1743,7 +1784,7 @@ export function StudyWorkspaceWhiteboard() {
             aria-label="إعادة التكبير إلى 100%"
             title="إعادة التكبير إلى 100%"
             onClick={handleResetZoom}
-            className="inline-flex h-7 min-w-[3.1rem] items-center justify-center rounded-xl px-2 text-xs font-extrabold text-foreground tabular-nums transition hover:bg-muted/70 hover:text-primary"
+            className="inline-flex h-9 min-w-[3.3rem] touch-manipulation items-center justify-center rounded-xl px-2 text-xs font-extrabold text-foreground tabular-nums transition hover:bg-muted/70 hover:text-primary sm:h-8"
           >
             {zoomPercent}%
           </button>
@@ -1755,20 +1796,21 @@ export function StudyWorkspaceWhiteboard() {
             title="تكبير (+)"
             disabled={zoomPercent >= MAX_ZOOM * 100}
             onClick={handleZoomIn}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted/70 hover:text-foreground disabled:opacity-35"
+            className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted/70 hover:text-foreground disabled:opacity-35 sm:h-8 sm:w-8"
           >
-            <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+            <ZoomIn className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
           </button>
 
           <button
             type="button"
             data-testid="whiteboard-zoom-fit"
-            aria-label="ملاءمة الورقة للشاشة"
-            title="ملاءمة الورقة للشاشة"
+            aria-label="إعادة العرض"
+            title="إعادة العرض وملاءمة الورقة للشاشة"
             onClick={handleFitToScreen}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted/70 hover:text-primary"
+            className="inline-flex h-9 touch-manipulation items-center gap-1 whitespace-nowrap rounded-xl px-2 text-[11px] font-bold text-muted-foreground transition hover:bg-muted/70 hover:text-primary sm:h-8"
           >
-            <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>إعادة العرض</span>
           </button>
         </div>
       </div>
@@ -1841,7 +1883,8 @@ export function StudyWorkspaceWhiteboard() {
       {/* Canvas Viewport with Floating Text Box + Frosted Dock */}
       <div
         ref={stageRef}
-        className="studio-squircle relative min-h-[21rem] flex-1 overflow-hidden border border-border/80 shadow-inner sm:min-h-[26rem]"
+        data-testid="whiteboard-viewport"
+        className="studio-squircle relative min-h-[21rem] flex-1 touch-none overflow-hidden overscroll-none border border-border/80 shadow-inner sm:min-h-[26rem]"
       >
         <canvas
           ref={bgCanvasRef}
@@ -1864,7 +1907,7 @@ export function StudyWorkspaceWhiteboard() {
             }
           }}
           onPointerCancel={finishStroke}
-          onLostPointerCapture={finishStroke}
+          onLostPointerCapture={handleLostPointerCapture}
           onClick={() => {
             if (activeTool === "text" && textDraftRef.current) {
               textAreaRef.current?.focus({ preventScroll: true });
@@ -1898,7 +1941,7 @@ export function StudyWorkspaceWhiteboard() {
                 textAreaRef.current?.focus({ preventScroll: true });
               }
             }}
-            className="studio-glass absolute z-30 flex flex-col gap-2 rounded-2xl border border-primary/50 p-2.5 shadow-glow backdrop-blur-xl"
+            className="studio-glass absolute z-30 flex touch-auto flex-col gap-2 rounded-2xl border border-primary/50 p-2.5 shadow-glow backdrop-blur-xl"
             style={{
               left: `${textDraft.boxLeft}px`,
               top: `${textDraft.boxTop}px`,
@@ -1984,7 +2027,7 @@ export function StudyWorkspaceWhiteboard() {
         <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex justify-center">
           <div
             data-testid="whiteboard-dock"
-            className="studio-glass pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-3xl border border-border/85 px-3 py-2 shadow-glow sm:gap-3 sm:px-4"
+            className="studio-glass pointer-events-auto flex max-w-full touch-manipulation flex-wrap items-center justify-center gap-2 rounded-3xl border border-border/85 px-3 py-2 shadow-glow sm:gap-3 sm:px-4"
           >
             {/* Undo / Redo + Quick Text Tool */}
             <div className="flex items-center gap-1">

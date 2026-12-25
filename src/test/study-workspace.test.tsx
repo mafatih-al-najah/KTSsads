@@ -692,22 +692,28 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
     expect(readWhiteboardState().strokes[0]?.text).toBe("فيزياء السادس");
   });
 
-  it("supports real zoom controls (50%-200%), accurate sheet coordinate mapping when zoomed, and two-finger pinch-to-zoom", () => {
+  it("supports real zoom controls (50%-300%), accurate touch/pen drawing while zoomed, and real-browser two-finger pinch-zoom+pan", () => {
+    let now = 50_000;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => now);
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
-      left: 0,
-      top: 0,
-      right: 800,
-      bottom: 460,
+      left: 40,
+      top: 60,
+      right: 840,
+      bottom: 520,
       width: 800,
       height: 460,
-      x: 0,
-      y: 0,
+      x: 40,
+      y: 60,
       toJSON: () => ({}),
     } as DOMRect);
 
     render(<StudyWorkspaceWhiteboard />);
 
+    const viewport = screen.getByTestId("whiteboard-viewport");
     const canvas = screen.getByTestId("whiteboard-canvas");
+    expect(viewport.className).toContain("overflow-hidden");
+    expect(viewport.className).toContain("touch-none");
+    expect(canvas.className).toContain("touch-none");
 
     const zoomIn = screen.getByTestId("whiteboard-zoom-in");
     const zoomOut = screen.getByTestId("whiteboard-zoom-out");
@@ -715,47 +721,82 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
     const zoomFit = screen.getByTestId("whiteboard-zoom-fit");
 
     expect(zoomReset).toHaveTextContent("100%");
+    expect(zoomFit).toHaveTextContent("إعادة العرض");
 
-    // Zoom in to 200% (4 steps of 25%) and verify max clamp
-    fireEvent.click(zoomIn);
-    expect(zoomReset).toHaveTextContent("125%");
-    fireEvent.click(zoomIn);
-    fireEvent.click(zoomIn);
-    fireEvent.click(zoomIn);
-    expect(zoomReset).toHaveTextContent("200%");
+    // Zoom in to 300% (8 steps of 25%) and verify max clamp
+    for (let i = 0; i < 8; i += 1) {
+      fireEvent.click(zoomIn);
+    }
+    expect(zoomReset).toHaveTextContent("300%");
     expect(zoomIn).toBeDisabled();
 
-    // Draw at screen (400, 230) while zoomed 200% around center (400, 230):
-    // Since pivot is viewport center (sheet point 400, 230), screen (400, 230) MUST map back to sheet (400, 230)
-    // and screen (500, 330) MUST map to sheet (450, 280) (exact 1/2 screen delta, zero drift!)
+    // Draw with pen at viewport center (clientX: 440, clientY: 290 since rect.left=40, rect.top=60)
+    // While zoomed 300% around viewport center (400, 230), screen delta (+90, +60) => sheet delta (+30, +20)
     fireEvent.pointerDown(canvas, {
       pointerId: 50,
       button: 0,
       pointerType: "pen",
-      clientX: 400,
-      clientY: 230,
+      clientX: 440,
+      clientY: 290,
     });
     fireEvent.pointerMove(canvas, {
       pointerId: 50,
       pointerType: "pen",
-      clientX: 500,
-      clientY: 330,
+      clientX: 530,
+      clientY: 350,
     });
     fireEvent.pointerUp(canvas, {
       pointerId: 50,
       pointerType: "pen",
-      clientX: 500,
-      clientY: 330,
+      clientX: 530,
+      clientY: 350,
     });
 
-    const zoomedStroke = readWhiteboardState().strokes[0];
-    expect(zoomedStroke?.points[0]?.x).toBeCloseTo(400, 1);
-    expect(zoomedStroke?.points[0]?.y).toBeCloseTo(230, 1);
-    expect(zoomedStroke?.points[1]?.x).toBeCloseTo(450, 1);
-    expect(zoomedStroke?.points[1]?.y).toBeCloseTo(280, 1);
+    const penStroke = readWhiteboardState().strokes[0];
+    expect(penStroke?.points[0]?.x).toBeCloseTo(400, 1);
+    expect(penStroke?.points[0]?.y).toBeCloseTo(230, 1);
+    expect(penStroke?.points[1]?.x).toBeCloseTo(430, 1);
+    expect(penStroke?.points[1]?.y).toBeCloseTo(250, 1);
 
-    // Zoom out all the way to 50% clamp, then fit & reset back to 100%
-    for (let i = 0; i < 8; i += 1) {
+    // Advance past the 250ms post-pen cooldown, zoom to 250%, and verify direct single-finger touch drawing accuracy
+    now += 350;
+    fireEvent.click(zoomOut);
+    fireEvent.click(zoomOut);
+    expect(zoomReset).toHaveTextContent("250%");
+
+    fireEvent.pointerDown(canvas, {
+      pointerId: 51,
+      pointerType: "touch",
+      width: 44,
+      height: 44,
+      clientX: 440,
+      clientY: 290,
+    });
+    fireEvent.pointerMove(canvas, {
+      pointerId: 51,
+      pointerType: "touch",
+      width: 44,
+      height: 44,
+      clientX: 540,
+      clientY: 340,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 51,
+      pointerType: "touch",
+      clientX: 540,
+      clientY: 340,
+    });
+
+    const touchStroke = readWhiteboardState().strokes[1];
+    expect(touchStroke?.points[0]?.x).toBeCloseTo(400, 1);
+    expect(touchStroke?.points[0]?.y).toBeCloseTo(230, 1);
+    expect(touchStroke?.points[1]?.x).toBeCloseTo(440, 1);
+    expect(touchStroke?.points[1]?.y).toBeCloseTo(250, 1);
+
+    nowSpy.mockRestore();
+
+    // Zoom out all the way to 50% clamp, then Reset View back to 100%
+    for (let i = 0; i < 10; i += 1) {
       if (!(zoomOut as HTMLButtonElement).disabled) fireEvent.click(zoomOut);
     }
     expect(zoomReset).toHaveTextContent("50%");
@@ -764,42 +805,74 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
     fireEvent.click(zoomFit);
     expect(zoomReset).toHaveTextContent("100%");
 
-    // Two-finger pinch cancels accidental single-finger stroke and zooms smoothly
+    // Simulate real iPhone/Android/iPad releasePointerCapture -> synchronous lostpointercapture
+    // when a second finger lands during a 1-finger touch.
+    canvas.setPointerCapture = vi.fn();
+    canvas.hasPointerCapture = vi.fn().mockReturnValue(true);
+    canvas.releasePointerCapture = vi.fn((id: number) => {
+      fireEvent.lostPointerCapture(canvas, { pointerId: id, pointerType: "touch" });
+    });
+
     fireEvent.pointerDown(canvas, {
       pointerId: 60,
       pointerType: "touch",
-      clientX: 300,
-      clientY: 200,
+      clientX: 340,
+      clientY: 260,
     });
     fireEvent.pointerDown(canvas, {
       pointerId: 61,
       pointerType: "touch",
-      clientX: 500,
-      clientY: 200,
+      clientX: 540,
+      clientY: 260,
     });
-    // Spread fingers from distance 200 -> 300 (1.5x => 150%)
+    // Spread fingers from distance 200 -> 320 (1.6x => 160%) AND shift midpoint right (+60px pan)
     fireEvent.pointerMove(canvas, {
       pointerId: 61,
       pointerType: "touch",
-      clientX: 600,
-      clientY: 200,
+      clientX: 660,
+      clientY: 260,
     });
-    expect(zoomReset).toHaveTextContent("150%");
+    expect(zoomReset).toHaveTextContent("160%");
     fireEvent.pointerUp(canvas, {
       pointerId: 60,
       pointerType: "touch",
-      clientX: 300,
-      clientY: 200,
+      clientX: 340,
+      clientY: 260,
     });
     fireEvent.pointerUp(canvas, {
       pointerId: 61,
       pointerType: "touch",
-      clientX: 600,
-      clientY: 200,
+      clientX: 660,
+      clientY: 260,
     });
 
     // No accidental ink stroke was saved during the two-finger pinch gesture
-    expect(readWhiteboardState().strokes).toHaveLength(1);
+    expect(readWhiteboardState().strokes).toHaveLength(2);
+    // Midpoint moved from (440, 260) -> (500, 260) so sheet point (400, 200) is now under client (500, 260).
+    // Drawing a single-finger touch right at client (500, 260) MUST map back to sheet (400, 200) (zero offset!).
+    fireEvent.pointerDown(canvas, {
+      pointerId: 62,
+      pointerType: "touch",
+      clientX: 500,
+      clientY: 260,
+    });
+    fireEvent.pointerMove(canvas, {
+      pointerId: 62,
+      pointerType: "touch",
+      clientX: 580,
+      clientY: 340,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 62,
+      pointerType: "touch",
+      clientX: 580,
+      clientY: 340,
+    });
+    const afterPinchStroke = readWhiteboardState().strokes[2];
+    expect(afterPinchStroke?.points[0]?.x).toBeCloseTo(400, 1);
+    expect(afterPinchStroke?.points[0]?.y).toBeCloseTo(200, 1);
+    expect(afterPinchStroke?.points[1]?.x).toBeCloseTo(450, 1);
+    expect(afterPinchStroke?.points[1]?.y).toBeCloseTo(250, 1);
   });
 
   it("supports multi-page sheets (add, switch, isolate strokes, duplicate, delete) and migrates legacy single-page saves", () => {
