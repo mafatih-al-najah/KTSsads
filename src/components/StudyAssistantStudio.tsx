@@ -8,6 +8,8 @@ import {
   type CSSProperties,
   type DragEvent,
 } from "react";
+import katex from "katex";
+import "katex/dist/katex.min.css";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -42,9 +44,11 @@ import {
   createAssistantMessageId,
   createAssistantSessionId,
   deriveSessionTitle,
+  parseInlineSegments,
   parseMessageBlocks,
   readAssistantSessions,
   requestStudyAssistantReply,
+  sanitizeLatexFormula,
   saveAssistantSessions,
   STUDY_STARTER_CHIPS,
   type AssistantRuntimeMessage,
@@ -61,42 +65,126 @@ const STARTER_CHIP_ICONS: Record<string, typeof BookOpen> = {
   booklet: BookOpen,
 };
 
+const LATEX_MACRO_RE = /\\[a-zA-Z]+|[{}]|_\{|\^\{/;
+
+function MathFormula({ tex, display }: { tex: string; display: boolean }) {
+  const cleanTex = useMemo(() => sanitizeLatexFormula(tex), [tex]);
+  const html = useMemo(() => {
+    if (!cleanTex) return "";
+    try {
+      return katex.renderToString(cleanTex, {
+        displayMode: display,
+        throwOnError: false,
+        strict: "ignore",
+        trust: false,
+        maxSize: 20,
+        maxExpand: 500,
+        output: "htmlAndMathml",
+      });
+    } catch {
+      return "";
+    }
+  }, [cleanTex, display]);
+
+  if (!html) {
+    return (
+      <span
+        dir="ltr"
+        className={
+          display
+            ? "ai-math-display font-mono text-sm"
+            : "ai-math-inline font-mono text-[0.9em] tabular-nums"
+        }
+      >
+        {cleanTex}
+      </span>
+    );
+  }
+
+  if (display) {
+    return (
+      <div
+        dir="ltr"
+        className="ai-math-display"
+        // KaTeX output is generated locally with trust: false (no links, styles, or raw HTML allowed).
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
+  }
+
+  return (
+    <span
+      dir="ltr"
+      className="ai-math-inline"
+      // KaTeX output is generated locally with trust: false (no links, styles, or raw HTML allowed).
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
 function renderInlineFormatted(text: string) {
-  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
+  const segments = parseInlineSegments(text);
+  return segments.map((seg, idx) => {
+    if (seg.type === "math") {
+      return <MathFormula key={idx} tex={seg.value} display={false} />;
+    }
+    if (seg.type === "code") {
       return (
         <code
           key={idx}
-          dir="auto"
-          className="mx-0.5 rounded-md border border-border/75 bg-background/85 px-1.5 py-0.5 font-mono text-[0.86em] font-semibold text-primary tabular-nums"
+          dir="ltr"
+          className="mx-1 inline-block rounded-md border border-border/80 bg-background/90 px-1.5 py-0.5 font-mono text-[0.85em] font-semibold text-primary tabular-nums [unicode-bidi:isolate]"
         >
-          {part.slice(1, -1)}
+          {seg.value}
         </code>
       );
     }
-    if (part.startsWith("**") && part.endsWith("**") && part.length >= 4) {
+    if (seg.type === "bold") {
       return (
         <strong key={idx} className="font-extrabold text-foreground">
-          {part.slice(2, -2)}
+          {renderInlineFormatted(seg.value)}
         </strong>
       );
     }
-    return <span key={idx}>{part}</span>;
+    if (seg.type === "link") {
+      const hasArabicLabel = /[\u0600-\u06FF]/.test(seg.label);
+      return (
+        <Link
+          key={idx}
+          to={seg.href as never}
+          dir={hasArabicLabel ? "rtl" : "ltr"}
+          onClick={smoothScrollToTop}
+          className="ai-internal-link"
+        >
+          <span>{seg.label}</span>
+        </Link>
+      );
+    }
+    return <span key={idx}>{seg.value}</span>;
   });
 }
 
 function FormattedAssistantBody({ content }: { content: string }) {
   const blocks = parseMessageBlocks(content);
   return (
-    <div className="space-y-2.5 text-sm leading-relaxed sm:text-[15px]">
+    <div className="space-y-3 text-sm leading-relaxed sm:text-[15px]">
       {blocks.map((block, bIdx) => {
+        if (block.type === "math") {
+          return <MathFormula key={bIdx} tex={block.content} display />;
+        }
+
         if (block.type === "code") {
+          const isLatexFence =
+            (block.lang === "math" || block.lang === "latex" || block.lang === "tex") &&
+            LATEX_MACRO_RE.test(block.content);
+          if (isLatexFence) {
+            return <MathFormula key={bIdx} tex={block.content} display />;
+          }
           return (
             <div
               key={bIdx}
               dir="ltr"
-              className="overflow-x-auto rounded-2xl border border-border/80 bg-background/90 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-foreground shadow-inner tabular-nums sm:text-[13px]"
+              className="overflow-x-auto rounded-2xl border border-border/80 bg-background/90 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-foreground shadow-inner tabular-nums [unicode-bidi:isolate] sm:text-[13px]"
             >
               {block.lang ? (
                 <div className="mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
@@ -105,6 +193,62 @@ function FormattedAssistantBody({ content }: { content: string }) {
               ) : null}
               <pre className="whitespace-pre-wrap break-words font-mono">{block.content}</pre>
             </div>
+          );
+        }
+
+        if (block.type === "hr") {
+          return <hr key={bIdx} className="ai-divider" />;
+        }
+
+        if (block.type === "heading") {
+          const HeadingTag = block.level <= 2 ? "h3" : "h4";
+          return (
+            <HeadingTag
+              key={bIdx}
+              dir="auto"
+              className={
+                block.level <= 2
+                  ? "pt-1 font-display text-base font-black text-foreground sm:text-[17px]"
+                  : "pt-0.5 font-display text-sm font-extrabold text-primary sm:text-[15px]"
+              }
+            >
+              {renderInlineFormatted(block.content)}
+            </HeadingTag>
+          );
+        }
+
+        if (block.type === "quote") {
+          const quoteLines = block.content.split("\n");
+          return (
+            <blockquote key={bIdx} dir="auto" className="ai-blockquote space-y-1.5 text-sm">
+              {quoteLines.map((line, qIdx) => (
+                <p key={qIdx} className="whitespace-pre-wrap break-words tabular-nums">
+                  {renderInlineFormatted(line)}
+                </p>
+              ))}
+            </blockquote>
+          );
+        }
+
+        if (block.type === "list") {
+          const ListTag = block.ordered ? "ol" : "ul";
+          return (
+            <ListTag
+              key={bIdx}
+              className={`space-y-1.5 ps-5 text-foreground/95 ${
+                block.ordered ? "list-decimal" : "list-disc marker:text-primary"
+              }`}
+            >
+              {block.items.map((item, itemIdx) => (
+                <li
+                  key={itemIdx}
+                  dir="auto"
+                  className="whitespace-pre-wrap break-words leading-relaxed tabular-nums"
+                >
+                  {renderInlineFormatted(item)}
+                </li>
+              ))}
+            </ListTag>
           );
         }
 

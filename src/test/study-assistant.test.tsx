@@ -28,9 +28,16 @@ vi.mock("@tanstack/react-router", () => ({
 import { StudyAssistantStudio } from "@/components/StudyAssistantStudio";
 import { StudyAssistantWidget } from "@/components/StudyAssistantWidget";
 import { saveSoundEnabled } from "@/lib/action-sound";
-import { buildLiveSiteKnowledgeIndex, buildStudyAssistantSystemPrompt } from "@/lib/site-knowledge";
+import {
+  buildCompactStudyAssistantSystemPrompt,
+  buildLiveSiteKnowledgeIndex,
+  buildStudyAssistantSystemPrompt,
+  needsFullSiteKnowledge,
+} from "@/lib/site-knowledge";
 import {
   clearAllAssistantSessions,
+  isSafeInternalRoute,
+  parseInlineSegments,
   parseMessageBlocks,
   readAssistantSessions,
   saveAssistantHistory,
@@ -41,6 +48,7 @@ import {
   executeStudyAssistantFailover,
   handleStudyAssistantRequest,
   readProviderEnvConfig,
+  trimConversationContext,
   validateAssistantMessages,
 } from "@/lib/study-assistant-server";
 
@@ -273,5 +281,78 @@ describe("مساعد مفاتيح النجاح الذكي — /ai Frosted Studio
     mockPathname.current = "/ai";
     rerender(<StudyAssistantWidget />);
     expect(screen.queryByTestId("study-assistant-floating-btn")).toBeNull();
+  });
+
+  it("renders KaTeX math with LTR isolation, normalized blockquotes/dividers, high-contrast internal links, and optimizes prompt/context for speed", async () => {
+    // 1. Default fast model & context trimming
+    const defaults = readProviderEnvConfig({});
+    expect(defaults.geminiModels[0]).toBe("gemini-3.5-flash-lite");
+
+    const manyTurns = Array.from({ length: 12 }, (_, idx) => ({
+      role: (idx % 2 === 0 ? "user" : "assistant") as "user" | "assistant",
+      content: `رسالة ${idx + 1}`,
+      ...(idx === 0 ? { image: { mimeType: "image/jpeg" as const, data: "AAAA" } } : {}),
+    }));
+    const trimmed = trimConversationContext(manyTurns);
+    expect(trimmed).toHaveLength(8);
+    expect(trimmed.every((m) => !m.image)).toBe(true);
+
+    // 2. Lean prompt for pure science Q&A vs full catalog for site queries
+    expect(needsFullSiteKnowledge([{ content: "اشرح قانون فاراداي" }])).toBe(false);
+    expect(needsFullSiteKnowledge([{ content: "هل تتوفر ملزمة الفيزياء؟" }])).toBe(true);
+    expect(buildCompactStudyAssistantSystemPrompt().length).toBeLessThan(
+      buildStudyAssistantSystemPrompt().length / 3,
+    );
+
+    // 3. Safe internal link validation & inline parsing
+    expect(isSafeInternalRoute("/notes/teachers")).toBe(true);
+    expect(isSafeInternalRoute("//evil.com/notes")).toBe(false);
+    expect(isSafeInternalRoute("javascript:alert(1)")).toBe(false);
+
+    const inlineSegs = parseInlineSegments(
+      "راجع $I_{ind} = \\frac{\\varepsilon_{ind}}{R}$ عبر (/notes/teachers) و[الكتب](/books/arabic)",
+    );
+    expect(inlineSegs.some((s) => s.type === "math")).toBe(true);
+    expect(inlineSegs.some((s) => s.type === "link" && s.href === "/notes/teachers")).toBe(true);
+    expect(inlineSegs.some((s) => s.type === "link" && s.href === "/books/arabic")).toBe(true);
+
+    // 4. Block parsing strips orphan ">" markers and normalizes dividers & display math
+    const blocks = parseMessageBlocks(
+      ">\n> ملاحظة مهمة: زاوية $30^\\circ$\n---\n$$I_{ind} = \\frac{\\varepsilon_{ind}}{R} \\times \\sin 30^\\circ$$",
+    );
+    expect(blocks.map((b) => b.type)).toEqual(["quote", "hr", "math"]);
+
+    // 5. Renders KaTeX HTML inside LTR containers & clickable link chips in /ai Studio
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          reply:
+            "> قانون الحث الكهرومغناطيسي\n---\n$$\\varepsilon_{ind} = N \\times \\frac{\\Delta \\Phi}{\\Delta t}$$\nالتيار المحتث $I_{ind}$ عند زاوية $90^\\circ$ ومتوفر في /notes/teachers.",
+          provider: "gemini",
+          model: "gemini-3.5-flash-lite",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<StudyAssistantStudio />);
+    fireEvent.click(screen.getByTestId("starter-chip-law"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("assistant-message-assistant")).toBeInTheDocument();
+    });
+
+    const msgEl = screen.getByTestId("assistant-message-assistant");
+    expect(msgEl.querySelector("blockquote.ai-blockquote")).toBeInTheDocument();
+    expect(msgEl.querySelector("hr.ai-divider")).toBeInTheDocument();
+    const displayMath = msgEl.querySelector(".ai-math-display");
+    expect(displayMath).toHaveAttribute("dir", "ltr");
+    expect(displayMath?.querySelector(".katex")).toBeInTheDocument();
+    const inlineMath = msgEl.querySelector(".ai-math-inline");
+    expect(inlineMath).toHaveAttribute("dir", "ltr");
+    expect(inlineMath?.querySelector(".katex")).toBeInTheDocument();
+    const linkChip = msgEl.querySelector('a.ai-internal-link[href="/notes/teachers"]');
+    expect(linkChip).toBeInTheDocument();
   });
 });

@@ -1,7 +1,11 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { EdgeRateLimiter, extractClientIp } from "@/lib/security";
-import { buildStudyAssistantSystemPrompt } from "@/lib/site-knowledge";
+import {
+  buildCompactStudyAssistantSystemPrompt,
+  buildStudyAssistantSystemPrompt,
+  needsFullSiteKnowledge,
+} from "@/lib/site-knowledge";
 
 export type AssistantProviderId = "gemini" | "groq" | "openrouter";
 
@@ -29,17 +33,79 @@ export interface AssistantErrorPayload {
 
 const MAX_BODY_BYTES = 2_800_000;
 const MAX_IMAGE_BASE64_CHARS = 2_100_000;
+const MAX_CONTEXT_MESSAGES = 8;
+const GEMINI_TEXT_TIMEOUT_MS = 9_500;
+const GEMINI_VISION_TIMEOUT_MS = 16_000;
+const GROQ_TIMEOUT_MS = 9_500;
+const OPENROUTER_TIMEOUT_MS = 12_000;
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 const DEFAULT_IMAGE_PROMPT = "حلل هذه الصورة واشرح المسألة أو السؤال الموضح فيها خطوة بخطوة.";
+const COMPLEX_REASONING_RE = /(اشتق|برهن|أثبت|اثبت|معقد|مقارن|تحليل شامل|حل كامل بالتفصيل)/i;
 
 const assistantRateLimiter = new EdgeRateLimiter(25, 60_000, 2000);
 
-let cachedSystemPrompt: string | null = null;
-function getSystemPrompt(): string {
-  if (!cachedSystemPrompt) {
-    cachedSystemPrompt = buildStudyAssistantSystemPrompt();
+let cachedFullSystemPrompt: string | null = null;
+let cachedCompactSystemPrompt: string | null = null;
+const geminiClientCache = new Map<string, GoogleGenAI>();
+
+function getGeminiClient(apiKey: string): GoogleGenAI {
+  const existing = geminiClientCache.get(apiKey);
+  if (existing) return existing;
+  const created = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+  });
+  if (geminiClientCache.size >= 4) {
+    geminiClientCache.clear();
   }
-  return cachedSystemPrompt;
+  geminiClientCache.set(apiKey, created);
+  return created;
+}
+
+function getSystemPrompt(useFullSiteKnowledge: boolean): string {
+  if (useFullSiteKnowledge) {
+    if (!cachedFullSystemPrompt) {
+      cachedFullSystemPrompt = buildStudyAssistantSystemPrompt();
+    }
+    return cachedFullSystemPrompt;
+  }
+  if (!cachedCompactSystemPrompt) {
+    cachedCompactSystemPrompt = buildCompactStudyAssistantSystemPrompt();
+  }
+  return cachedCompactSystemPrompt;
+}
+
+/**
+ * Caps conversation history to the latest turns and retains image attachments
+ * only on the newest user turn to minimize token bloat and request latency.
+ */
+export function trimConversationContext(messages: AssistantChatMessage[]): AssistantChatMessage[] {
+  const recent = messages.slice(-MAX_CONTEXT_MESSAGES);
+  const lastIdx = recent.length - 1;
+  return recent.map((msg, idx) =>
+    msg.image && idx !== lastIdx ? { role: msg.role, content: msg.content } : msg,
+  );
+}
+
+function resolveThinkingLevel(
+  model: string,
+  hasVisionAttachment: boolean,
+  messages: AssistantChatMessage[],
+): "minimal" | "low" | undefined {
+  const m = model.toLowerCase();
+  const lastUserText = messages[messages.length - 1]?.content ?? "";
+  const needsMoreCare = hasVisionAttachment || COMPLEX_REASONING_RE.test(lastUserText);
+
+  if (m === "gemini-3.5-flash-lite") {
+    return needsMoreCare ? "low" : "minimal";
+  }
+  if (m === "gemini-helium") {
+    return needsMoreCare ? "low" : "minimal";
+  }
+  if (m.startsWith("gemini-4-") || m.startsWith("gemini-3")) {
+    return "low";
+  }
+  return undefined;
 }
 
 /**
@@ -121,8 +187,8 @@ export interface ProviderEnvConfig {
 export function readProviderEnvConfig(
   env: Record<string, string | undefined> = process.env,
 ): ProviderEnvConfig {
-  const geminiPrimary = env["GEMINI_MODEL"]?.trim() || "gemini-helium";
-  const geminiFallback = env["GEMINI_FALLBACK_MODEL"]?.trim() || "gemini-3.5-flash-lite";
+  const geminiPrimary = env["GEMINI_MODEL"]?.trim() || "gemini-3.5-flash-lite";
+  const geminiFallback = env["GEMINI_FALLBACK_MODEL"]?.trim() || "gemini-helium";
   const groqPrimary = env["GROQ_MODEL"]?.trim() || "openai/gpt-oss-120b";
   const groqFallback = env["GROQ_FALLBACK_MODEL"]?.trim() || "qwen/qwen3-8-27b";
 
@@ -186,16 +252,33 @@ function buildGeminiUserParts(msg: AssistantChatMessage): GeminiContentPart[] {
   return parts;
 }
 
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new ProviderAttemptError(`${label} timed out after ${timeoutMs}ms`, 504, false));
+    }, timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
 async function callGeminiProvider(
   apiKey: string,
   model: string,
   messages: AssistantChatMessage[],
   systemInstruction: string,
 ): Promise<string> {
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { "User-Agent": "aistudio-build" } },
-  });
+  const ai = getGeminiClient(apiKey);
+  const hasVision = messages.some((msg) => Boolean(msg.image));
+  const thinkingLevel = resolveThinkingLevel(model, hasVision, messages);
 
   const singleMessage = messages.length === 1 ? messages[0] : null;
   const inputSteps = singleMessage
@@ -214,12 +297,18 @@ async function callGeminiProvider(
             },
       );
 
-  const interaction = await ai.interactions.create({
-    model,
-    input: inputSteps,
-    system_instruction: systemInstruction,
-    store: false,
-  });
+  const timeoutMs = hasVision ? GEMINI_VISION_TIMEOUT_MS : GEMINI_TEXT_TIMEOUT_MS;
+  const interaction = await withTimeout(
+    ai.interactions.create({
+      model,
+      input: inputSteps,
+      system_instruction: systemInstruction,
+      ...(thinkingLevel ? { generation_config: { thinking_level: thinkingLevel } } : {}),
+      store: false,
+    }),
+    timeoutMs,
+    `Gemini (${model})`,
+  );
 
   const text = interaction.output_text?.trim();
   if (!text) {
@@ -242,6 +331,7 @@ async function callOpenAICompatibleProvider(options: {
   model: string;
   messages: AssistantChatMessage[];
   systemInstruction: string;
+  timeoutMs?: number;
   extraHeaders?: Record<string, string>;
 }): Promise<string> {
   const response = await fetch(options.endpoint, {
@@ -257,10 +347,10 @@ async function callOpenAICompatibleProvider(options: {
         { role: "system", content: options.systemInstruction },
         ...options.messages.map((m) => ({ role: m.role, content: m.content })),
       ],
-      temperature: 0.35,
-      max_tokens: 1600,
+      temperature: 0.3,
+      max_tokens: 1200,
     }),
-    signal: AbortSignal.timeout(22_000),
+    signal: AbortSignal.timeout(options.timeoutMs ?? GROQ_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -294,10 +384,12 @@ export async function executeStudyAssistantFailover(
   | { ok: false; status: 429 | 503; error: AssistantErrorPayload }
 > {
   const cfg = deps.envConfig ?? readProviderEnvConfig();
-  const systemInstruction = deps.systemInstruction ?? getSystemPrompt();
+  const contextMessages = trimConversationContext(messages);
+  const systemInstruction =
+    deps.systemInstruction ?? getSystemPrompt(needsFullSiteKnowledge(contextMessages));
   const runGemini = deps.callGemini ?? callGeminiProvider;
   const runOpenAI = deps.callOpenAICompatible ?? callOpenAICompatibleProvider;
-  const hasVisionAttachment = messages.some((msg) => Boolean(msg.image));
+  const hasVisionAttachment = contextMessages.some((msg) => Boolean(msg.image));
 
   let sawAnyConfiguredKey = false;
   let sawRateLimit = false;
@@ -307,7 +399,7 @@ export async function executeStudyAssistantFailover(
     sawAnyConfiguredKey = true;
     for (const model of cfg.geminiModels) {
       try {
-        const reply = await runGemini(cfg.geminiApiKey, model, messages, systemInstruction);
+        const reply = await runGemini(cfg.geminiApiKey, model, contextMessages, systemInstruction);
         return { ok: true, data: { reply, provider: "gemini", model } };
       } catch (err) {
         const info = classifyErrorStatus(err);
@@ -363,8 +455,9 @@ export async function executeStudyAssistantFailover(
           endpoint: "https://api.groq.com/openai/v1/chat/completions",
           apiKey: cfg.groqApiKey,
           model,
-          messages,
+          messages: contextMessages,
           systemInstruction,
+          timeoutMs: GROQ_TIMEOUT_MS,
         });
         return { ok: true, data: { reply, provider: "groq", model } };
       } catch (err) {
@@ -385,8 +478,9 @@ export async function executeStudyAssistantFailover(
         endpoint: "https://openrouter.ai/api/v1/chat/completions",
         apiKey: cfg.openrouterApiKey,
         model: cfg.openrouterModel,
-        messages,
+        messages: contextMessages,
         systemInstruction,
+        timeoutMs: OPENROUTER_TIMEOUT_MS,
         extraHeaders: {
           "HTTP-Referer": cfg.siteReferer,
           "X-Title": "Mafateeh Al-Najah Study Assistant",

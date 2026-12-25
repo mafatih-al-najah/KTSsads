@@ -365,12 +365,261 @@ export async function compressImageForStudyAssistant(file: Blob): Promise<Compre
   }
 }
 
+export const MAX_REQUEST_MESSAGES = 8;
+
 export type MessageBlock =
-  { type: "code"; content: string; lang: string } | { type: "text"; content: string };
+  | { type: "code"; content: string; lang: string }
+  | { type: "math"; content: string }
+  | { type: "heading"; level: 1 | 2 | 3 | 4; content: string }
+  | { type: "quote"; content: string }
+  | { type: "hr" }
+  | { type: "list"; ordered: boolean; items: string[] }
+  | { type: "text"; content: string };
+
+export type InlineSegment =
+  | { type: "text"; value: string }
+  | { type: "bold"; value: string }
+  | { type: "code"; value: string }
+  | { type: "math"; value: string }
+  | { type: "link"; href: string; label: string };
+
+const SAFE_INTERNAL_ROUTE_RE =
+  /^\/(?:notes|books|ai|suggestions|excellence|minimums|tips|partners|about|announcements|contact|search|correctors)(?:\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=-]*)?$/;
+
+export function isSafeInternalRoute(rawHref: string): boolean {
+  const href = rawHref.trim();
+  if (!href.startsWith("/") || href.startsWith("//")) return false;
+  if (/[<>"'\\\s]/.test(href)) return false;
+  return SAFE_INTERNAL_ROUTE_RE.test(href);
+}
 
 /**
- * Splits assistant response safely into plain text paragraphs and fenced code/formula blocks
- * without using raw HTML injection.
+ * Strips stray control characters from a LaTeX expression before passing it to KaTeX.
+ */
+export function sanitizeLatexFormula(raw: string): string {
+  let cleaned = "";
+  for (let i = 0; i < raw.length; i += 1) {
+    const code = raw.charCodeAt(i);
+    if (code <= 8 || code === 11 || code === 12 || (code >= 14 && code <= 31) || code === 127) {
+      continue;
+    }
+    cleaned += raw[i];
+  }
+  return cleaned.trim().slice(0, 1200);
+}
+
+/**
+ * Normalizes trailing punctuation attached to bare internal routes (e.g. `/notes/teachers،`).
+ */
+function splitTrailingPathPunctuation(path: string): { clean: string; trailing: string } {
+  const match = path.match(/^(\/[A-Za-z0-9._~/-]*?)([.,،؛;:!؟?)\]]*)$/);
+  if (!match) return { clean: path, trailing: "" };
+  return { clean: match[1] ?? path, trailing: match[2] ?? "" };
+}
+
+/**
+ * Parses inline markdown safely into React-renderable segments:
+ * - Inline LaTeX math (`$...$` and `\(...\)`)
+ * - Inline code (`` `...` ``)
+ * - Bold (`**...**`)
+ * - Markdown internal links (`[label](/notes/...)`)
+ * - Bare internal site paths (`/notes/teachers`, `/books/arabic`, `/suggestions`, `/ai`, ...)
+ */
+export function parseInlineSegments(text: string): InlineSegment[] {
+  const segments: InlineSegment[] = [];
+  const tokenRe =
+    /(\\\([\s\S]+?\\\)|\$(?!\s)(?:\\.|[^$\n])+?(?<!\s)\$|`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\(\/(?:notes|books|ai|suggestions|excellence|minimums|tips|partners|about|announcements|contact|search|correctors)(?:\/[^\s)"'<>]*)?\)|(?<![A-Za-z0-9_:/])\/(?:notes|books|ai|suggestions|excellence|minimums|tips|partners|about|announcements|contact|search|correctors)(?:\/[A-Za-z0-9._~/-]*)?)/g;
+
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = tokenRe.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      segments.push({ type: "text", value: text.slice(lastIndex, match.index) });
+    }
+
+    const token = match[0] ?? "";
+    if (token.startsWith("\\(") && token.endsWith("\\)") && token.length > 4) {
+      segments.push({ type: "math", value: token.slice(2, -2) });
+    } else if (token.startsWith("$") && token.endsWith("$") && token.length > 2) {
+      const inner = token.slice(1, -1);
+      // Skip likely standalone currency values like "$50" or "$1,200"
+      if (/^\d[\d,.]*$/.test(inner.trim())) {
+        segments.push({ type: "text", value: token });
+      } else {
+        segments.push({ type: "math", value: inner });
+      }
+    } else if (token.startsWith("`") && token.endsWith("`") && token.length >= 2) {
+      const inner = token.slice(1, -1).trim();
+      if (isSafeInternalRoute(inner)) {
+        segments.push({ type: "link", href: inner, label: inner });
+      } else {
+        segments.push({ type: "code", value: token.slice(1, -1) });
+      }
+    } else if (token.startsWith("**") && token.endsWith("**") && token.length >= 4) {
+      segments.push({ type: "bold", value: token.slice(2, -2) });
+    } else if (token.startsWith("[")) {
+      const linkMatch = token.match(/^\[([^\]\n]+)\]\((\/[^)\s]+)\)$/);
+      if (linkMatch && linkMatch[1] && linkMatch[2] && isSafeInternalRoute(linkMatch[2])) {
+        segments.push({ type: "link", label: linkMatch[1].trim(), href: linkMatch[2].trim() });
+      } else {
+        segments.push({ type: "text", value: token });
+      }
+    } else if (token.startsWith("/")) {
+      const { clean, trailing } = splitTrailingPathPunctuation(token);
+      if (isSafeInternalRoute(clean)) {
+        segments.push({ type: "link", href: clean, label: clean });
+        if (trailing) segments.push({ type: "text", value: trailing });
+      } else {
+        segments.push({ type: "text", value: token });
+      }
+    } else {
+      segments.push({ type: "text", value: token });
+    }
+
+    lastIndex = tokenRe.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    segments.push({ type: "text", value: text.slice(lastIndex) });
+  }
+
+  return segments;
+}
+
+function parsePlainSegmentIntoBlocks(chunk: string, out: MessageBlock[]): void {
+  const lines = chunk.replace(/\r\n/g, "\n").split("\n");
+  let i = 0;
+
+  while (i < lines.length) {
+    const rawLine = lines[i] ?? "";
+    const trimmed = rawLine.trim();
+
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    // Drop stray orphan blockquote markers like ">" alone on a line
+    if (/^>+$/.test(trimmed)) {
+      i += 1;
+      continue;
+    }
+
+    // Horizontal divider (`---`, `***`, `___`)
+    if (/^(?:---+|\*\*\*+|___+)$/.test(trimmed)) {
+      if (out[out.length - 1]?.type !== "hr") {
+        out.push({ type: "hr" });
+      }
+      i += 1;
+      continue;
+    }
+
+    // Heading (`# ...` .. `#### ...`)
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch && headingMatch[1] && headingMatch[2]) {
+      const level = Math.min(4, headingMatch[1].length) as 1 | 2 | 3 | 4;
+      out.push({ type: "heading", level, content: headingMatch[2].trim() });
+      i += 1;
+      continue;
+    }
+
+    // Blockquote lines (`> ...`), normalized cleanly into a single quote block
+    if (/^>\s?/.test(trimmed)) {
+      const quoteLines: string[] = [];
+      while (i < lines.length) {
+        const qTrim = (lines[i] ?? "").trim();
+        if (!/^>\s?/.test(qTrim)) break;
+        const stripped = qTrim.replace(/^>+\s?/, "").trim();
+        if (stripped) quoteLines.push(stripped);
+        i += 1;
+      }
+      if (quoteLines.length > 0) {
+        out.push({ type: "quote", content: quoteLines.join("\n") });
+      }
+      continue;
+    }
+
+    // Unordered bullet list (`- ...`, `* ...`, `• ...`)
+    if (/^(?:[-*•])\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length) {
+        const lTrim = (lines[i] ?? "").trim();
+        if (!/^(?:[-*•])\s+/.test(lTrim)) break;
+        const item = lTrim.replace(/^(?:[-*•])\s+/, "").trim();
+        if (item) items.push(item);
+        i += 1;
+      }
+      if (items.length > 0) {
+        out.push({ type: "list", ordered: false, items });
+      }
+      continue;
+    }
+
+    // Ordered list (`1. ...` or `1) ...`)
+    if (/^\d+[.)]\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length) {
+        const lTrim = (lines[i] ?? "").trim();
+        if (!/^\d+[.)]\s+/.test(lTrim)) break;
+        const item = lTrim.replace(/^\d+[.)]\s+/, "").trim();
+        if (item) items.push(item);
+        i += 1;
+      }
+      if (items.length > 0) {
+        out.push({ type: "list", ordered: true, items });
+      }
+      continue;
+    }
+
+    // Regular paragraph lines grouped until the next structural block or blank line
+    const paraLines: string[] = [];
+    while (i < lines.length) {
+      const pTrim = (lines[i] ?? "").trim();
+      if (
+        !pTrim ||
+        /^>+$/.test(pTrim) ||
+        /^(?:---+|\*\*\*+|___+)$/.test(pTrim) ||
+        /^(#{1,4})\s+/.test(pTrim) ||
+        /^>\s?/.test(pTrim) ||
+        /^(?:[-*•])\s+/.test(pTrim) ||
+        /^\d+[.)]\s+/.test(pTrim)
+      ) {
+        break;
+      }
+      paraLines.push(pTrim);
+      i += 1;
+    }
+    if (paraLines.length > 0) {
+      out.push({ type: "text", content: paraLines.join("\n") });
+    }
+  }
+}
+
+function parseMathAndMarkdownSegment(chunk: string, out: MessageBlock[]): void {
+  const displayMathRe = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = displayMathRe.exec(chunk)) !== null) {
+    if (match.index > lastIndex) {
+      parsePlainSegmentIntoBlocks(chunk.slice(lastIndex, match.index), out);
+    }
+    const formula = sanitizeLatexFormula(match[1] ?? match[2] ?? "");
+    if (formula) {
+      out.push({ type: "math", content: formula });
+    }
+    lastIndex = displayMathRe.lastIndex;
+  }
+
+  if (lastIndex < chunk.length) {
+    parsePlainSegmentIntoBlocks(chunk.slice(lastIndex), out);
+  }
+}
+
+/**
+ * Splits assistant response safely into fenced code blocks, display LaTeX math,
+ * headings, blockquotes, dividers, lists, and text paragraphs without raw HTML injection.
  */
 export function parseMessageBlocks(content: string): MessageBlock[] {
   const blocks: MessageBlock[] = [];
@@ -381,7 +630,7 @@ export function parseMessageBlocks(content: string): MessageBlock[] {
   while ((match = fenceRegex.exec(content)) !== null) {
     if (match.index > lastIndex) {
       const before = content.slice(lastIndex, match.index).trim();
-      if (before) blocks.push({ type: "text", content: before });
+      if (before) parseMathAndMarkdownSegment(before, blocks);
     }
     const lang = (match[1] ?? "").trim();
     const codeBody = (match[2] ?? "").replace(/^\n+|\n+$/g, "");
@@ -393,7 +642,7 @@ export function parseMessageBlocks(content: string): MessageBlock[] {
 
   if (lastIndex < content.length) {
     const trailing = content.slice(lastIndex).trim();
-    if (trailing) blocks.push({ type: "text", content: trailing });
+    if (trailing) parseMathAndMarkdownSegment(trailing, blocks);
   }
 
   if (blocks.length === 0 && content.trim()) {
@@ -415,10 +664,11 @@ export async function requestStudyAssistantReply(
   signal?: AbortSignal,
 ): Promise<AssistantApiResponse> {
   try {
-    const payloadMessages = messages.slice(-14).map((m) => ({
+    const payloadMessages = messages.slice(-MAX_REQUEST_MESSAGES).map((m, idx, arr) => ({
       role: m.role,
       content: m.content,
-      ...(m.role === "user" && m.image ? { image: m.image } : {}),
+      // Only attach image bytes for the latest user turn to keep repeat requests fast and lean.
+      ...(m.role === "user" && m.image && idx === arr.length - 1 ? { image: m.image } : {}),
     }));
     const response = await fetch("/api/study-assistant", {
       method: "POST",
