@@ -997,6 +997,188 @@
   }
 }
 
+/* ====== إطار البطاقة الماسي المشطوف (RTL Chamfered Diamond Card Frame) ====== */
+.diamond-frame-card {
+  --card-cut: 15px;
+  --card-cut-sm: 8px;
+  --c-tr: var(--card-cut);
+  --c-bl: var(--card-cut);
+  --c-tl: var(--card-cut-sm);
+  --c-br: var(--card-cut-sm);
+  --diamond-border: color-mix(in oklab, var(--border) 74%, var(--primary) 26%);
+  --diamond-bg: color-mix(in oklab, var(--card) 92%, transparent);
+  --diamond-shadow: 0 10px 24px -16px color-mix(in oklab, var(--violet) 26%, rgba(11, 21, 40, 0.16));
+
+  border-radius: 0 !important;
+  border: 1px solid var(--diamond-border);
+  background-color: transparent !important;
+  background-origin: border-box !important;
+  background-clip: border-box !important;
+  background-image:
+    linear-gradient(
+      to bottom left,
+      var(--diamond-border) calc(50% + 1.05px),
+      transparent calc(50% + 1.6px)
+    ),
+    linear-gradient(
+      to top right,
+      var(--diamond-border) calc(50% + 1.05px),
+      transparent calc(50% + 1.6px)
+    ),
+    linear-gradient(
+      to bottom right,
+      var(--diamond-border) calc(50% + 1.05px),
+      transparent calc(50% + 1.6px)
+    ),
+    linear-gradient(
+      to top left,
+      var(--diamond-border) calc(50% + 1.05px),
+      transparent calc(50% + 1.6px)
+    ),
+    linear-gradient(135deg, var(--diamond-bg), var(--diamond-bg)) !important;
+  background-position:
+    top right,
+    bottom left,
+    top left,
+    bottom right,
+    center !important;
+  background-size:
+    var(--c-tr) var(--c-tr),
+    var(--c-bl) var(--c-bl),
+    var(--c-tl) var(--c-tl),
+    var(--c-br) var(--c-br),
+    100% 100% !important;
+  background-repeat: no-repeat !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(10px) saturate(1.18);
+  -webkit-backdrop-filter: blur(10px) saturate(1.18);
+  clip-path: polygon(
+    var(--c-tl) 0,
+    calc(100% - var(--c-tr)) 0,
+    100% var(--c-tr),
+    100% calc(100% - var(--c-br)),
+    calc(100% - var(--c-br)) 100%,
+    var(--c-bl) 100%,
+    0 calc(100% - var(--c-bl)),
+    0 var(--c-tl)
+  );
+  filter: drop-shadow(var(--diamond-shadow));
+  transition:
+    transform 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease,
+    filter 250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (min-width: 640px) {
+  .diamond-frame-card {
+    --card-cut: 24px;
+    --card-cut-sm: 12px;
+  }
+}
+
+.diamond-frame-card.diamond-frame-card-sm {
+  --card-cut: 12px;
+  --card-cut-sm: 6px;
+}
+
+.diamond-frame-card.diamond-frame-card-brand {
+  --diamond-border: color-mix(in oklab, var(--accent) 44%, var(--primary) 42%);
+  --diamond-shadow: 0 14px 30px -16px color-mix(in oklab, var(--violet) 42%, rgba(11, 21, 40, 0.28));
+  background-image:
+    linear-gradient(
+      to bottom left,
+      var(--diamond-border) calc(50% + 1.05px),
+      transparent calc(50% + 1.6px)
+    ),
+    linear-gradient(
+      to top right,
+      var(--diamond-border) calc(50% + 1.05px),
+      transparent calc(50% + 1.6px)
+    ),
+    linear-gradient(
+      to bottom right,
+      var(--diamond-border) calc(50% + 1.05px),
+      transparent calc(50% + 1.6px)
+    ),
+    linear-gradient(
+      to top left,
+      var(--diamond-border) calc(50% + 1.05px),
+      transparent calc(50% + 1.6px)
+    ),
+    var(--gradient-brand) !important;
+}
+
+.diamond-frame-card.diamond-frame-card-soft {
+  --diamond-bg: color-mix(in oklab, var(--background) 88%, transparent);
+}
+
+.diamond-frame-card[aria-selected="true"],
+.diamond-frame-card[aria-pressed="true"] {
+  --diamond-border: color-mix(in oklab, var(--primary) 72%, var(--accent) 28%);
+  --diamond-bg: color-mix(in oklab, var(--secondary) 82%, transparent);
+}
+
+.dark .diamond-frame-card {
+  --diamond-border: color-mix(in oklab, var(--border) 66%, var(--accent) 34%);
+  --diamond-bg: color-mix(in oklab, var(--card) 90%, transparent);
+  --diamond-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.56);
+}
+
+.dark .diamond-frame-card.diamond-frame-card-brand {
+  --diamond-border: color-mix(in oklab, var(--accent) 48%, var(--primary) 40%);
+  --diamond-shadow: 0 16px 34px -14px color-mix(in oklab, var(--violet) 46%, rgba(0, 0, 0, 0.62));
+}
+
+.dark .diamond-frame-card[aria-selected="true"],
+.dark .diamond-frame-card[aria-pressed="true"] {
+  --diamond-border: color-mix(in oklab, var(--accent) 62%, var(--primary) 38%);
+  --diamond-bg: color-mix(in oklab, var(--secondary) 84%, transparent);
+}
+
+/* Disable rectangular card-glow ring so sharp corners never peek behind chamfered edges */
+.diamond-frame-card.card-glow::before {
+  display: none !important;
+}
+
+@media (hover: hover) {
+  .diamond-frame-card:hover {
+    --diamond-border: color-mix(in oklab, var(--primary) 72%, var(--accent) 28%);
+    --diamond-shadow: 0 16px 34px -14px
+      color-mix(in oklab, var(--violet) 38%, rgba(11, 21, 40, 0.2));
+  }
+
+  .dark .diamond-frame-card:hover {
+    --diamond-border: color-mix(in oklab, var(--accent) 62%, var(--primary) 38%);
+    --diamond-shadow: 0 18px 36px -14px color-mix(in oklab, var(--violet) 46%, rgba(0, 0, 0, 0.64));
+  }
+
+  .diamond-frame-card.diamond-frame-card-brand:hover {
+    --diamond-border: color-mix(in oklab, var(--accent) 78%, white 22%);
+  }
+}
+
+.diamond-frame-card:active,
+.diamond-frame-card[data-tapping="true"],
+.diamond-frame-card:focus-visible {
+  --diamond-border: var(--primary);
+}
+
+.dark .diamond-frame-card:focus-visible {
+  --diamond-border: color-mix(in oklab, var(--accent) 80%, var(--primary) 20%);
+}
+
+/* Keep the inner chamfered frost rim cleanly inset along the flat top edge */
+.diamond-frame-card .card-hover-hairline {
+  inset-inline: max(var(--c-tl), var(--c-tr));
+  top: 0;
+}
+
+.diamond-frame-card.card-lift:hover,
+.diamond-frame-card.card-lift:active,
+.diamond-frame-card.card-lift[data-tapping="true"] {
+  box-shadow: none !important;
+}
+
 /* ====== حاويات الأيقونات المعينية الناعمة (Soft Diamond Icon Frames) ====== */
 .soft-diamond-slot {
   isolation: isolate;

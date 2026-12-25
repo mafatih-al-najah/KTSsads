@@ -69,7 +69,7 @@ function AboutPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   data-tactile="true"
-                  className="card-lift card-glow studio-squircle group/card relative flex min-h-[10rem] flex-col items-start justify-between gap-4 border border-border/80 bg-background/85 p-5 text-right sm:p-6"
+                  className="diamond-frame-card diamond-frame-card-soft card-lift card-glow studio-squircle group/card relative flex min-h-[10rem] flex-col items-start justify-between gap-4 border border-border/80 bg-background/85 p-5 text-right sm:p-6"
                 >
                   <div className="flex w-full items-center justify-between gap-3">
                     <SoftDiamondBadge variant="brand" size="lg">
@@ -98,7 +98,7 @@ function AboutPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   data-tactile="true"
-                  className="card-lift card-glow studio-squircle group/card relative flex min-h-[10rem] flex-col items-start justify-between gap-4 border border-border/80 bg-background/85 p-5 text-right sm:p-6"
+                  className="diamond-frame-card diamond-frame-card-soft card-lift card-glow studio-squircle group/card relative flex min-h-[10rem] flex-col items-start justify-between gap-4 border border-border/80 bg-background/85 p-5 text-right sm:p-6"
                 >
                   <div className="flex w-full items-center justify-between gap-3">
                     <SoftDiamondBadge variant="secondary" size="lg">

@@ -69,7 +69,7 @@ function IndicatedChapterPage() {
                   }}
                   data-tactile="true"
                   onClick={smoothScrollToTop}
-                  className="card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-32 items-center gap-4 border border-border/80 p-6 shadow-sm"
+                  className="diamond-frame-card card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-32 items-center gap-4 border border-border/80 p-6 shadow-sm"
                   style={{ animationDelay: `${index * 60}ms` }}
                 >
                   <SoftDiamondBadge variant="secondary" size="lg">

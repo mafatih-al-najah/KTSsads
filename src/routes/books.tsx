@@ -23,7 +23,7 @@ function BooksPage() {
             to="/books/arabic"
             data-tactile="true"
             onClick={smoothScrollToTop}
-            className="card-lift card-glow rise studio-glass studio-card-asym-a group relative flex w-full flex-col items-center border border-border/80 p-10 text-center shadow-sm"
+            className="diamond-frame-card card-lift card-glow rise studio-glass studio-card-asym-a group relative flex w-full flex-col items-center border border-border/80 p-10 text-center shadow-sm"
           >
             <WinterFrostRim align="right" />
             <SoftDiamondBadge variant="brand" size="2xl">
@@ -45,7 +45,7 @@ function BooksPage() {
             to="/books/excellence"
             data-tactile="true"
             onClick={smoothScrollToTop}
-            className="card-lift card-glow rise studio-glass studio-squircle group relative flex w-full flex-col items-center border border-border/80 p-10 text-center shadow-sm"
+            className="diamond-frame-card card-lift card-glow rise studio-glass studio-squircle group relative flex w-full flex-col items-center border border-border/80 p-10 text-center shadow-sm"
             style={{ animationDelay: "80ms" }}
           >
             <WinterFrostRim align="center" />
@@ -70,7 +70,7 @@ function BooksPage() {
             to="/notes/indicated"
             data-tactile="true"
             onClick={smoothScrollToTop}
-            className="card-lift card-glow rise studio-glass studio-card-asym-b group relative flex w-full flex-col items-center border border-border/80 p-10 text-center shadow-sm"
+            className="diamond-frame-card card-lift card-glow rise studio-glass studio-card-asym-b group relative flex w-full flex-col items-center border border-border/80 p-10 text-center shadow-sm"
             style={{ animationDelay: "160ms" }}
           >
             <WinterFrostRim align="left" />

@@ -44,7 +44,7 @@ function StudyPartnersPage() {
               target="_blank"
               rel="noopener noreferrer"
               data-tactile="true"
-              className="grain card-lift tilt-surface tilt-sheen studio-shell rise group relative flex flex-col items-start justify-between gap-6 border border-primary/40 bg-brand p-8 text-primary-foreground shadow-glow sm:col-span-3 sm:flex-row sm:items-center sm:p-10"
+              className="diamond-frame-card diamond-frame-card-brand grain card-lift tilt-surface tilt-sheen studio-shell rise group relative flex flex-col items-start justify-between gap-6 border border-primary/40 bg-brand p-8 text-primary-foreground shadow-glow sm:col-span-3 sm:flex-row sm:items-center sm:p-10"
             >
               <WinterFrostRim align="center" />
               <div
@@ -79,7 +79,7 @@ function StudyPartnersPage() {
               to="/partners/study/sessions"
               data-tactile="true"
               onClick={smoothScrollToTop}
-              className="card-lift card-glow studio-glass studio-squircle group relative flex min-h-[13.5rem] w-full flex-col items-start justify-between border border-border/80 p-6 shadow-sm sm:p-7"
+              className="diamond-frame-card card-lift card-glow studio-glass studio-squircle group relative flex min-h-[13.5rem] w-full flex-col items-start justify-between border border-border/80 p-6 shadow-sm sm:p-7"
             >
               <WinterFrostRim align="right" />
               <div className="w-full">
@@ -106,7 +106,7 @@ function StudyPartnersPage() {
               to="/partners/study/ministerial"
               data-tactile="true"
               onClick={smoothScrollToTop}
-              className="card-lift card-glow studio-glass studio-squircle group relative flex min-h-[13.5rem] w-full flex-col items-start justify-between border border-border/80 p-6 shadow-sm sm:p-7"
+              className="diamond-frame-card card-lift card-glow studio-glass studio-squircle group relative flex min-h-[13.5rem] w-full flex-col items-start justify-between border border-border/80 p-6 shadow-sm sm:p-7"
             >
               <WinterFrostRim align="center" />
               <div className="w-full">
@@ -135,7 +135,7 @@ function StudyPartnersPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-tactile="true"
-                className="card-lift card-glow studio-glass studio-squircle group relative flex min-h-[13.5rem] w-full flex-col items-start justify-between border border-border/80 p-6 shadow-sm sm:p-7"
+                className="diamond-frame-card card-lift card-glow studio-glass studio-squircle group relative flex min-h-[13.5rem] w-full flex-col items-start justify-between border border-border/80 p-6 shadow-sm sm:p-7"
               >
                 <WinterFrostRim align="left" />
                 <div className="w-full">

@@ -63,7 +63,7 @@ export function BookDetail({
                     type="button"
                     onClick={() => setSelection({ index, part: i })}
                     aria-pressed={isActive}
-                    className={`part-card rise ${silhouette} group relative flex flex-col items-center gap-4 border p-8 text-center`}
+                    className={`diamond-frame-card part-card rise ${silhouette} group relative flex flex-col items-center gap-4 border p-8 text-center`}
                     style={{ animationDelay: `${i * 90}ms` }}
                   >
                     <div className="part-card-glow" />

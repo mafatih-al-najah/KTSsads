@@ -889,7 +889,7 @@ export function StudyAssistantStudio() {
                         data-card-trace="true"
                         onClick={() => void sendPrompt(chip.prompt)}
                         style={{ "--ai-delay": `${230 + idx * 45}ms` } as CSSProperties}
-                        className="ai-stagger-in card-lift card-glow studio-squircle group flex items-center justify-between gap-3 border border-border/80 bg-card/90 px-4 py-3 text-right shadow-sm transition hover:border-primary"
+                        className="ai-stagger-in diamond-frame-card diamond-frame-card-sm card-lift card-glow studio-squircle group flex items-center justify-between gap-3 border border-border/80 bg-card/90 px-4 py-3 text-right shadow-sm transition hover:border-primary"
                       >
                         <span className="flex min-w-0 items-center gap-3">
                           <SoftDiamondBadge variant="secondary" size="md">

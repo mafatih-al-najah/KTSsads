@@ -30,7 +30,7 @@ export const Route = createFileRoute("/correctors")({
               key={c.username}
               delay={delayMs}
               data-tactile="true"
-              className={`card-lift card-glow rise studio-glass ${silhouette} group relative flex flex-col items-center border border-border/80 p-6 text-center shadow-sm`}
+              className={`diamond-frame-card card-lift card-glow rise studio-glass ${silhouette} group relative flex flex-col items-center border border-border/80 p-6 text-center shadow-sm`}
               style={{ animationDelay: `${delayMs}ms` }}
             >
               <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />

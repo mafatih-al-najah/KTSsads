@@ -78,7 +78,7 @@ export function BookShelf({
                 key={book.label}
                 delay={delayMs}
                 data-tactile="true"
-                className={`card-lift card-glow rise studio-glass ${silhouette} group relative flex items-center justify-between gap-4 border border-border/80 p-5 shadow-sm sm:p-6`}
+                className={`diamond-frame-card card-lift card-glow rise studio-glass ${silhouette} group relative flex items-center justify-between gap-4 border border-border/80 p-5 shadow-sm sm:p-6`}
                 style={{ animationDelay: `${delayMs}ms` }}
               >
                 <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />

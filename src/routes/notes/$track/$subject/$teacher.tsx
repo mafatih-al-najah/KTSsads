@@ -72,7 +72,7 @@ function TeacherPage() {
               }}
               data-tactile="true"
               onClick={smoothScrollToTop}
-              className="card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[12.5rem] flex-col items-start justify-between gap-5 border border-border/80 p-6 shadow-sm sm:min-h-[13.5rem] sm:p-7"
+              className="diamond-frame-card card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[12.5rem] flex-col items-start justify-between gap-5 border border-border/80 p-6 shadow-sm sm:min-h-[13.5rem] sm:p-7"
               style={{ animationDelay: `${index * 90}ms` }}
             >
               <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />

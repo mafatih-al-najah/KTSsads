@@ -24,7 +24,7 @@ function NotesPage() {
             params={{ track: "teachers" }}
             data-tactile="true"
             onClick={smoothScrollToTop}
-            className="card-lift card-glow rise studio-glass studio-card-asym-a group relative flex w-full flex-col items-center border border-border/80 p-10 text-center shadow-sm"
+            className="diamond-frame-card card-lift card-glow rise studio-glass studio-card-asym-a group relative flex w-full flex-col items-center border border-border/80 p-10 text-center shadow-sm"
           >
             <WinterFrostRim align="right" />
             <SoftDiamondBadge variant="brand" size="2xl">
@@ -47,7 +47,7 @@ function NotesPage() {
             params={{ track: "arabic" }}
             data-tactile="true"
             onClick={smoothScrollToTop}
-            className="card-lift card-glow rise studio-glass studio-card-asym-b group relative flex w-full flex-col items-center border border-border/80 p-10 text-center shadow-sm"
+            className="diamond-frame-card card-lift card-glow rise studio-glass studio-card-asym-b group relative flex w-full flex-col items-center border border-border/80 p-10 text-center shadow-sm"
             style={{ animationDelay: "95ms" }}
           >
             <WinterFrostRim align="left" />

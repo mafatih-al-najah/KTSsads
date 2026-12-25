@@ -20,7 +20,7 @@ function ResourceItem({ resource, index }: { resource: StudyResource; index: num
       data-card-trace="true"
       data-reveal-state={reveal["data-reveal-state"]}
       data-revealed={reveal["data-revealed"]}
-      className={`rise group studio-glass studio-squircle relative border border-border/80 p-5 shadow-sm transition hover:border-primary/45 sm:p-6 ${reveal.revealClassName}`.trim()}
+      className={`rise diamond-frame-card group studio-glass studio-squircle relative border border-border/80 p-5 shadow-sm transition hover:border-primary/45 sm:p-6 ${reveal.revealClassName}`.trim()}
       style={{ animationDelay: `${delayMs}ms`, ...reveal.revealStyle }}
     >
       <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />

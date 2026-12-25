@@ -63,7 +63,7 @@ function IndicatedSubjectPage() {
                     }}
                     data-tactile="true"
                     onClick={smoothScrollToTop}
-                    className="card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[10.5rem] w-full flex-col items-start justify-between gap-4 border border-border/80 p-4 shadow-sm sm:min-h-[11.5rem] sm:p-5"
+                    className="diamond-frame-card card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[10.5rem] w-full flex-col items-start justify-between gap-4 border border-border/80 p-4 shadow-sm sm:min-h-[11.5rem] sm:p-5"
                     style={{ animationDelay: `${delayMs}ms` }}
                   >
                     <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />

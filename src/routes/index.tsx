@@ -81,7 +81,7 @@ function SectionCardLink({
         animationDelay: `${index * 45}ms`,
         ...revealStyle,
       }}
-      className={`card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[11rem] flex-col items-start justify-between gap-5 border border-border/80 p-5 text-right shadow-sm sm:min-h-[12.25rem] sm:p-6 ${revealClassName}`.trim()}
+      className={`diamond-frame-card card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[11rem] flex-col items-start justify-between gap-5 border border-border/80 p-5 text-right shadow-sm sm:min-h-[12.25rem] sm:p-6 ${revealClassName}`.trim()}
     >
       <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />
       <div className="flex w-full items-center justify-between gap-3">
@@ -137,7 +137,7 @@ function FeaturedCurriculumCard({
         animationDelay: `${delayMs}ms`,
         ...reveal.revealStyle,
       }}
-      className={`card-lift card-glow tilt-surface tilt-sheen rise studio-glass ${silhouette} group relative z-10 flex scroll-mt-6 flex-col justify-between border border-border/80 p-7 shadow-sm ${reveal.revealClassName}`.trim()}
+      className={`diamond-frame-card card-lift card-glow tilt-surface tilt-sheen rise studio-glass ${silhouette} group relative z-10 flex scroll-mt-6 flex-col justify-between border border-border/80 p-7 shadow-sm ${reveal.revealClassName}`.trim()}
     >
       <WinterFrostRim align={rimAlign} />
       <div>
@@ -171,7 +171,7 @@ function StudyWorkspaceEntryCard({ onOpen }: { onOpen: () => void }) {
       data-revealed={reveal["data-revealed"]}
       onClick={onOpen}
       style={reveal.revealStyle}
-      className={`card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[11.5rem] w-full max-w-sm flex-col items-start justify-between gap-4 border border-border/80 p-5 text-right shadow-sm sm:min-h-[12.25rem] sm:p-6 ${reveal.revealClassName}`.trim()}
+      className={`diamond-frame-card card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[11.5rem] w-full max-w-sm flex-col items-start justify-between gap-4 border border-border/80 p-5 text-right shadow-sm sm:min-h-[12.25rem] sm:p-6 ${reveal.revealClassName}`.trim()}
     >
       <WinterFrostRim align="center" />
       <div className="flex w-full items-center justify-between gap-3">
@@ -210,7 +210,7 @@ function StudyAssistantEntryCard() {
       data-revealed={reveal["data-revealed"]}
       onClick={smoothScrollToTop}
       style={reveal.revealStyle}
-      className={`card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[11.5rem] w-full flex-col items-start justify-between gap-4 border border-border/80 p-5 text-right shadow-sm sm:min-h-[12.25rem] sm:p-6 ${reveal.revealClassName}`.trim()}
+      className={`diamond-frame-card card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[11.5rem] w-full flex-col items-start justify-between gap-4 border border-border/80 p-5 text-right shadow-sm sm:min-h-[12.25rem] sm:p-6 ${reveal.revealClassName}`.trim()}
     >
       <WinterFrostRim align="center" />
       <div className="flex w-full items-center justify-between gap-3">

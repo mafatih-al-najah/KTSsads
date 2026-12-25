@@ -41,7 +41,7 @@ function StrategicPartnersPage() {
             <article
               aria-label="مفترق الطرق"
               data-testid="crossroads-partner-card"
-              className="grain card-lift rise studio-card-asym-a relative flex h-full w-full flex-col justify-between gap-6 border border-primary/40 bg-brand p-7 text-primary-foreground shadow-glow sm:p-8"
+              className="diamond-frame-card diamond-frame-card-brand grain card-lift rise studio-card-asym-a relative flex h-full w-full flex-col justify-between gap-6 border border-primary/40 bg-brand p-7 text-primary-foreground shadow-glow sm:p-8"
             >
               <WinterFrostRim align="right" />
               <div
@@ -136,7 +136,7 @@ function StrategicPartnersPage() {
             <article
               aria-label="شريك استراتيجي قادم soon"
               data-testid="strategic-soon-card"
-              className="grain rise studio-card-asym-b relative flex h-full w-full flex-col items-center justify-between gap-5 border border-accent/35 bg-brand p-8 text-center text-primary-foreground shadow-glow sm:p-9"
+              className="diamond-frame-card diamond-frame-card-brand grain rise studio-card-asym-b relative flex h-full w-full flex-col items-center justify-between gap-5 border border-accent/35 bg-brand p-8 text-center text-primary-foreground shadow-glow sm:p-9"
               style={{ animationDelay: "90ms" }}
             >
               <WinterFrostRim align="left" />

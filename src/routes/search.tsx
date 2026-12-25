@@ -340,7 +340,7 @@ function FullPageSearch() {
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => selectItem(item)}
                     style={{ animationDelay: `${(idx % 8) * 35}ms` }}
-                    className={`rise card-lift card-glow group studio-squircle relative flex w-full items-center gap-3.5 border px-4 py-4 text-right transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] ${
+                    className={`rise diamond-frame-card diamond-frame-card-sm card-lift card-glow group studio-squircle relative flex w-full items-center gap-3.5 border px-4 py-4 text-right transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] ${
                       active
                         ? "border-primary/70 bg-secondary/75 text-foreground shadow-sm"
                         : "studio-glass border-border/80 hover:border-primary/50"
