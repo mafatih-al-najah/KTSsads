@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PdfViewer } from "@/components/PdfViewer";
 import { meta, PageHero } from "@/components/SiteShell";
-import { site, pdfFiles } from "@/data/site";
+import { pdfFiles } from "@/data/site";
 
 export const Route = createFileRoute("/excellence")({
   head: () => meta("امتيازات المتميزين 2026"),

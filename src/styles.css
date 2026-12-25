@@ -2524,7 +2524,6 @@ a:active > .soft-diamond > .soft-diamond-icon,
 
 @utility soon-letter {
   display: inline-block;
-  will-change: transform, color;
   animation:
     soon-letter-wave 2s ease-in-out infinite,
     soon-color-shift 5.6s linear infinite;
@@ -2655,7 +2654,7 @@ a:active > .soft-diamond > .soft-diamond-icon,
 }
 
 .ai-header-drift {
-  will-change: transform, opacity;
+  will-change: transform;
   animation: ai-header-drift 18s ease-in-out infinite alternate;
 }
 

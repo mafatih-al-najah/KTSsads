@@ -64,10 +64,15 @@ export function useScrollReveal<T extends HTMLElement = HTMLElement>(
     let settled = false;
     let observer: IntersectionObserver | null = null;
     let fallbackTimer: number | null = null;
+    let checkRafId = 0;
 
     const cleanup = () => {
       observer?.disconnect();
       observer = null;
+      if (checkRafId) {
+        window.cancelAnimationFrame(checkRafId);
+        checkRafId = 0;
+      }
       if (fallbackTimer !== null) {
         window.clearTimeout(fallbackTimer);
         fallbackTimer = null;
@@ -84,9 +89,13 @@ export function useScrollReveal<T extends HTMLElement = HTMLElement>(
     };
 
     const handleViewportCheck = () => {
-      if (isNearViewport()) {
-        finishReveal();
-      }
+      if (settled || checkRafId) return;
+      checkRafId = window.requestAnimationFrame(() => {
+        checkRafId = 0;
+        if (!settled && isNearViewport()) {
+          finishReveal();
+        }
+      });
     };
 
     observer = new IntersectionObserver(
@@ -268,13 +277,23 @@ export function useSlidingTabIndicator<T extends HTMLElement = HTMLElement>(
       });
     };
 
-    const raf = requestAnimationFrame(measure);
-    window.addEventListener("resize", measure, { passive: true });
-    container.addEventListener("scroll", measure, { passive: true });
+    let raf = 0;
+
+    const scheduleMeasure = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        measure();
+      });
+    };
+
+    scheduleMeasure();
+    window.addEventListener("resize", scheduleMeasure, { passive: true });
+    container.addEventListener("scroll", scheduleMeasure, { passive: true });
     return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", measure);
-      container.removeEventListener("scroll", measure);
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("resize", scheduleMeasure);
+      container.removeEventListener("scroll", scheduleMeasure);
     };
   }, [activeKey]);
 
@@ -333,6 +352,7 @@ export function MotionEffects() {
     const clearTapTimers = new WeakMap<HTMLElement, number>();
     const clearRecoilTimers = new WeakMap<HTMLElement, number>();
     const clearGeoTimers = new WeakMap<Element, number>();
+    const pendingRafs = new Set<number>();
     const SVG_NS = "http://www.w3.org/2000/svg";
 
     const activateWithRestart = (
@@ -348,9 +368,11 @@ export function MotionEffects() {
       const wasActive = el.dataset[attrKey] === "active";
       if (wasActive) {
         delete el.dataset[attrKey];
-        requestAnimationFrame(() => {
+        const rafId = window.requestAnimationFrame(() => {
+          pendingRafs.delete(rafId);
           el.dataset[attrKey] = "active";
         });
+        pendingRafs.add(rafId);
       } else {
         el.dataset[attrKey] = "active";
       }
@@ -566,6 +588,10 @@ export function MotionEffects() {
     document.addEventListener("keydown", onKeyDown, { capture: true, passive: true });
 
     return () => {
+      for (const rafId of pendingRafs) {
+        window.cancelAnimationFrame(rafId);
+      }
+      pendingRafs.clear();
       document.removeEventListener("pointerdown", onPointerDown, { capture: true });
       document.removeEventListener("keydown", onKeyDown, { capture: true });
     };

@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -67,7 +68,7 @@ const STARTER_CHIP_ICONS: Record<string, typeof BookOpen> = {
 
 const LATEX_MACRO_RE = /\\[a-zA-Z]+|[{}]|_\{|\^\{/;
 
-function MathFormula({ tex, display }: { tex: string; display: boolean }) {
+const MathFormula = memo(function MathFormula({ tex, display }: { tex: string; display: boolean }) {
   const cleanTex = useMemo(() => sanitizeLatexFormula(tex), [tex]);
   const html = useMemo(() => {
     if (!cleanTex) return "";
@@ -120,7 +121,7 @@ function MathFormula({ tex, display }: { tex: string; display: boolean }) {
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
-}
+});
 
 function renderInlineFormatted(text: string) {
   const segments = parseInlineSegments(text);
@@ -164,8 +165,12 @@ function renderInlineFormatted(text: string) {
   });
 }
 
-function FormattedAssistantBody({ content }: { content: string }) {
-  const blocks = parseMessageBlocks(content);
+const FormattedAssistantBody = memo(function FormattedAssistantBody({
+  content,
+}: {
+  content: string;
+}) {
+  const blocks = useMemo(() => parseMessageBlocks(content), [content]);
   return (
     <div className="space-y-3 text-sm leading-relaxed sm:text-[15px]">
       {blocks.map((block, bIdx) => {
@@ -272,7 +277,95 @@ function FormattedAssistantBody({ content }: { content: string }) {
       })}
     </div>
   );
-}
+});
+
+const AssistantMessageItem = memo(function AssistantMessageItem({
+  msg,
+  isCopied,
+  onCopy,
+  onExpandImage,
+}: {
+  msg: AssistantRuntimeMessage;
+  isCopied: boolean;
+  onCopy: (msg: AssistantRuntimeMessage) => void;
+  onExpandImage: (url: string) => void;
+}) {
+  const isUser = msg.role === "user";
+  return (
+    <article
+      data-testid={`assistant-message-${msg.role}`}
+      className={`ai-bubble-in flex flex-col ${isUser ? "items-start" : "items-end"}`}
+    >
+      <div
+        className={`studio-squircle max-w-[94%] border px-4 py-3 shadow-sm sm:max-w-[85%] ${
+          isUser
+            ? "border-primary/35 bg-primary/10 text-foreground"
+            : "border-border/80 bg-card/95 text-card-foreground"
+        }`}
+      >
+        <div className="mb-1.5 flex items-center justify-between gap-3 text-[11px] font-bold text-muted-foreground">
+          <span>{isUser ? "سؤالك" : "المساعد الدراسي"}</span>
+          {!isUser && (
+            <button
+              type="button"
+              onClick={() => onCopy(msg)}
+              aria-label="نسخ الإجابة"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-border/75 bg-background/80 px-2 py-0.5 text-[11px] font-bold text-foreground transition hover:border-primary hover:text-primary"
+            >
+              {isCopied ? (
+                <>
+                  <Check className="h-3 w-3 text-primary" aria-hidden="true" />
+                  <span>تم النسخ</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3" aria-hidden="true" />
+                  <span>نسخ الإجابة</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+
+        {msg.transientPreviewUrl ? (
+          <div className="mb-2.5">
+            <button
+              type="button"
+              data-testid="expand-message-image"
+              onClick={() => onExpandImage(msg.transientPreviewUrl ?? "")}
+              aria-label="تكبير الصورة المرفقة"
+              className="group relative inline-block overflow-hidden rounded-2xl border border-border/80 bg-background/90 shadow-sm"
+            >
+              <img
+                src={msg.transientPreviewUrl}
+                alt="صورة السؤال المرفقة"
+                className="max-h-52 w-auto max-w-full object-contain"
+              />
+              <span className="absolute bottom-2 left-2 grid h-7 w-7 place-items-center rounded-xl bg-background/85 text-foreground opacity-85 shadow-sm transition group-hover:opacity-100">
+                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </button>
+          </div>
+        ) : msg.hadImage ? (
+          <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">
+            تم إرفاق صورة مع هذا السؤال · {IMAGE_NOTE_TEXT}
+          </p>
+        ) : null}
+
+        {isUser ? (
+          <p
+            dir="auto"
+            className="whitespace-pre-wrap break-words text-sm font-semibold leading-relaxed text-foreground sm:text-[15px]"
+          >
+            {msg.content}
+          </p>
+        ) : (
+          <FormattedAssistantBody content={msg.content} />
+        )}
+      </div>
+    </article>
+  );
+});
 
 function StudioHeaderBlueprintAccents() {
   return (
@@ -707,7 +800,7 @@ export function StudyAssistantStudio() {
     });
   };
 
-  const handleCopyReply = async (msg: AssistantRuntimeMessage) => {
+  const handleCopyReply = useCallback(async (msg: AssistantRuntimeMessage) => {
     try {
       await navigator.clipboard.writeText(msg.content);
       setCopiedId(msg.id);
@@ -718,7 +811,11 @@ export function StudyAssistantStudio() {
     } catch {
       /* Clipboard may be restricted in headless contexts. */
     }
-  };
+  }, []);
+
+  const handleExpandImage = useCallback((url: string) => {
+    setLightboxImageUrl(url || null);
+  }, []);
 
   const renderSessionsSidebarContent = (isMobile: boolean) => (
     <div className="flex h-full flex-col gap-3">
@@ -1062,84 +1159,15 @@ export function StudyAssistantStudio() {
               </div>
             ) : (
               <div className="mx-auto max-w-3xl space-y-4">
-                {activeMessages.map((msg) => {
-                  const isUser = msg.role === "user";
-                  return (
-                    <article
-                      key={msg.id}
-                      data-testid={`assistant-message-${msg.role}`}
-                      className={`ai-bubble-in flex flex-col ${isUser ? "items-start" : "items-end"}`}
-                    >
-                      <div
-                        className={`studio-squircle max-w-[94%] border px-4 py-3 shadow-sm sm:max-w-[85%] ${
-                          isUser
-                            ? "border-primary/35 bg-primary/10 text-foreground"
-                            : "border-border/80 bg-card/95 text-card-foreground"
-                        }`}
-                      >
-                        <div className="mb-1.5 flex items-center justify-between gap-3 text-[11px] font-bold text-muted-foreground">
-                          <span>{isUser ? "سؤالك" : "المساعد الدراسي"}</span>
-                          {!isUser && (
-                            <button
-                              type="button"
-                              onClick={() => void handleCopyReply(msg)}
-                              aria-label="نسخ الإجابة"
-                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-border/75 bg-background/80 px-2 py-0.5 text-[11px] font-bold text-foreground transition hover:border-primary hover:text-primary"
-                            >
-                              {copiedId === msg.id ? (
-                                <>
-                                  <Check className="h-3 w-3 text-primary" aria-hidden="true" />
-                                  <span>تم النسخ</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="h-3 w-3" aria-hidden="true" />
-                                  <span>نسخ الإجابة</span>
-                                </>
-                              )}
-                            </button>
-                          )}
-                        </div>
-
-                        {msg.transientPreviewUrl ? (
-                          <div className="mb-2.5">
-                            <button
-                              type="button"
-                              data-testid="expand-message-image"
-                              onClick={() => setLightboxImageUrl(msg.transientPreviewUrl ?? null)}
-                              aria-label="تكبير الصورة المرفقة"
-                              className="group relative inline-block overflow-hidden rounded-2xl border border-border/80 bg-background/90 shadow-sm"
-                            >
-                              <img
-                                src={msg.transientPreviewUrl}
-                                alt="صورة السؤال المرفقة"
-                                className="max-h-52 w-auto max-w-full object-contain"
-                              />
-                              <span className="absolute bottom-2 left-2 grid h-7 w-7 place-items-center rounded-xl bg-background/85 text-foreground opacity-85 shadow-sm transition group-hover:opacity-100">
-                                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              </span>
-                            </button>
-                          </div>
-                        ) : msg.hadImage ? (
-                          <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">
-                            تم إرفاق صورة مع هذا السؤال · {IMAGE_NOTE_TEXT}
-                          </p>
-                        ) : null}
-
-                        {isUser ? (
-                          <p
-                            dir="auto"
-                            className="whitespace-pre-wrap break-words text-sm font-semibold leading-relaxed text-foreground sm:text-[15px]"
-                          >
-                            {msg.content}
-                          </p>
-                        ) : (
-                          <FormattedAssistantBody content={msg.content} />
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
+                {activeMessages.map((msg) => (
+                  <AssistantMessageItem
+                    key={msg.id}
+                    msg={msg}
+                    isCopied={copiedId === msg.id}
+                    onCopy={handleCopyReply}
+                    onExpandImage={handleExpandImage}
+                  />
+                ))}
 
                 {loading && (
                   <div className="ai-bubble-in flex justify-end">

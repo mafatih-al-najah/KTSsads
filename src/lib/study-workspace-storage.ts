@@ -198,16 +198,22 @@ export function readWhiteboardState(): WhiteboardState {
 
 export function saveWhiteboardState(state: WhiteboardState): void {
   if (typeof window === "undefined") return;
-  try {
-    const trimmed: WhiteboardState = {
-      background: state.background,
-      strokes: state.strokes.slice(-MAX_STORED_STROKES),
-      stylusOnly: Boolean(state.stylusOnly),
-      smartSmoothing: Boolean(state.smartSmoothing),
-    };
-    window.localStorage.setItem(WHITEBOARD_STORAGE_KEY, JSON.stringify(trimmed));
-  } catch {
-    /* Storage quota or privacy mode fallback: keep working smoothly in memory */
+  let strokes = state.strokes.slice(-MAX_STORED_STROKES);
+  const base = {
+    background: state.background,
+    stylusOnly: Boolean(state.stylusOnly),
+    smartSmoothing: Boolean(state.smartSmoothing),
+  };
+
+  while (true) {
+    try {
+      const trimmed: WhiteboardState = { ...base, strokes };
+      window.localStorage.setItem(WHITEBOARD_STORAGE_KEY, JSON.stringify(trimmed));
+      return;
+    } catch {
+      if (strokes.length === 0) return;
+      strokes = strokes.slice(Math.max(1, Math.ceil(strokes.length * 0.2)));
+    }
   }
 }
 
@@ -248,13 +254,18 @@ export function readStudyNotes(): StudyNote[] {
 
 export function saveStudyNotes(notes: StudyNote[]): void {
   if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(
-      NOTES_STORAGE_KEY,
-      JSON.stringify(notes.slice(0, MAX_STORED_NOTES)),
-    );
-  } catch {
-    /* Storage quota or privacy mode fallback */
+  let trimmed = notes.slice(0, MAX_STORED_NOTES);
+  while (true) {
+    try {
+      window.localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(trimmed));
+      return;
+    } catch {
+      if (trimmed.length === 0) return;
+      trimmed = trimmed.slice(
+        0,
+        Math.max(0, trimmed.length - Math.max(1, Math.ceil(trimmed.length * 0.2))),
+      );
+    }
   }
 }
 

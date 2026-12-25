@@ -1,12 +1,17 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { NotebookPen, PenTool, X } from "lucide-react";
 import { useSlidingTabIndicator } from "@/components/MotionEffects";
 import { SoftDiamondBadge } from "@/components/SoftDiamond";
-import { StudyWorkspaceNotes } from "@/components/StudyWorkspaceNotes";
 import { StudyWorkspaceWhiteboard } from "@/components/StudyWorkspaceWhiteboard";
 import { HeadingBlueprintBackdrop } from "@/components/WinterAtmosphere";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { playWorkspaceTick } from "@/lib/action-sound";
+
+const LazyStudyWorkspaceNotes = lazy(() =>
+  import("@/components/StudyWorkspaceNotes").then((mod) => ({
+    default: mod.StudyWorkspaceNotes,
+  })),
+);
 
 export type WorkspaceTab = "whiteboard" | "notes";
 
@@ -108,7 +113,22 @@ export function StudyWorkspaceModal({
         </div>
 
         <div className="relative z-10 min-h-0 flex-1 overflow-y-auto pt-1">
-          {activeTab === "whiteboard" ? <StudyWorkspaceWhiteboard /> : <StudyWorkspaceNotes />}
+          {activeTab === "whiteboard" ? (
+            <StudyWorkspaceWhiteboard />
+          ) : (
+            <Suspense
+              fallback={
+                <div
+                  role="status"
+                  className="flex h-full min-h-[12rem] items-center justify-center text-sm font-bold text-muted-foreground"
+                >
+                  جاري تحميل الملاحظات...
+                </div>
+              }
+            >
+              <LazyStudyWorkspaceNotes />
+            </Suspense>
+          )}
         </div>
       </DialogContent>
     </Dialog>
