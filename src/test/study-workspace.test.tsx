@@ -691,4 +691,189 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
     expect(readWhiteboardState().strokes).toHaveLength(1);
     expect(readWhiteboardState().strokes[0]?.text).toBe("فيزياء السادس");
   });
+
+  it("supports real zoom controls (50%-200%), accurate sheet coordinate mapping when zoomed, and two-finger pinch-to-zoom", () => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 800,
+      bottom: 460,
+      width: 800,
+      height: 460,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    render(<StudyWorkspaceWhiteboard />);
+
+    const canvas = screen.getByTestId("whiteboard-canvas");
+
+    const zoomIn = screen.getByTestId("whiteboard-zoom-in");
+    const zoomOut = screen.getByTestId("whiteboard-zoom-out");
+    const zoomReset = screen.getByTestId("whiteboard-zoom-reset");
+    const zoomFit = screen.getByTestId("whiteboard-zoom-fit");
+
+    expect(zoomReset).toHaveTextContent("100%");
+
+    // Zoom in to 200% (4 steps of 25%) and verify max clamp
+    fireEvent.click(zoomIn);
+    expect(zoomReset).toHaveTextContent("125%");
+    fireEvent.click(zoomIn);
+    fireEvent.click(zoomIn);
+    fireEvent.click(zoomIn);
+    expect(zoomReset).toHaveTextContent("200%");
+    expect(zoomIn).toBeDisabled();
+
+    // Draw at screen (400, 230) while zoomed 200% around center (400, 230):
+    // Since pivot is viewport center (sheet point 400, 230), screen (400, 230) MUST map back to sheet (400, 230)
+    // and screen (500, 330) MUST map to sheet (450, 280) (exact 1/2 screen delta, zero drift!)
+    fireEvent.pointerDown(canvas, {
+      pointerId: 50,
+      button: 0,
+      pointerType: "pen",
+      clientX: 400,
+      clientY: 230,
+    });
+    fireEvent.pointerMove(canvas, {
+      pointerId: 50,
+      pointerType: "pen",
+      clientX: 500,
+      clientY: 330,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 50,
+      pointerType: "pen",
+      clientX: 500,
+      clientY: 330,
+    });
+
+    const zoomedStroke = readWhiteboardState().strokes[0];
+    expect(zoomedStroke?.points[0]?.x).toBeCloseTo(400, 1);
+    expect(zoomedStroke?.points[0]?.y).toBeCloseTo(230, 1);
+    expect(zoomedStroke?.points[1]?.x).toBeCloseTo(450, 1);
+    expect(zoomedStroke?.points[1]?.y).toBeCloseTo(280, 1);
+
+    // Zoom out all the way to 50% clamp, then fit & reset back to 100%
+    for (let i = 0; i < 8; i += 1) {
+      if (!(zoomOut as HTMLButtonElement).disabled) fireEvent.click(zoomOut);
+    }
+    expect(zoomReset).toHaveTextContent("50%");
+    expect(zoomOut).toBeDisabled();
+
+    fireEvent.click(zoomFit);
+    expect(zoomReset).toHaveTextContent("100%");
+
+    // Two-finger pinch cancels accidental single-finger stroke and zooms smoothly
+    fireEvent.pointerDown(canvas, {
+      pointerId: 60,
+      pointerType: "touch",
+      clientX: 300,
+      clientY: 200,
+    });
+    fireEvent.pointerDown(canvas, {
+      pointerId: 61,
+      pointerType: "touch",
+      clientX: 500,
+      clientY: 200,
+    });
+    // Spread fingers from distance 200 -> 300 (1.5x => 150%)
+    fireEvent.pointerMove(canvas, {
+      pointerId: 61,
+      pointerType: "touch",
+      clientX: 600,
+      clientY: 200,
+    });
+    expect(zoomReset).toHaveTextContent("150%");
+    fireEvent.pointerUp(canvas, {
+      pointerId: 60,
+      pointerType: "touch",
+      clientX: 300,
+      clientY: 200,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 61,
+      pointerType: "touch",
+      clientX: 600,
+      clientY: 200,
+    });
+
+    // No accidental ink stroke was saved during the two-finger pinch gesture
+    expect(readWhiteboardState().strokes).toHaveLength(1);
+  });
+
+  it("supports multi-page sheets (add, switch, isolate strokes, duplicate, delete) and migrates legacy single-page saves", () => {
+    // Seed legacy single-page format without `pages` array
+    window.localStorage.setItem(
+      "kts_whiteboard_v1",
+      JSON.stringify({
+        background: "dots",
+        stylusOnly: false,
+        smartSmoothing: false,
+        strokes: [
+          {
+            id: "legacy-s1",
+            tool: "pen",
+            colorId: "midnight",
+            size: 4,
+            points: [
+              { x: 10, y: 10 },
+              { x: 50, y: 50 },
+            ],
+          },
+        ],
+      }),
+    );
+
+    const migrated = readWhiteboardState();
+    expect(migrated.pages).toHaveLength(1);
+    expect(migrated.background).toBe("dots");
+    expect(migrated.strokes).toHaveLength(1);
+
+    render(<StudyWorkspaceWhiteboard />);
+
+    // Delete button is hidden when only 1 sheet exists
+    expect(screen.queryByTestId("whiteboard-delete-page")).not.toBeInTheDocument();
+    expect(screen.getByTestId("whiteboard-page-tab-1")).toHaveAttribute("aria-selected", "true");
+
+    // Add Page 2 and verify clean isolated empty sheet
+    fireEvent.click(screen.getByTestId("whiteboard-add-page"));
+    expect(screen.getByTestId("whiteboard-page-tab-2")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("whiteboard-delete-page")).toBeInTheDocument();
+    expect(readWhiteboardState().pages).toHaveLength(2);
+    expect(readWhiteboardState().strokes).toHaveLength(0);
+
+    // Draw a stroke on Page 2
+    const canvas = screen.getByTestId("whiteboard-canvas");
+    fireEvent.pointerDown(canvas, {
+      pointerId: 70,
+      button: 0,
+      pointerType: "mouse",
+      clientX: 30,
+      clientY: 30,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 70,
+      pointerType: "mouse",
+      clientX: 80,
+      clientY: 80,
+    });
+    expect(readWhiteboardState().strokes).toHaveLength(1);
+
+    // Switch back to Page 1 -> legacy stroke still intact
+    fireEvent.click(screen.getByTestId("whiteboard-page-tab-1"));
+    expect(readWhiteboardState().strokes).toHaveLength(1);
+    expect(readWhiteboardState().strokes[0]?.id).toBe("legacy-s1");
+
+    // Duplicate Page 1 -> creates Page 2 (total 3 pages) with copied stroke and fresh ID
+    fireEvent.click(screen.getByTestId("whiteboard-duplicate-page"));
+    const afterDup = readWhiteboardState();
+    expect(afterDup.pages).toHaveLength(3);
+    expect(afterDup.strokes).toHaveLength(1);
+    expect(afterDup.strokes[0]?.id).not.toBe("legacy-s1");
+
+    // Delete duplicated active page -> back to 2 pages cleanly
+    fireEvent.click(screen.getByTestId("whiteboard-delete-page"));
+    expect(readWhiteboardState().pages).toHaveLength(2);
+  });
 });

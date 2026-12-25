@@ -2,14 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Circle,
+  Copy,
   Download,
   Eraser,
   Grid3X3,
   Grip,
   Hand,
   Highlighter,
+  Maximize2,
   Minus,
   PenTool,
+  Plus,
   Redo2,
   RotateCcw,
   Rows3,
@@ -20,18 +23,24 @@ import {
   Undo2,
   Wand2,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { playWorkspaceTick } from "@/lib/action-sound";
 import {
+  createWhiteboardPage,
   createWorkspaceId,
+  MAX_WHITEBOARD_PAGES,
   readWhiteboardState,
   resolveInkHex,
   saveWhiteboardState,
+  syncActiveWhiteboardPage,
   WINTER_INK_COLORS,
   type CanvasBackgroundPreset,
   type DrawingTool,
   type InkColorId,
   type StrokePoint,
+  type WhiteboardPage,
   type WhiteboardState,
   type WhiteboardStroke,
 } from "@/lib/study-workspace-storage";
@@ -77,6 +86,28 @@ const PEN_TOUCH_COOLDOWN_MS = 250;
 // Raised above normal iPadOS fingertip CSS diameters (~38–52px) so finger drawing is never misclassified as a palm.
 const PALM_MAX_CONTACT_SPAN = 64;
 const PALM_MAX_CONTACT_AREA = 3200;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 2.0;
+const ZOOM_STEP = 0.25;
+
+interface ViewportTransform {
+  zoom: number;
+  panX: number;
+  panY: number;
+}
+
+function clampZoom(raw: number): number {
+  if (!Number.isFinite(raw)) return 1;
+  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(raw * 100) / 100));
+}
+
+function clonePageStrokes(strokes: readonly WhiteboardStroke[]): WhiteboardStroke[] {
+  return strokes.map((s) => ({
+    ...s,
+    id: createWorkspaceId(s.tool === "text" ? "txt" : "str"),
+    points: s.points.map((pt) => ({ ...pt })),
+  }));
+}
 
 function isHugePalmContact(e: {
   pointerType?: string;
@@ -449,6 +480,8 @@ function renderStroke(ctx: CanvasRenderingContext2D, stroke: WhiteboardStroke, i
 }
 
 interface CanvasTextDraft {
+  sheetX: number;
+  sheetY: number;
   boxLeft: number;
   boxTop: number;
   boxWidth: number;
@@ -460,7 +493,7 @@ interface CanvasTextDraft {
 
 export function StudyWorkspaceWhiteboard() {
   const [boardState, setBoardState] = useState<WhiteboardState>(() => readWhiteboardState());
-  const [redoStack, setRedoStack] = useState<WhiteboardStroke[]>([]);
+  const [redoByPage, setRedoByPage] = useState<Record<string, WhiteboardStroke[]>>({});
   const [activeTool, setActiveTool] = useState<DrawingTool>("pen");
   const [colorId, setColorId] = useState<InkColorId>("midnight");
   const [strokeSize, setStrokeSize] = useState<number>(4);
@@ -469,21 +502,81 @@ export function StudyWorkspaceWhiteboard() {
   const [isDark, setIsDark] = useState<boolean>(() => isDarkThemeActive());
   const [textPrefs, setTextPrefs] = useState<WorkspaceTextPrefs>(() => readWorkspaceTextPrefs());
   const [textDraft, setTextDraft] = useState<CanvasTextDraft | null>(null);
+  const [zoomPercent, setZoomPercent] = useState<number>(100);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const inkCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const stageSizeRef = useRef<{ width: number; height: number }>({ width: 800, height: 460 });
+  const viewportSizeRef = useRef<{ width: number; height: number }>({ width: 800, height: 460 });
+  const sheetSizeRef = useRef<{ width: number; height: number; initialized: boolean }>({
+    width: 800,
+    height: 460,
+    initialized: false,
+  });
+  const viewRef = useRef<ViewportTransform>({ zoom: 1, panX: 0, panY: 0 });
+  const redrawRafRef = useRef<number>(0);
+
   const activeStrokeRef = useRef<WhiteboardStroke | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
   const activePointerTypeRef = useRef<string | null>(null);
   const lastPenUpAtRef = useRef<number>(0);
+  const activeTouchesRef = useRef<Map<number, { clientX: number; clientY: number }>>(new Map());
+  const pinchRef = useRef<{
+    dist0: number;
+    midX0: number;
+    midY0: number;
+    view0: ViewportTransform;
+  } | null>(null);
+  const middlePanRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    view0: ViewportTransform;
+  } | null>(null);
+
   const activeToolRef = useRef<DrawingTool>(activeTool);
   activeToolRef.current = activeTool;
   const textComposingRef = useRef(false);
   const textAreaRef = useRef<HTMLTextAreaElement | null>(null);
   const textDraftRef = useRef<CanvasTextDraft | null>(null);
   textDraftRef.current = textDraft;
+  const boardStateRef = useRef<WhiteboardState>(boardState);
+  boardStateRef.current = boardState;
+
+  const activePageIndex = useMemo(() => {
+    const idx = boardState.pages.findIndex((p) => p.id === boardState.activePageId);
+    return idx >= 0 ? idx : 0;
+  }, [boardState.pages, boardState.activePageId]);
+
+  const activeRedoStack = redoByPage[boardState.activePageId] ?? [];
+
+  const updateActivePage = useCallback((updater: (page: WhiteboardPage) => WhiteboardPage) => {
+    setBoardState((prev) => {
+      const synced = syncActiveWhiteboardPage(prev);
+      const nextPages = synced.pages.map((p) => (p.id === synced.activePageId ? updater(p) : p));
+      return syncActiveWhiteboardPage({ ...synced, pages: nextPages });
+    });
+  }, []);
+
+  const clampViewport = useCallback((next: ViewportTransform): ViewportTransform => {
+    const zoom = clampZoom(next.zoom);
+    const { width: viewW, height: viewH } = viewportSizeRef.current;
+    const { width: sheetW, height: sheetH } = sheetSizeRef.current;
+    const margin = 72;
+    const scaledW = sheetW * zoom;
+    const scaledH = sheetH * zoom;
+
+    const minPanX = scaledW <= viewW ? (viewW - scaledW) / 2 - 48 : viewW - scaledW - margin;
+    const maxPanX = scaledW <= viewW ? (viewW - scaledW) / 2 + 48 : margin;
+    const minPanY = scaledH <= viewH ? (viewH - scaledH) / 2 - 48 : viewH - scaledH - margin;
+    const maxPanY = scaledH <= viewH ? (viewH - scaledH) / 2 + 48 : margin;
+
+    return {
+      zoom,
+      panX: Math.max(minPanX, Math.min(maxPanX, next.panX)),
+      panY: Math.max(minPanY, Math.min(maxPanY, next.panY)),
+    };
+  }, []);
 
   // Prevent iPadOS Safari from stealing finger / Apple Pencil drags for modal scrolling,
   // rubber-banding, text-selection loupes, or callouts on the drawing canvas itself.
@@ -492,7 +585,7 @@ export function StudyWorkspaceWhiteboard() {
     if (!canvas) return;
 
     const onTouchStart = (ev: TouchEvent) => {
-      if (activeToolRef.current !== "text") {
+      if (activeToolRef.current !== "text" || ev.touches.length >= 2) {
         ev.preventDefault();
       }
     };
@@ -541,15 +634,41 @@ export function StudyWorkspaceWhiteboard() {
 
   const redrawCanvases = useCallback(
     (includePreviewStroke?: WhiteboardStroke | null) => {
-      const { width, height } = stageSizeRef.current;
-      const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2.5) : 1;
+      const { width: viewW, height: viewH } = viewportSizeRef.current;
+      const { width: sheetW, height: sheetH } = sheetSizeRef.current;
+      const { zoom, panX, panY } = viewRef.current;
+      const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+      const currentBoard = boardStateRef.current;
 
       const bgCanvas = bgCanvasRef.current;
       if (bgCanvas) {
         const bgCtx = bgCanvas.getContext("2d");
         if (bgCtx) {
+          bgCtx.save();
           bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          drawCanvasBackground(bgCtx, width, height, boardState.background, isDark);
+          bgCtx.fillStyle = isDark ? "#070E1A" : "#E3ECF6";
+          bgCtx.fillRect(0, 0, viewW, viewH);
+
+          bgCtx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * panX, dpr * panY);
+          // Subtle sheet border when zoomed out or panned
+          if (Math.abs(zoom - 1) > 0.01 || Math.abs(panX) > 1 || Math.abs(panY) > 1) {
+            bgCtx.fillStyle = isDark ? "rgba(0, 0, 0, 0.35)" : "rgba(15, 23, 42, 0.1)";
+            bgCtx.fillRect(4, 6, sheetW, sheetH);
+          }
+          bgCtx.beginPath();
+          bgCtx.rect?.(0, 0, sheetW, sheetH);
+          bgCtx.clip?.();
+          drawCanvasBackground(bgCtx, sheetW, sheetH, currentBoard.background, isDark);
+          bgCtx.restore();
+
+          if (Math.abs(zoom - 1) > 0.01 || Math.abs(panX) > 1 || Math.abs(panY) > 1) {
+            bgCtx.save();
+            bgCtx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * panX, dpr * panY);
+            bgCtx.strokeStyle = isDark ? "rgba(127, 232, 255, 0.28)" : "rgba(30, 86, 182, 0.25)";
+            bgCtx.lineWidth = 1.25 / zoom;
+            bgCtx.strokeRect?.(0, 0, sheetW, sheetH);
+            bgCtx.restore();
+          }
         }
       }
 
@@ -557,19 +676,115 @@ export function StudyWorkspaceWhiteboard() {
       if (inkCanvas) {
         const inkCtx = inkCanvas.getContext("2d");
         if (inkCtx) {
+          inkCtx.save();
           inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          inkCtx.clearRect(0, 0, width, height);
-          for (const stroke of boardState.strokes) {
+          inkCtx.clearRect(0, 0, viewW, viewH);
+          inkCtx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * panX, dpr * panY);
+          inkCtx.beginPath();
+          inkCtx.rect?.(0, 0, sheetW, sheetH);
+          inkCtx.clip?.();
+          for (const stroke of currentBoard.strokes) {
             renderStroke(inkCtx, stroke, isDark);
           }
           if (includePreviewStroke) {
             renderStroke(inkCtx, includePreviewStroke, isDark);
           }
+          inkCtx.restore();
         }
       }
     },
-    [boardState.background, boardState.strokes, isDark],
+    [isDark],
   );
+
+  const scheduleRedraw = useCallback(() => {
+    if (redrawRafRef.current) return;
+    redrawRafRef.current = window.requestAnimationFrame(() => {
+      redrawRafRef.current = 0;
+      redrawCanvases(activeStrokeRef.current);
+    });
+  }, [redrawCanvases]);
+
+  useEffect(() => {
+    return () => {
+      if (redrawRafRef.current) {
+        window.cancelAnimationFrame(redrawRafRef.current);
+        redrawRafRef.current = 0;
+      }
+    };
+  }, []);
+
+  const syncTextDraftScreenPos = useCallback((nextView: ViewportTransform) => {
+    setTextDraft((prev) => {
+      if (!prev) return null;
+      const boxLeft = prev.sheetX * nextView.zoom + nextView.panX;
+      const boxTop = prev.sheetY * nextView.zoom + nextView.panY;
+      return { ...prev, boxLeft, boxTop };
+    });
+  }, []);
+
+  const applyViewport = useCallback(
+    (next: ViewportTransform, syncState = true) => {
+      const clamped = clampViewport(next);
+      viewRef.current = clamped;
+      scheduleRedraw();
+      if (textDraftRef.current) {
+        syncTextDraftScreenPos(clamped);
+      }
+      if (syncState) {
+        const pct = Math.round(clamped.zoom * 100);
+        setZoomPercent((prev) => (prev === pct ? prev : pct));
+      }
+    },
+    [clampViewport, scheduleRedraw, syncTextDraftScreenPos],
+  );
+
+  const zoomAroundScreenPoint = useCallback(
+    (nextZoomRaw: number, pivotX: number, pivotY: number, syncState = true) => {
+      const prev = viewRef.current;
+      const nextZoom = clampZoom(nextZoomRaw);
+      const sheetX = (pivotX - prev.panX) / prev.zoom;
+      const sheetY = (pivotY - prev.panY) / prev.zoom;
+      const nextPanX = pivotX - sheetX * nextZoom;
+      const nextPanY = pivotY - sheetY * nextZoom;
+      applyViewport({ zoom: nextZoom, panX: nextPanX, panY: nextPanY }, syncState);
+    },
+    [applyViewport],
+  );
+
+  const handleZoomIn = useCallback(() => {
+    const { width, height } = viewportSizeRef.current;
+    zoomAroundScreenPoint(viewRef.current.zoom + ZOOM_STEP, width / 2, height / 2);
+    playWorkspaceTick("tool");
+  }, [zoomAroundScreenPoint]);
+
+  const handleZoomOut = useCallback(() => {
+    const { width, height } = viewportSizeRef.current;
+    zoomAroundScreenPoint(viewRef.current.zoom - ZOOM_STEP, width / 2, height / 2);
+    playWorkspaceTick("tool");
+  }, [zoomAroundScreenPoint]);
+
+  const handleResetZoom = useCallback(() => {
+    const { width: viewW, height: viewH } = viewportSizeRef.current;
+    const { width: sheetW, height: sheetH } = sheetSizeRef.current;
+    applyViewport({
+      zoom: 1,
+      panX: Math.round((viewW - sheetW) / 2),
+      panY: Math.round((viewH - sheetH) / 2),
+    });
+    playWorkspaceTick("tool");
+  }, [applyViewport]);
+
+  const handleFitToScreen = useCallback(() => {
+    const { width: viewW, height: viewH } = viewportSizeRef.current;
+    const { width: sheetW, height: sheetH } = sheetSizeRef.current;
+    const fitZoom = clampZoom(Math.min(viewW / sheetW, viewH / sheetH));
+    applyViewport({
+      zoom: fitZoom,
+      panX: Math.round((viewW - sheetW * fitZoom) / 2),
+      panY: Math.round((viewH - sheetH * fitZoom) / 2),
+    });
+    playWorkspaceTick("tool");
+  }, [applyViewport]);
 
   // Measure high-DPI canvas on mount & resize
   useEffect(() => {
@@ -580,14 +795,18 @@ export function StudyWorkspaceWhiteboard() {
       const rect = stage.getBoundingClientRect();
       const w = Math.max(280, Math.round(rect.width));
       const h = Math.max(280, Math.round(rect.height));
-      const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2.5) : 1;
-      stageSizeRef.current = { width: w, height: h };
+      const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+      viewportSizeRef.current = { width: w, height: h };
+      if (!sheetSizeRef.current.initialized) {
+        sheetSizeRef.current = { width: w, height: h, initialized: true };
+      }
 
       for (const canvas of [bgCanvasRef.current, inkCanvasRef.current]) {
         if (!canvas) continue;
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
       }
+      viewRef.current = clampViewport(viewRef.current);
       redrawCanvases(activeStrokeRef.current);
     };
 
@@ -600,34 +819,187 @@ export function StudyWorkspaceWhiteboard() {
     const observer = new ResizeObserver(syncDimensions);
     observer.observe(stage);
     return () => observer.disconnect();
-  }, [redrawCanvases]);
+  }, [clampViewport, redrawCanvases]);
+
+  // Trackpad / mouse wheel zoom (Ctrl/Meta + wheel) and pan when zoomed in
+  useEffect(() => {
+    const canvas = inkCanvasRef.current;
+    if (!canvas) return;
+
+    const onWheel = (ev: WheelEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      if (ev.ctrlKey || ev.metaKey) {
+        ev.preventDefault();
+        const factor = ev.deltaY < 0 ? 1.12 : 1 / 1.12;
+        zoomAroundScreenPoint(
+          viewRef.current.zoom * factor,
+          ev.clientX - rect.left,
+          ev.clientY - rect.top,
+        );
+        return;
+      }
+      if (viewRef.current.zoom > 1.01) {
+        ev.preventDefault();
+        applyViewport(
+          {
+            zoom: viewRef.current.zoom,
+            panX: viewRef.current.panX - ev.deltaX,
+            panY: viewRef.current.panY - ev.deltaY,
+          },
+          false,
+        );
+      }
+    };
+
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onWheel);
+  }, [applyViewport, zoomAroundScreenPoint]);
 
   useEffect(() => {
     redrawCanvases(activeStrokeRef.current);
-  }, [redrawCanvases]);
+  }, [boardState.background, boardState.strokes, boardState.activePageId, redrawCanvases]);
 
   const handleUndo = useCallback(() => {
     setBoardState((prev) => {
-      const last = prev.strokes[prev.strokes.length - 1];
+      const synced = syncActiveWhiteboardPage(prev);
+      const last = synced.strokes[synced.strokes.length - 1];
       if (!last) return prev;
-      setRedoStack((r) => [...r, last]);
-      return { ...prev, strokes: prev.strokes.slice(0, -1) };
+      setRedoByPage((r) => ({
+        ...r,
+        [synced.activePageId]: [...(r[synced.activePageId] ?? []), last],
+      }));
+      const nextPages = synced.pages.map((p) =>
+        p.id === synced.activePageId
+          ? { ...p, strokes: p.strokes.slice(0, -1), updatedAt: Date.now() }
+          : p,
+      );
+      return syncActiveWhiteboardPage({ ...synced, pages: nextPages });
     });
     playWorkspaceTick("tool");
   }, []);
 
   const handleRedo = useCallback(() => {
-    setRedoStack((prevRedo) => {
-      const nextStroke = prevRedo[prevRedo.length - 1];
-      if (!nextStroke) return prevRedo;
-      setBoardState((prevBoard) => ({
-        ...prevBoard,
-        strokes: [...prevBoard.strokes, nextStroke],
-      }));
-      return prevRedo.slice(0, -1);
+    const pageId = boardStateRef.current.activePageId;
+    setRedoByPage((prevMap) => {
+      const stack = prevMap[pageId] ?? [];
+      const nextStroke = stack[stack.length - 1];
+      if (!nextStroke) return prevMap;
+      setBoardState((prevBoard) => {
+        const synced = syncActiveWhiteboardPage(prevBoard);
+        const nextPages = synced.pages.map((p) =>
+          p.id === pageId
+            ? { ...p, strokes: [...p.strokes, nextStroke], updatedAt: Date.now() }
+            : p,
+        );
+        return syncActiveWhiteboardPage({ ...synced, pages: nextPages });
+      });
+      return { ...prevMap, [pageId]: stack.slice(0, -1) };
     });
     playWorkspaceTick("tool");
   }, []);
+
+  const cancelActiveGestures = useCallback(() => {
+    activePointerIdRef.current = null;
+    activePointerTypeRef.current = null;
+    activeStrokeRef.current = null;
+    activeTouchesRef.current.clear();
+    pinchRef.current = null;
+    middlePanRef.current = null;
+  }, []);
+
+  const resetViewImmediate = useCallback(() => {
+    const { width: viewW, height: viewH } = viewportSizeRef.current;
+    const { width: sheetW, height: sheetH } = sheetSizeRef.current;
+    const nextView: ViewportTransform = {
+      zoom: 1,
+      panX: Math.round((viewW - sheetW) / 2),
+      panY: Math.round((viewH - sheetH) / 2),
+    };
+    viewRef.current = nextView;
+    setZoomPercent(100);
+  }, []);
+
+  const handleSelectPage = useCallback(
+    (pageId: string) => {
+      if (pageId === boardStateRef.current.activePageId) return;
+      cancelActiveGestures();
+      setTextDraft(null);
+      setConfirmClear(false);
+      resetViewImmediate();
+      setBoardState((prev) => syncActiveWhiteboardPage({ ...prev, activePageId: pageId }));
+      playWorkspaceTick("tool");
+    },
+    [cancelActiveGestures, resetViewImmediate],
+  );
+
+  const handleAddPage = useCallback(() => {
+    cancelActiveGestures();
+    setTextDraft(null);
+    setConfirmClear(false);
+    resetViewImmediate();
+    setBoardState((prev) => {
+      const synced = syncActiveWhiteboardPage(prev);
+      if (synced.pages.length >= MAX_WHITEBOARD_PAGES) return synced;
+      const nextPage = createWhiteboardPage(synced.background, []);
+      return syncActiveWhiteboardPage({
+        ...synced,
+        pages: [...synced.pages, nextPage],
+        activePageId: nextPage.id,
+      });
+    });
+    playWorkspaceTick("tool");
+  }, [cancelActiveGestures, resetViewImmediate]);
+
+  const handleDuplicatePage = useCallback(() => {
+    cancelActiveGestures();
+    setTextDraft(null);
+    setConfirmClear(false);
+    resetViewImmediate();
+    setBoardState((prev) => {
+      const synced = syncActiveWhiteboardPage(prev);
+      if (synced.pages.length >= MAX_WHITEBOARD_PAGES) return synced;
+      const idx = synced.pages.findIndex((p) => p.id === synced.activePageId);
+      const source = idx >= 0 ? synced.pages[idx] : synced.pages[0];
+      if (!source) return synced;
+      const copy = createWhiteboardPage(source.background, clonePageStrokes(source.strokes));
+      const nextPages = [...synced.pages];
+      nextPages.splice(Math.max(0, idx) + 1, 0, copy);
+      return syncActiveWhiteboardPage({
+        ...synced,
+        pages: nextPages,
+        activePageId: copy.id,
+      });
+    });
+    playWorkspaceTick("tool");
+  }, [cancelActiveGestures, resetViewImmediate]);
+
+  const handleDeleteActivePage = useCallback(() => {
+    cancelActiveGestures();
+    setTextDraft(null);
+    setConfirmClear(false);
+    resetViewImmediate();
+    setBoardState((prev) => {
+      const synced = syncActiveWhiteboardPage(prev);
+      if (synced.pages.length <= 1) return synced;
+      const idx = synced.pages.findIndex((p) => p.id === synced.activePageId);
+      const removedId = synced.activePageId;
+      const nextPages = synced.pages.filter((p) => p.id !== removedId);
+      const fallbackPage =
+        nextPages[Math.min(Math.max(0, idx), nextPages.length - 1)] ?? nextPages[0]!;
+      setRedoByPage((r) => {
+        if (!(removedId in r)) return r;
+        const nextMap = { ...r };
+        delete nextMap[removedId];
+        return nextMap;
+      });
+      return syncActiveWhiteboardPage({
+        ...synced,
+        pages: nextPages,
+        activePageId: fallbackPage.id,
+      });
+    });
+    playWorkspaceTick("tool");
+  }, [cancelActiveGestures, resetViewImmediate]);
 
   // Keyboard Undo/Redo shortcuts while Whiteboard active
   useEffect(() => {
@@ -641,21 +1013,31 @@ export function StudyWorkspaceWhiteboard() {
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
         e.preventDefault();
         handleRedo();
+      } else if ((e.metaKey || e.ctrlKey) && (e.key === "=" || e.key === "+")) {
+        e.preventDefault();
+        handleZoomIn();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === "-") {
+        e.preventDefault();
+        handleZoomOut();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === "0") {
+        e.preventDefault();
+        handleResetZoom();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleUndo, handleRedo]);
+  }, [handleUndo, handleRedo, handleZoomIn, handleZoomOut, handleResetZoom]);
 
   const getRelativePoint = (clientX: number, clientY: number): StrokePoint => {
     const canvas = inkCanvasRef.current;
     if (!canvas) return { x: 0, y: 0, t: Date.now() };
     const rect = canvas.getBoundingClientRect();
-    const safeX = Number.isFinite(clientX) ? clientX - rect.left : 0;
-    const safeY = Number.isFinite(clientY) ? clientY - rect.top : 0;
+    const screenX = Number.isFinite(clientX) ? clientX - rect.left : 0;
+    const screenY = Number.isFinite(clientY) ? clientY - rect.top : 0;
+    const { zoom, panX, panY } = viewRef.current;
     return {
-      x: safeX,
-      y: safeY,
+      x: (screenX - panX) / zoom,
+      y: (screenY - panY) / zoom,
       t: Date.now(),
     };
   };
@@ -672,8 +1054,12 @@ export function StudyWorkspaceWhiteboard() {
     }
 
     const dir = detectTextDirection(clean);
+    const { zoom } = viewRef.current;
+    const sheetWidth = currentDraft.boxWidth / zoom;
     const anchorX =
-      dir === "rtl" ? currentDraft.boxLeft + currentDraft.boxWidth - 12 : currentDraft.boxLeft + 12;
+      dir === "rtl"
+        ? currentDraft.sheetX + sheetWidth - 12 / zoom
+        : currentDraft.sheetX + 12 / zoom;
     const textStroke: WhiteboardStroke = {
       id: createWorkspaceId("txt"),
       tool: "text",
@@ -683,17 +1069,86 @@ export function StudyWorkspaceWhiteboard() {
       text: clean,
       fontId: textPrefs.fontId,
     };
-    setBoardState((prev) => ({
-      ...prev,
-      strokes: [...prev.strokes, textStroke],
+    updateActivePage((page) => ({
+      ...page,
+      strokes: [...page.strokes, textStroke],
+      updatedAt: Date.now(),
     }));
-    setRedoStack([]);
+    const pageId = boardStateRef.current.activePageId;
+    setRedoByPage((r) => (r[pageId]?.length ? { ...r, [pageId]: [] } : r));
     playWorkspaceTick("tool");
-  }, [colorId, textPrefs.canvasFontSize, textPrefs.fontId]);
+  }, [colorId, textPrefs.canvasFontSize, textPrefs.fontId, updateActivePage]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const pointerType = e.pointerType || "mouse";
+    const pointerId = e.pointerId ?? 0;
+
+    // Middle-button drag pans smoothly on desktop mouse/trackpad
+    if (pointerType === "mouse" && e.button === 1) {
+      e.preventDefault();
+      middlePanRef.current = {
+        pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        view0: { ...viewRef.current },
+      };
+      const canvas = inkCanvasRef.current;
+      if (canvas && typeof canvas.setPointerCapture === "function" && e.pointerId !== undefined) {
+        try {
+          canvas.setPointerCapture(pointerId);
+        } catch {
+          /* Ignore synthetic test edge cases */
+        }
+      }
+      return;
+    }
+
     if (pointerType === "mouse" && typeof e.button === "number" && e.button !== 0) return;
+
+    // Track touch contacts for two-finger pinch-to-zoom/pan (never intercept active Apple Pencil stroke or huge resting palms)
+    if (pointerType === "touch" && activePointerTypeRef.current !== "pen") {
+      if (isHugePalmContact(e)) {
+        if (activeTool === "text") return;
+      } else {
+        activeTouchesRef.current.set(pointerId, { clientX: e.clientX, clientY: e.clientY });
+      }
+      if (activeTouchesRef.current.size >= 2) {
+        e.preventDefault();
+        // Cancel any stray single-finger stroke that started just before the second finger landed
+        if (activePointerIdRef.current !== null && activePointerTypeRef.current === "touch") {
+          const canvas = inkCanvasRef.current;
+          if (canvas && typeof canvas.releasePointerCapture === "function") {
+            try {
+              if (
+                typeof canvas.hasPointerCapture !== "function" ||
+                canvas.hasPointerCapture(activePointerIdRef.current)
+              ) {
+                canvas.releasePointerCapture(activePointerIdRef.current);
+              }
+            } catch {
+              /* Ignore capture release errors */
+            }
+          }
+          activePointerIdRef.current = null;
+          activePointerTypeRef.current = null;
+          activeStrokeRef.current = null;
+          redrawCanvases();
+        }
+
+        const touches = Array.from(activeTouchesRef.current.values());
+        const t1 = touches[0];
+        const t2 = touches[1];
+        if (t1 && t2) {
+          pinchRef.current = {
+            dist0: Math.max(12, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)),
+            midX0: (t1.clientX + t2.clientX) / 2,
+            midY0: (t1.clientY + t2.clientY) / 2,
+            view0: { ...viewRef.current },
+          };
+        }
+        return;
+      }
+    }
 
     // Text Tool placement: allow mouse, pen, and finger taps (reject only huge resting palms)
     if (activeTool === "text") {
@@ -709,15 +1164,22 @@ export function StudyWorkspaceWhiteboard() {
       }
 
       const pt = getRelativePoint(e.clientX, e.clientY);
-      const { width, height } = stageSizeRef.current;
-      const boxWidth = Math.min(280, Math.max(205, width - 24));
-      const boxLeft = Math.max(12, Math.min(width - boxWidth - 12, pt.x - boxWidth / 2));
-      const boxTop = Math.max(12, Math.min(Math.max(12, height - 190), pt.y - 16));
+      const { width: viewW, height: viewH } = viewportSizeRef.current;
+      const { zoom, panX, panY } = viewRef.current;
+      const screenX = pt.x * zoom + panX;
+      const screenY = pt.y * zoom + panY;
+      const boxWidth = Math.min(280, Math.max(205, viewW - 24));
+      const boxLeft = Math.max(12, Math.min(viewW - boxWidth - 12, screenX - boxWidth / 2));
+      const boxTop = Math.max(12, Math.min(Math.max(12, viewH - 190), screenY - 16));
+      const sheetX = (boxLeft - panX) / zoom;
+      const sheetY = (boxTop - panY) / zoom;
       setTextDraft({
+        sheetX,
+        sheetY,
         boxLeft,
         boxTop,
         boxWidth,
-        anchorY: boxTop + 10,
+        anchorY: sheetY + 10 / zoom,
         value: "",
         undoValue: null,
         undoReason: "",
@@ -758,6 +1220,7 @@ export function StudyWorkspaceWhiteboard() {
         activePointerIdRef.current = null;
         activePointerTypeRef.current = null;
         activeStrokeRef.current = null;
+        pinchRef.current = null;
       } else {
         return;
       }
@@ -775,7 +1238,6 @@ export function StudyWorkspaceWhiteboard() {
 
     const pt = getRelativePoint(e.clientX, e.clientY);
 
-    const pointerId = e.pointerId ?? 0;
     const canvas = inkCanvasRef.current;
     if (canvas && typeof canvas.setPointerCapture === "function" && e.pointerId !== undefined) {
       try {
@@ -879,6 +1341,49 @@ export function StudyWorkspaceWhiteboard() {
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const pointerId = e.pointerId ?? 0;
+
+    // Middle-button pan on desktop
+    if (middlePanRef.current && middlePanRef.current.pointerId === pointerId) {
+      e.preventDefault();
+      const dx = e.clientX - middlePanRef.current.startX;
+      const dy = e.clientY - middlePanRef.current.startY;
+      applyViewport(
+        {
+          zoom: middlePanRef.current.view0.zoom,
+          panX: middlePanRef.current.view0.panX + dx,
+          panY: middlePanRef.current.view0.panY + dy,
+        },
+        false,
+      );
+      return;
+    }
+
+    // Two-finger pinch-to-zoom & pan on iPad/touch
+    if (e.pointerType === "touch" && activeTouchesRef.current.has(pointerId)) {
+      activeTouchesRef.current.set(pointerId, { clientX: e.clientX, clientY: e.clientY });
+      if (pinchRef.current && activeTouchesRef.current.size >= 2) {
+        e.preventDefault();
+        const touches = Array.from(activeTouchesRef.current.values());
+        const t1 = touches[0];
+        const t2 = touches[1];
+        const canvas = inkCanvasRef.current;
+        if (t1 && t2 && canvas) {
+          const rect = canvas.getBoundingClientRect();
+          const dist = Math.max(12, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+          const midX = (t1.clientX + t2.clientX) / 2;
+          const midY = (t1.clientY + t2.clientY) / 2;
+          const { dist0, midX0, midY0, view0 } = pinchRef.current;
+          const nextZoom = clampZoom(view0.zoom * (dist / dist0));
+          const sheetMidX = (midX0 - rect.left - view0.panX) / view0.zoom;
+          const sheetMidY = (midY0 - rect.top - view0.panY) / view0.zoom;
+          const nextPanX = midX - rect.left - sheetMidX * nextZoom;
+          const nextPanY = midY - rect.top - sheetMidY * nextZoom;
+          applyViewport({ zoom: nextZoom, panX: nextPanX, panY: nextPanY }, true);
+        }
+        return;
+      }
+    }
+
     if (activePointerIdRef.current !== pointerId) return;
     const current = activeStrokeRef.current;
     if (!current) return;
@@ -899,11 +1404,12 @@ export function StudyWorkspaceWhiteboard() {
       coalesced && coalesced.length > 0 ? coalesced : [e];
 
     let changed = false;
+    const minDist = 1.5 / viewRef.current.zoom;
     for (const sample of samples) {
       const rawPt = getRelativePoint(sample.clientX, sample.clientY);
       if (current.tool === "pen" || current.tool === "highlighter" || current.tool === "eraser") {
         const last = current.points[current.points.length - 1];
-        if (last && Math.hypot(rawPt.x - last.x, rawPt.y - last.y) < 1.5) continue;
+        if (last && Math.hypot(rawPt.x - last.x, rawPt.y - last.y) < minDist) continue;
         current.points.push(rawPt);
         changed = true;
       } else {
@@ -916,12 +1422,43 @@ export function StudyWorkspaceWhiteboard() {
     }
 
     if (changed) {
-      redrawCanvases(current);
+      scheduleRedraw();
     }
   };
 
   const finishStroke = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const pointerId = e.pointerId ?? 0;
+
+    if (middlePanRef.current && middlePanRef.current.pointerId === pointerId) {
+      middlePanRef.current = null;
+      const canvas = inkCanvasRef.current;
+      if (
+        canvas &&
+        typeof canvas.releasePointerCapture === "function" &&
+        e.pointerId !== undefined
+      ) {
+        try {
+          if (
+            typeof canvas.hasPointerCapture !== "function" ||
+            canvas.hasPointerCapture(pointerId)
+          ) {
+            canvas.releasePointerCapture(pointerId);
+          }
+        } catch {
+          /* Ignore synthetic test errors */
+        }
+      }
+      return;
+    }
+
+    if (e.pointerType === "touch") {
+      activeTouchesRef.current.delete(pointerId);
+      if (pinchRef.current && activeTouchesRef.current.size < 2) {
+        pinchRef.current = null;
+        setZoomPercent(Math.round(viewRef.current.zoom * 100));
+      }
+    }
+
     if (activePointerIdRef.current !== pointerId) return;
     const wasPen = activePointerTypeRef.current === "pen" || e.pointerType === "pen";
     const completed = activeStrokeRef.current;
@@ -953,11 +1490,13 @@ export function StudyWorkspaceWhiteboard() {
       ? { ...completed, points: refineFreehandStroke(completed.points, completed.tool) }
       : completed;
 
-    setBoardState((prev) => ({
-      ...prev,
-      strokes: [...prev.strokes, finalized],
+    updateActivePage((page) => ({
+      ...page,
+      strokes: [...page.strokes, finalized],
+      updatedAt: Date.now(),
     }));
-    setRedoStack([]);
+    const pageId = boardStateRef.current.activePageId;
+    setRedoByPage((r) => (r[pageId]?.length ? { ...r, [pageId]: [] } : r));
   };
 
   const handleClearClick = () => {
@@ -966,14 +1505,15 @@ export function StudyWorkspaceWhiteboard() {
       playWorkspaceTick("tool");
       return;
     }
-    setBoardState((prev) => ({ ...prev, strokes: [] }));
-    setRedoStack([]);
+    updateActivePage((page) => ({ ...page, strokes: [], updatedAt: Date.now() }));
+    const pageId = boardStateRef.current.activePageId;
+    setRedoByPage((r) => (r[pageId]?.length ? { ...r, [pageId]: [] } : r));
     setConfirmClear(false);
     playWorkspaceTick("tool");
   };
 
   const handleExportPng = () => {
-    const { width, height } = stageSizeRef.current;
+    const { width, height } = sheetSizeRef.current;
     const exportCanvas = document.createElement("canvas");
     const scale = 2;
     exportCanvas.width = Math.round(width * scale);
@@ -984,18 +1524,15 @@ export function StudyWorkspaceWhiteboard() {
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     drawCanvasBackground(ctx, width, height, boardState.background, isDark);
 
-    if (inkCanvasRef.current && inkCanvasRef.current.width > 0) {
-      ctx.drawImage(inkCanvasRef.current, 0, 0, width, height);
-    } else {
-      for (const stroke of boardState.strokes) {
-        renderStroke(ctx, stroke, isDark);
-      }
+    // Always render full unzoomed active sheet strokes for crisp export independent of viewport zoom
+    for (const stroke of boardState.strokes) {
+      renderStroke(ctx, stroke, isDark);
     }
 
     try {
       const dataUrl = exportCanvas.toDataURL("image/png");
       const link = document.createElement("a");
-      link.download = `mafateeh-whiteboard-${new Date().toISOString().slice(0, 10)}.png`;
+      link.download = `mafateeh-whiteboard-p${activePageIndex + 1}-${new Date().toISOString().slice(0, 10)}.png`;
       link.href = dataUrl;
       link.click();
       playWorkspaceTick("export");
@@ -1089,7 +1626,7 @@ export function StudyWorkspaceWhiteboard() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => {
-                  setBoardState((prev) => ({ ...prev, background: id }));
+                  updateActivePage((page) => ({ ...page, background: id, updatedAt: Date.now() }));
                   playWorkspaceTick("tool");
                 }}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold transition-colors ${
@@ -1103,6 +1640,136 @@ export function StudyWorkspaceWhiteboard() {
               </button>
             );
           })}
+        </div>
+      </div>
+
+      {/* Compact Multi-Page Sheets Bar + Zoom & Fit Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div
+          role="tablist"
+          aria-label="أوراق السبورة"
+          data-testid="whiteboard-pages-bar"
+          className="flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-border/75 bg-card/90 p-1 shadow-sm"
+        >
+          {boardState.pages.map((page, idx) => {
+            const selected = page.id === boardState.activePageId;
+            return (
+              <button
+                key={page.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                data-testid={`whiteboard-page-tab-${idx + 1}`}
+                onClick={() => handleSelectPage(page.id)}
+                className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-bold transition-colors ${
+                  selected
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                }`}
+              >
+                <span>ورقة {idx + 1}</span>
+                {page.strokes.length > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      selected ? "bg-primary-foreground/85" : "bg-primary/65"
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            data-testid="whiteboard-add-page"
+            disabled={boardState.pages.length >= MAX_WHITEBOARD_PAGES}
+            onClick={handleAddPage}
+            aria-label="ورقة جديدة"
+            title="إضافة ورقة جديدة"
+            className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-xl border border-dashed border-primary/45 px-2.5 text-xs font-bold text-primary transition hover:border-primary hover:bg-primary/10 disabled:opacity-35"
+          >
+            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>ورقة جديدة</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="whiteboard-duplicate-page"
+            disabled={boardState.pages.length >= MAX_WHITEBOARD_PAGES}
+            onClick={handleDuplicatePage}
+            aria-label="نسخ الورقة الحالية"
+            title="تكرار الورقة الحالية"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted/70 hover:text-foreground disabled:opacity-35"
+          >
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+
+          {boardState.pages.length > 1 && (
+            <button
+              type="button"
+              data-testid="whiteboard-delete-page"
+              onClick={handleDeleteActivePage}
+              aria-label="حذف الورقة الحالية"
+              title="حذف الورقة الحالية"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-destructive/15 hover:text-destructive"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <div
+          role="group"
+          aria-label="أدوات التكبير والتصغير"
+          data-testid="whiteboard-zoom-controls"
+          className="flex items-center gap-1 rounded-2xl border border-border/75 bg-card/90 p-1 shadow-sm"
+        >
+          <button
+            type="button"
+            data-testid="whiteboard-zoom-out"
+            aria-label="تصغير السبورة"
+            title="تصغير (-)"
+            disabled={zoomPercent <= MIN_ZOOM * 100}
+            onClick={handleZoomOut}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted/70 hover:text-foreground disabled:opacity-35"
+          >
+            <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            data-testid="whiteboard-zoom-reset"
+            aria-label="إعادة التكبير إلى 100%"
+            title="إعادة التكبير إلى 100%"
+            onClick={handleResetZoom}
+            className="inline-flex h-7 min-w-[3.1rem] items-center justify-center rounded-xl px-2 text-xs font-extrabold text-foreground tabular-nums transition hover:bg-muted/70 hover:text-primary"
+          >
+            {zoomPercent}%
+          </button>
+
+          <button
+            type="button"
+            data-testid="whiteboard-zoom-in"
+            aria-label="تكبير السبورة"
+            title="تكبير (+)"
+            disabled={zoomPercent >= MAX_ZOOM * 100}
+            onClick={handleZoomIn}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted/70 hover:text-foreground disabled:opacity-35"
+          >
+            <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            data-testid="whiteboard-zoom-fit"
+            aria-label="ملاءمة الورقة للشاشة"
+            title="ملاءمة الورقة للشاشة"
+            onClick={handleFitToScreen}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-muted/70 hover:text-primary"
+          >
+            <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       </div>
 
@@ -1339,7 +2006,7 @@ export function StudyWorkspaceWhiteboard() {
                 type="button"
                 aria-label="إعادة"
                 title="إعادة"
-                disabled={redoStack.length === 0}
+                disabled={activeRedoStack.length === 0}
                 onClick={handleRedo}
                 className="soft-diamond-utility h-9 w-9 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35"
               >

@@ -38,11 +38,20 @@ export interface WhiteboardStroke {
   fontId?: WorkspaceFontId;
 }
 
+export interface WhiteboardPage {
+  id: string;
+  background: CanvasBackgroundPreset;
+  strokes: WhiteboardStroke[];
+  updatedAt: number;
+}
+
 export interface WhiteboardState {
   background: CanvasBackgroundPreset;
   strokes: WhiteboardStroke[];
   stylusOnly: boolean;
   smartSmoothing: boolean;
+  pages: WhiteboardPage[];
+  activePageId: string;
 }
 
 export type SubjectTagId =
@@ -76,7 +85,9 @@ export interface StudyNote {
 
 const WHITEBOARD_STORAGE_KEY = "kts_whiteboard_v1";
 const NOTES_STORAGE_KEY = "kts_notes_v1";
+export const MAX_WHITEBOARD_PAGES = 12;
 const MAX_STORED_STROKES = 400;
+const MAX_TOTAL_STORED_STROKES = 1200;
 const MAX_STORED_NOTES = 80;
 
 const VALID_BACKGROUNDS = new Set<CanvasBackgroundPreset>(["blank", "grid", "dots", "lined"]);
@@ -103,116 +114,245 @@ export function resolveInkHex(colorId: InkColorId, isDark: boolean): string {
   return isDark ? found.darkHex : found.lightHex;
 }
 
-export function readWhiteboardState(): WhiteboardState {
-  const fallback: WhiteboardState = {
-    background: "grid",
-    strokes: [],
+export function createWhiteboardPage(
+  background: CanvasBackgroundPreset = "grid",
+  strokes: WhiteboardStroke[] = [],
+): WhiteboardPage {
+  return {
+    id: createWorkspaceId("page"),
+    background: VALID_BACKGROUNDS.has(background) ? background : "grid",
+    strokes: strokes.slice(-MAX_STORED_STROKES),
+    updatedAt: Date.now(),
+  };
+}
+
+function sanitizeStrokes(rawStrokes: unknown): WhiteboardStroke[] {
+  if (!Array.isArray(rawStrokes)) return [];
+  const strokes: WhiteboardStroke[] = [];
+
+  for (const item of rawStrokes) {
+    if (!item || typeof item !== "object") continue;
+    const s = item as Partial<WhiteboardStroke>;
+    if (!VALID_TOOLS.has(s.tool as DrawingTool)) continue;
+    if (!VALID_COLORS.has(s.colorId as InkColorId)) continue;
+    if (typeof s.size !== "number" || !Number.isFinite(s.size)) continue;
+    if (!Array.isArray(s.points) || s.points.length === 0) continue;
+
+    const points: StrokePoint[] = [];
+    for (const pt of s.points) {
+      if (
+        pt &&
+        typeof pt === "object" &&
+        typeof pt.x === "number" &&
+        typeof pt.y === "number" &&
+        Number.isFinite(pt.x) &&
+        Number.isFinite(pt.y)
+      ) {
+        points.push(
+          typeof pt.t === "number" && Number.isFinite(pt.t)
+            ? { x: pt.x, y: pt.y, t: pt.t }
+            : { x: pt.x, y: pt.y },
+        );
+      }
+    }
+    if (!points.length) continue;
+
+    if (s.tool === "text") {
+      const cleanText = typeof s.text === "string" ? s.text.slice(0, 600) : "";
+      if (!cleanText.trim()) continue;
+      strokes.push({
+        id: typeof s.id === "string" && s.id ? s.id : createWorkspaceId("txt"),
+        tool: "text",
+        colorId: s.colorId as InkColorId,
+        size: Math.min(48, Math.max(12, s.size)),
+        points,
+        text: cleanText,
+        fontId: isValidWorkspaceFontId(s.fontId) ? s.fontId : "cairo-inter",
+      });
+      continue;
+    }
+
+    strokes.push({
+      id: typeof s.id === "string" && s.id ? s.id : createWorkspaceId("s"),
+      tool: s.tool as DrawingTool,
+      colorId: s.colorId as InkColorId,
+      size: Math.min(24, Math.max(1, s.size)),
+      points,
+    });
+  }
+
+  return strokes.slice(-MAX_STORED_STROKES);
+}
+
+export function syncActiveWhiteboardPage(state: WhiteboardState): WhiteboardState {
+  const safePages =
+    state.pages.length > 0
+      ? state.pages.slice(0, MAX_WHITEBOARD_PAGES)
+      : [createWhiteboardPage(state.background, state.strokes)];
+  const activePage = safePages.find((p) => p.id === state.activePageId) ?? safePages[0]!;
+  return {
+    ...state,
+    pages: safePages,
+    activePageId: activePage.id,
+    background: activePage.background,
+    strokes: activePage.strokes,
+  };
+}
+
+function createFallbackWhiteboardState(): WhiteboardState {
+  const initialPage = createWhiteboardPage("grid", []);
+  return {
+    background: initialPage.background,
+    strokes: initialPage.strokes,
     stylusOnly: false,
     smartSmoothing: false,
+    pages: [initialPage],
+    activePageId: initialPage.id,
   };
+}
+
+export function readWhiteboardState(): WhiteboardState {
   if (typeof window === "undefined") {
-    return fallback;
+    return createFallbackWhiteboardState();
   }
   try {
     const raw = window.localStorage.getItem(WHITEBOARD_STORAGE_KEY);
-    if (!raw) return fallback;
+    if (!raw) return createFallbackWhiteboardState();
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") {
-      return fallback;
+      return createFallbackWhiteboardState();
     }
     const obj = parsed as {
       background?: unknown;
       strokes?: unknown;
       stylusOnly?: unknown;
       smartSmoothing?: unknown;
+      pages?: unknown;
+      activePageId?: unknown;
     };
-    const background = VALID_BACKGROUNDS.has(obj.background as CanvasBackgroundPreset)
-      ? (obj.background as CanvasBackgroundPreset)
-      : "grid";
     const stylusOnly = typeof obj.stylusOnly === "boolean" ? obj.stylusOnly : false;
     const smartSmoothing = typeof obj.smartSmoothing === "boolean" ? obj.smartSmoothing : false;
-    const rawStrokes = Array.isArray(obj.strokes) ? obj.strokes : [];
-    const strokes: WhiteboardStroke[] = [];
 
-    for (const item of rawStrokes) {
-      if (!item || typeof item !== "object") continue;
-      const s = item as Partial<WhiteboardStroke>;
-      if (!VALID_TOOLS.has(s.tool as DrawingTool)) continue;
-      if (!VALID_COLORS.has(s.colorId as InkColorId)) continue;
-      if (typeof s.size !== "number" || !Number.isFinite(s.size)) continue;
-      if (!Array.isArray(s.points) || s.points.length === 0) continue;
-
-      const points: StrokePoint[] = [];
-      for (const pt of s.points) {
-        if (
-          pt &&
-          typeof pt === "object" &&
-          typeof pt.x === "number" &&
-          typeof pt.y === "number" &&
-          Number.isFinite(pt.x) &&
-          Number.isFinite(pt.y)
-        ) {
-          points.push(
-            typeof pt.t === "number" && Number.isFinite(pt.t)
-              ? { x: pt.x, y: pt.y, t: pt.t }
-              : { x: pt.x, y: pt.y },
-          );
-        }
-      }
-      if (!points.length) continue;
-
-      if (s.tool === "text") {
-        const cleanText = typeof s.text === "string" ? s.text.slice(0, 600) : "";
-        if (!cleanText.trim()) continue;
-        strokes.push({
-          id: typeof s.id === "string" && s.id ? s.id : createWorkspaceId("txt"),
-          tool: "text",
-          colorId: s.colorId as InkColorId,
-          size: Math.min(48, Math.max(12, s.size)),
-          points,
-          text: cleanText,
-          fontId: isValidWorkspaceFontId(s.fontId) ? s.fontId : "cairo-inter",
+    if (Array.isArray(obj.pages) && obj.pages.length > 0) {
+      const pages: WhiteboardPage[] = [];
+      const seenIds = new Set<string>();
+      for (const rawPage of obj.pages) {
+        if (!rawPage || typeof rawPage !== "object") continue;
+        const p = rawPage as {
+          id?: unknown;
+          background?: unknown;
+          strokes?: unknown;
+          updatedAt?: unknown;
+        };
+        const candidateId =
+          typeof p.id === "string" && p.id.trim() && !seenIds.has(p.id.trim())
+            ? p.id.trim().slice(0, 64)
+            : createWorkspaceId("page");
+        seenIds.add(candidateId);
+        const bg = VALID_BACKGROUNDS.has(p.background as CanvasBackgroundPreset)
+          ? (p.background as CanvasBackgroundPreset)
+          : "grid";
+        pages.push({
+          id: candidateId,
+          background: bg,
+          strokes: sanitizeStrokes(p.strokes),
+          updatedAt:
+            typeof p.updatedAt === "number" && Number.isFinite(p.updatedAt)
+              ? p.updatedAt
+              : Date.now(),
         });
-        continue;
+        if (pages.length >= MAX_WHITEBOARD_PAGES) break;
       }
 
-      strokes.push({
-        id: typeof s.id === "string" && s.id ? s.id : createWorkspaceId("s"),
-        tool: s.tool as DrawingTool,
-        colorId: s.colorId as InkColorId,
-        size: Math.min(24, Math.max(1, s.size)),
-        points,
-      });
+      if (pages.length > 0) {
+        const activePageId =
+          typeof obj.activePageId === "string" && pages.some((p) => p.id === obj.activePageId)
+            ? obj.activePageId
+            : pages[0]!.id;
+        return syncActiveWhiteboardPage({
+          background: pages[0]!.background,
+          strokes: pages[0]!.strokes,
+          stylusOnly,
+          smartSmoothing,
+          pages,
+          activePageId,
+        });
+      }
     }
 
+    // Legacy single-page migration
+    const legacyBg = VALID_BACKGROUNDS.has(obj.background as CanvasBackgroundPreset)
+      ? (obj.background as CanvasBackgroundPreset)
+      : "grid";
+    const legacyStrokes = sanitizeStrokes(obj.strokes);
+    const migratedPage = createWhiteboardPage(legacyBg, legacyStrokes);
     return {
-      background,
-      strokes: strokes.slice(-MAX_STORED_STROKES),
+      background: migratedPage.background,
+      strokes: migratedPage.strokes,
       stylusOnly,
       smartSmoothing,
+      pages: [migratedPage],
+      activePageId: migratedPage.id,
     };
   } catch {
-    return fallback;
+    return createFallbackWhiteboardState();
   }
 }
 
 export function saveWhiteboardState(state: WhiteboardState): void {
   if (typeof window === "undefined") return;
-  let strokes = state.strokes.slice(-MAX_STORED_STROKES);
-  const base = {
-    background: state.background,
-    stylusOnly: Boolean(state.stylusOnly),
-    smartSmoothing: Boolean(state.smartSmoothing),
+  const synced = syncActiveWhiteboardPage(state);
+  let pages: WhiteboardPage[] = synced.pages.map((p) => ({
+    id: p.id,
+    background: p.background,
+    strokes: p.strokes.slice(-MAX_STORED_STROKES),
+    updatedAt: p.updatedAt,
+  }));
+
+  // Enforce global stroke budget across all sheets by trimming oldest inactive strokes first
+  let totalStrokes = pages.reduce((sum, p) => sum + p.strokes.length, 0);
+  if (totalStrokes > MAX_TOTAL_STORED_STROKES) {
+    for (let i = 0; i < pages.length && totalStrokes > MAX_TOTAL_STORED_STROKES; i += 1) {
+      const page = pages[i];
+      if (!page || page.id === synced.activePageId || page.strokes.length === 0) continue;
+      const excess = totalStrokes - MAX_TOTAL_STORED_STROKES;
+      const drop = Math.min(page.strokes.length, excess);
+      pages[i] = { ...page, strokes: page.strokes.slice(drop) };
+      totalStrokes -= drop;
+    }
+  }
+
+  const meta = {
+    stylusOnly: Boolean(synced.stylusOnly),
+    smartSmoothing: Boolean(synced.smartSmoothing),
+    activePageId: synced.activePageId,
   };
 
+  // Persist compact multi-page format without duplicating active strokes at root
   while (true) {
     try {
-      const trimmed: WhiteboardState = { ...base, strokes };
-      window.localStorage.setItem(WHITEBOARD_STORAGE_KEY, JSON.stringify(trimmed));
+      window.localStorage.setItem(WHITEBOARD_STORAGE_KEY, JSON.stringify({ ...meta, pages }));
       return;
     } catch {
-      if (strokes.length === 0) return;
-      strokes = strokes.slice(Math.max(1, Math.ceil(strokes.length * 0.2)));
+      // Quota tight: prune oldest strokes from inactive pages first, then active page
+      let pruned = false;
+      for (let i = 0; i < pages.length; i += 1) {
+        const page = pages[i];
+        if (!page || page.id === synced.activePageId || page.strokes.length === 0) continue;
+        const drop = Math.max(1, Math.ceil(page.strokes.length * 0.25));
+        pages = pages.map((p, idx) => (idx === i ? { ...p, strokes: p.strokes.slice(drop) } : p));
+        pruned = true;
+        break;
+      }
+      if (!pruned) {
+        const activeIdx = pages.findIndex((p) => p.id === synced.activePageId);
+        const activePage = activeIdx >= 0 ? pages[activeIdx] : undefined;
+        if (!activePage || activePage.strokes.length === 0) return;
+        const drop = Math.max(1, Math.ceil(activePage.strokes.length * 0.25));
+        pages = pages.map((p, idx) =>
+          idx === activeIdx ? { ...p, strokes: p.strokes.slice(drop) } : p,
+        );
+      }
     }
   }
 }
