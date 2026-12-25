@@ -108,6 +108,21 @@ describe("Student Font Switcher (AA-TYPO <-> Classic)", () => {
         expect(document.documentElement.dataset["font"]).toBe("classic");
       });
 
+      const soundToggle = screen.getByTestId("sound-toggle");
+      expect(soundToggle.textContent?.trim()).toBe("");
+      expect(soundToggle).toHaveAttribute("aria-pressed", "false");
+      expect(soundToggle).toHaveAttribute("aria-label", "كتم صوت التفاعل");
+      expect(soundToggle.querySelector("svg")).not.toBeNull();
+
+      fireEvent.click(soundToggle);
+      expect(soundToggle).toHaveAttribute("aria-pressed", "true");
+      expect(soundToggle).toHaveAttribute("aria-label", "تفعيل صوت التفاعل");
+      expect(window.localStorage.getItem("kts_sound_enabled")).toBe("false");
+
+      fireEvent.click(soundToggle);
+      expect(soundToggle).toHaveAttribute("aria-pressed", "false");
+      expect(window.localStorage.getItem("kts_sound_enabled")).toBe("true");
+
       secondMount.unmount();
     } finally {
       rootOptions.shellComponent = prevShell;

@@ -1,6 +1,8 @@
 import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { ArrowLeft, BookOpen, ClipboardList, User } from "lucide-react";
 import { meta, PageHero } from "@/components/SiteShell";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
+import { EditorialCardRule, WinterFrostRim } from "@/components/WinterAtmosphere";
 import { findTeacherWithNotes, notesTracks } from "@/data/site";
 import { BackLink, NotFoundSection } from "@/components/NotesNav";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
@@ -9,9 +11,7 @@ export const Route = createFileRoute("/notes/$track/$subject/$teacher")({
   head: ({ params }) => {
     const track = notesTracks.find((t) => t.slug === params.track);
     const subject = track?.structure.find((s) => s.slug === params.subject);
-    const teacher = track
-      ? findTeacherWithNotes(track, params.subject, params.teacher)
-      : undefined;
+    const teacher = track ? findTeacherWithNotes(track, params.subject, params.teacher) : undefined;
     return meta(teacher ? `${teacher.name} — ${subject?.subject ?? ""}` : "المدرس غير موجود");
   },
   component: TeacherPage,
@@ -24,9 +24,7 @@ function TeacherPage() {
     return <Outlet />;
   const track = notesTracks.find((t) => t.slug === trackSlug);
   const subject = track?.structure.find((s) => s.slug === subjectSlug);
-  const teacher = track
-    ? findTeacherWithNotes(track, subjectSlug, teacherSlug)
-    : undefined;
+  const teacher = track ? findTeacherWithNotes(track, subjectSlug, teacherSlug) : undefined;
   if (!track || !subject || !teacher) return <NotFoundSection />;
   const cards =
     subject.slug === "french"
@@ -74,16 +72,22 @@ function TeacherPage() {
               }}
               data-tactile="true"
               onClick={smoothScrollToTop}
-              className="card-lift card-glow rise group flex min-h-40 items-center gap-4 rounded-3xl border border-border/80 bg-card/90 p-6 shadow-sm backdrop-blur-sm"
+              className="card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[12.5rem] flex-col items-start justify-between gap-5 border border-border/80 p-6 shadow-sm sm:min-h-[13.5rem] sm:p-7"
               style={{ animationDelay: `${index * 90}ms` }}
             >
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
-                <Icon className="h-7 w-7" />
-              </span>
-              <span className="flex-1 font-display text-2xl font-extrabold transition-colors group-hover:text-primary">
-                {label}
-              </span>
-              <ArrowLeft className="h-5 w-5 shrink-0 text-muted-foreground opacity-0 transition duration-200 group-hover:-translate-x-1 group-hover:opacity-100" />
+              <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />
+              <div className="flex w-full items-center justify-between gap-3">
+                <SoftDiamondBadge variant="brand" size="xl">
+                  <Icon className="h-6 w-6" />
+                </SoftDiamondBadge>
+                <ArrowLeft className="arrow-nudge h-5 w-5 shrink-0 text-muted-foreground opacity-70 transition-opacity group-hover:text-primary group-hover:opacity-100" />
+              </div>
+              <div className="w-full">
+                <span className="block font-display text-2xl font-extrabold transition-colors group-hover:text-primary">
+                  {label}
+                </span>
+                <EditorialCardRule className="mt-2.5 max-w-[9rem]" delayMs={index * 90 + 50} />
+              </div>
             </Link>
           ))}
         </div>

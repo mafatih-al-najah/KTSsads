@@ -11,7 +11,10 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { useSlidingTabIndicator } from "@/components/MotionEffects";
 import { meta } from "@/components/SiteShell";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
+import { EditorialCardRule, WinterFrostRim } from "@/components/WinterAtmosphere";
 import {
   getFeaturedSuggestions,
   getSearchIndex,
@@ -66,6 +69,7 @@ function FullPageSearch() {
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const categoryTabIndicator = useSlidingTabIndicator<HTMLDivElement>(category);
 
   const allItems = useMemo(() => getSearchIndex(), []);
   const featured = useMemo(() => getFeaturedSuggestions(allItems), [allItems]);
@@ -205,8 +209,8 @@ function FullPageSearch() {
           </p>
         </div>
 
-        <div className="rounded-3xl border border-border/80 bg-card/95 p-3 shadow-sm sm:p-4">
-          <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-background/90 px-4 py-3 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+        <div className="studio-shell studio-glass border border-border/80 p-3 shadow-sm sm:p-4">
+          <div className="studio-squircle flex items-center gap-3 border border-border/80 bg-background/90 px-4 py-3 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
             <Search className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
             <input
               ref={inputRef}
@@ -246,36 +250,45 @@ function FullPageSearch() {
             )}
           </div>
 
-          <div
-            role="tablist"
-            aria-label="تصفية نتائج البحث"
-            className="mt-3 flex items-center gap-2 overflow-x-auto pb-1"
-          >
-            {categories.map((cat) => {
-              const active = category === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => {
-                    setCategory(cat);
-                    setActiveIndex(0);
-                    inputRef.current?.focus();
-                  }}
-                  className={`relative inline-flex shrink-0 items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 sm:text-sm ${
-                    active
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "border border-border/70 bg-background/70 text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                  }`}
-                >
-                  <span>{searchCategoryLabels[cat]}</span>
-                  <span className="tabular-nums opacity-85">{counts[cat]}</span>
-                </button>
-              );
-            })}
+          <div className="mt-3 overflow-x-auto pb-1">
+            <div
+              ref={categoryTabIndicator.listRef}
+              role="tablist"
+              aria-label="تصفية نتائج البحث"
+              className="relative inline-flex min-w-full items-center gap-2 pb-1.5"
+            >
+              {categories.map((cat) => {
+                const active = category === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      setCategory(cat);
+                      setActiveIndex(0);
+                      inputRef.current?.focus();
+                    }}
+                    className={`relative inline-flex shrink-0 items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 sm:text-sm ${
+                      active
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "border border-border/70 bg-background/70 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                    }`}
+                  >
+                    <span>{searchCategoryLabels[cat]}</span>
+                    <span className="tabular-nums opacity-85">{counts[cat]}</span>
+                  </button>
+                );
+              })}
+              <span
+                aria-hidden="true"
+                className="sliding-tab-indicator pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-full bg-gradient-to-l from-primary via-accent to-primary transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                style={categoryTabIndicator.indicatorStyle}
+              />
+            </div>
           </div>
+          <EditorialCardRule className="mt-2" />
         </div>
 
         {showQuickTopics && (
@@ -326,19 +339,17 @@ function FullPageSearch() {
                     aria-selected={active}
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => selectItem(item)}
-                    className={`card-lift card-glow group relative flex w-full items-center gap-3.5 overflow-hidden rounded-2xl border px-4 py-3.5 text-right transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] ${
+                    style={{ animationDelay: `${(idx % 8) * 35}ms` }}
+                    className={`rise card-lift card-glow group studio-squircle relative flex w-full items-center gap-3.5 border px-4 py-4 text-right transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] ${
                       active
                         ? "border-primary/70 bg-secondary/75 text-foreground shadow-sm"
-                        : "border-border/80 bg-card/90 hover:border-primary/50"
+                        : "studio-glass border-border/80 hover:border-primary/50"
                     }`}
                   >
-                    <span
-                      className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl transition ${
-                        active ? "bg-primary text-primary-foreground" : "bg-muted text-primary"
-                      }`}
-                    >
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
+                    <WinterFrostRim align={idx % 2 === 0 ? "right" : "left"} />
+                    <SoftDiamondBadge variant={active ? "brand" : "secondary"} size="md">
+                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </SoftDiamondBadge>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold text-foreground sm:text-base">
                         {item.title}
@@ -348,7 +359,7 @@ function FullPageSearch() {
                       </span>
                     </span>
                     <ArrowLeft
-                      className={`h-4 w-4 shrink-0 text-muted-foreground transition ${
+                      className={`arrow-nudge h-4 w-4 shrink-0 text-muted-foreground ${
                         active
                           ? "translate-x-0 text-primary opacity-100"
                           : "opacity-50 group-hover:opacity-100"

@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { handleStudyAssistantRequest } from "./lib/study-assistant-server";
 import {
   buildSecurityHeaders,
   EdgeRateLimiter,
@@ -118,6 +119,10 @@ export default {
     }
 
     try {
+      if (parsedUrl?.pathname === "/api/study-assistant") {
+        const apiResponse = await handleStudyAssistantRequest(request);
+        return withSecurityHeaders(request, apiResponse);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return withSecurityHeaders(request, await normalizeCatastrophicSsrResponse(response));

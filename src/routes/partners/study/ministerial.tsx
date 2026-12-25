@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight, BookMarked } from "lucide-react";
+import { Reveal } from "@/components/MotionEffects";
 import { BackLink } from "@/components/NotesNav";
 import { meta, PageHero } from "@/components/SiteShell";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
+import { EditorialCardRule, WinterFrostRim } from "@/components/WinterAtmosphere";
 import { partnersData } from "@/data/site";
 import { sanitizeSafeUrl } from "@/lib/security";
 
@@ -20,33 +23,39 @@ function MinisterialChannelsPage() {
       <div className="mx-auto max-w-5xl px-4 py-8">
         <BackLink to="/partners/study" label="العودة إلى القسم الدراسي" />
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-3">
           {partnersData.ministerialChannels.map((channel, index) => {
             const safeUrl = sanitizeSafeUrl(channel.url, { allowRelative: false });
             if (!safeUrl) return null;
+            const delayMs = (index % 6) * 55;
             return (
-              <a
-                key={channel.title}
-                href={safeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-tactile="true"
-                className="card-lift card-glow rise group flex min-h-32 items-center gap-4 rounded-3xl border border-border/80 bg-card/90 p-5 shadow-sm backdrop-blur-sm sm:p-6"
-                style={{ animationDelay: `${index * 45}ms` }}
-              >
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
-                  <BookMarked className="h-5 w-5" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-display text-base font-extrabold leading-relaxed transition-colors group-hover:text-primary sm:text-lg">
-                    {channel.title}
-                  </span>
-                  <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground transition-colors group-hover:text-primary">
-                    فتح القناة على تليكرام
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </span>
-                </span>
-              </a>
+              <Reveal key={channel.title} delay={delayMs} className="flex">
+                <a
+                  href={safeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-tactile="true"
+                  className="card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[11.5rem] w-full flex-col items-start justify-between gap-4 border border-border/80 p-4 shadow-sm sm:min-h-[12.5rem] sm:p-6"
+                  style={{ animationDelay: `${delayMs}ms` }}
+                >
+                  <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <SoftDiamondBadge variant="secondary" size="lg">
+                      <BookMarked className="h-5 w-5" />
+                    </SoftDiamondBadge>
+                    <ArrowUpRight className="arrow-nudge-diag h-4 w-4 shrink-0 text-muted-foreground opacity-75 transition-opacity group-hover:text-primary group-hover:opacity-100" />
+                  </div>
+                  <div className="w-full min-w-0">
+                    <span className="block font-display text-sm font-extrabold leading-relaxed transition-colors group-hover:text-primary sm:text-lg">
+                      {channel.title}
+                    </span>
+                    <EditorialCardRule className="mt-2 max-w-[7rem]" delayMs={delayMs + 40} />
+                    <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground transition-colors group-hover:text-primary sm:text-xs">
+                      فتح القناة على تليكرام
+                    </span>
+                  </div>
+                </a>
+              </Reveal>
             );
           })}
         </div>

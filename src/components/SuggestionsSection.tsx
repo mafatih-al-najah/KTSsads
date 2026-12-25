@@ -23,7 +23,12 @@ import {
   User,
   X,
 } from "lucide-react";
-import { ChristmasFrostCap, ChristmasHollyAccent } from "@/components/ChristmasDecor";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
+import {
+  EditorialCardRule,
+  HeadingBlueprintBackdrop,
+  WinterFrostRim,
+} from "@/components/WinterAtmosphere";
 import {
   SUGGESTIONS_SYNC_EVENT,
   type SuggestionsSyncDetail,
@@ -532,37 +537,40 @@ export function SuggestionsSection({
 
       <div className="relative mx-auto max-w-5xl px-4">
         {showHeading && (
-          <header className="mb-8 text-center md:mb-10">
-            <p className="text-xs font-semibold text-muted-foreground sm:text-sm">
-              صوت الطالب
-              <span aria-hidden="true" className="mx-2 text-border">
-                ·
-              </span>
-              تطوير مستمر
-              <span aria-hidden="true" className="mx-2 text-border">
-                ·
-              </span>
-              تصويت مباشر
-            </p>
-            <h2
-              id={`${id}-heading`}
-              className="mt-2 font-display text-2xl font-black text-balance sm:text-3xl md:text-4xl"
-            >
-              مساحة{" "}
-              <span
-                className="bg-clip-text text-transparent"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(120deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 55%, var(--sug-accent)))",
-                }}
+          <header className="relative mx-auto mb-8 max-w-2xl text-center md:mb-10">
+            <HeadingBlueprintBackdrop />
+            <div className="relative z-10">
+              <p className="text-xs font-semibold text-muted-foreground sm:text-sm">
+                صوت الطالب
+                <span aria-hidden="true" className="mx-2 text-border">
+                  ·
+                </span>
+                تطوير مستمر
+                <span aria-hidden="true" className="mx-2 text-border">
+                  ·
+                </span>
+                تصويت مباشر
+              </p>
+              <h2
+                id={`${id}-heading`}
+                className="mt-2 font-display text-2xl font-black text-balance sm:text-3xl md:text-4xl"
               >
-                الاقتراحات والأفكار
-              </span>
-            </h2>
-            <p className="mx-auto mt-2.5 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              اقترح ميزة جديدة، ملفاً تحتاجه، أو تحسيناً للمنصة — وصوّت للاقتراحات الأكثر فائدة لتتصدر
-              القائمة تلقائياً.
-            </p>
+                مساحة{" "}
+                <span
+                  className="bg-clip-text text-transparent"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(120deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 55%, var(--sug-accent)))",
+                  }}
+                >
+                  الاقتراحات والأفكار
+                </span>
+              </h2>
+              <p className="mx-auto mt-2.5 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+                اقترح ميزة جديدة، ملفاً تحتاجه، أو تحسيناً للمنصة — وصوّت للاقتراحات الأكثر فائدة
+                لتتصدر القائمة تلقائياً.
+              </p>
+            </div>
           </header>
         )}
 
@@ -574,7 +582,8 @@ export function SuggestionsSection({
 
         {/* Artistic Suggestion Composer */}
         <div
-          className="relative overflow-hidden rounded-[2rem] border bg-card/90 p-5 backdrop-blur-xl transition-all duration-300 sm:p-8"
+          data-card-trace="true"
+          className="studio-shell studio-glass relative border p-5 transition-all duration-300 sm:p-8"
           style={{
             borderColor: isComposerFocused
               ? "color-mix(in oklab, var(--sug-primary) 65%, var(--border))"
@@ -584,40 +593,44 @@ export function SuggestionsSection({
               : "0 16px 42px -26px color-mix(in oklab, var(--sug-primary) 28%, transparent)",
           }}
         >
-          <ChristmasFrostCap corner="left" className="opacity-75" />
-          <ChristmasHollyAccent className="pointer-events-none absolute bottom-4 left-5 z-10 hidden h-5 w-8 opacity-65 sm:block" />
+          <WinterFrostRim align="center" />
           {/* Decorative editorial corner highlight */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] opacity-85 transition-opacity duration-300"
-            style={{
-              background:
-                "linear-gradient(90deg, transparent, var(--sug-accent), var(--sug-primary), transparent)",
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full blur-[65px] transition-opacity duration-300 ${
-              isComposerFocused ? "opacity-90" : "opacity-45"
-            }`}
-            style={{
-              background: "color-mix(in oklab, var(--sug-primary) 24%, transparent)",
-            }}
-          />
+            className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
+          >
+            <div
+              className="absolute inset-x-0 top-0 h-[2px] opacity-85 transition-opacity duration-300"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent, var(--sug-accent), var(--sug-primary), transparent)",
+              }}
+            />
+            <div
+              className={`absolute -right-16 -top-16 h-48 w-48 rounded-full blur-[65px] transition-opacity duration-300 ${
+                isComposerFocused ? "opacity-90" : "opacity-45"
+              }`}
+              style={{
+                background: "color-mix(in oklab, var(--sug-primary) 24%, transparent)",
+              }}
+            />
+          </div>
 
-          <form onSubmit={handleSubmit} noValidate className="relative space-y-5">
+          <form onSubmit={handleSubmit} noValidate className="relative z-10 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white shadow-sm transition-transform duration-300"
-                  style={{
+                <SoftDiamondBadge
+                  variant="custom"
+                  size="lg"
+                  className="soft-diamond-trigger"
+                  frameStyle={{
                     background:
                       "linear-gradient(135deg, var(--sug-primary), color-mix(in oklab, var(--sug-primary) 65%, var(--sug-accent)))",
-                    transform: isComposerFocused ? "scale(1.04)" : "scale(1)",
+                    transform: isComposerFocused ? "rotate(12deg) scale(1.06)" : undefined,
                   }}
                 >
                   <MessageSquarePlus className="h-5 w-5" />
-                </span>
+                </SoftDiamondBadge>
                 <div>
                   <h3 className="font-display text-lg font-extrabold text-foreground sm:text-xl">
                     أضف اقتراحك
@@ -637,6 +650,7 @@ export function SuggestionsSection({
                 {content.length} / {SUGGESTION_MAX_LENGTH}
               </span>
             </div>
+            <EditorialCardRule className="max-w-xs" delayMs={80} />
 
             <div>
               <label htmlFor={`${id}-content`} className="sr-only">
@@ -859,7 +873,8 @@ export function SuggestionsSection({
                   key={item.id}
                   ref={setCardElement(item.id)}
                   data-rank={rank}
-                  className="relative overflow-hidden rounded-3xl border bg-card/92 p-5 shadow-sm backdrop-blur-sm transition-colors duration-200 sm:p-6"
+                  data-card-trace="true"
+                  className={`${idx % 2 === 0 ? "studio-card-asym-a" : "studio-card-asym-b"} studio-glass relative border p-5 shadow-sm transition-colors duration-200 sm:p-6`}
                   style={{
                     borderColor: isTopThree
                       ? "color-mix(in oklab, var(--sug-primary) 34%, var(--border))"
@@ -870,21 +885,25 @@ export function SuggestionsSection({
                         : undefined,
                   }}
                 >
-                  <ChristmasFrostCap corner="left" className="opacity-45" />
+                  <WinterFrostRim align={idx % 2 === 0 ? "right" : "left"} />
                   {isTopThree && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full blur-[55px]"
-                      style={{
-                        background:
-                          rank === 1
-                            ? "color-mix(in oklab, var(--sug-primary) 18%, transparent)"
-                            : "color-mix(in oklab, var(--sug-accent) 16%, transparent)",
-                      }}
-                    />
+                      className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
+                    >
+                      <div
+                        className="absolute -right-12 -top-12 h-32 w-32 rounded-full blur-[55px]"
+                        style={{
+                          background:
+                            rank === 1
+                              ? "color-mix(in oklab, var(--sug-primary) 18%, transparent)"
+                              : "color-mix(in oklab, var(--sug-accent) 16%, transparent)",
+                        }}
+                      />
+                    </div>
                   )}
 
-                  <div className="relative flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground sm:text-sm">
+                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground sm:text-sm">
                     <div className="flex flex-wrap items-center gap-2">
                       {isTopThree && (
                         <span

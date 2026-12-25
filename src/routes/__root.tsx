@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { OfflineIndicator, ServiceWorkerRegistrar } from "@/components/PWAInstallPrompt";
 import { SiteShell } from "@/components/SiteShell";
+import { GeometricGateProvider } from "@/components/GeometricGate";
 
 function NotFoundComponent() {
   return (
@@ -96,7 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@400;500;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Amiri:wght@400;700&family=Cairo:wght@600;700;800;900&family=Caveat:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap",
       },
     ],
   }),
@@ -131,9 +132,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <ServiceWorkerRegistrar />
-      <SiteShell>
-        <Outlet />
-      </SiteShell>
+      <GeometricGateProvider>
+        <SiteShell>
+          <Outlet />
+        </SiteShell>
+      </GeometricGateProvider>
       <OfflineIndicator />
     </QueryClientProvider>
   );

@@ -3,6 +3,7 @@ import { ArrowUpRight, Clock, ExternalLink, Lightbulb, Link2 } from "lucide-reac
 import { BackLink } from "@/components/NotesNav";
 import { PartnerAccordion } from "@/components/PartnerAccordion";
 import { meta, PageHero } from "@/components/SiteShell";
+import { EditorialCardRule, WinterFrostRim } from "@/components/WinterAtmosphere";
 import { partnersData } from "@/data/site";
 import { sanitizeSafeUrl } from "@/lib/security";
 
@@ -41,12 +42,14 @@ function SessionsPartnerPage() {
       <div className="mx-auto max-w-4xl px-4 py-8">
         <BackLink to="/partners/study" label="العودة إلى القسم الدراسي" />
 
-        <div className="mb-8 rounded-3xl border border-border/80 bg-card/90 p-6 shadow-sm backdrop-blur-sm sm:p-8">
+        <div className="studio-shell studio-glass group relative mb-8 overflow-hidden border border-border/80 p-6 shadow-sm sm:p-8">
+          <WinterFrostRim align="center" />
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
               <h2 className="font-display text-xl font-extrabold text-foreground sm:text-2xl">
                 {partnersData.sessions.title}
               </h2>
+              <EditorialCardRule className="max-w-xs" />
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">
                 {partnersData.sessions.summary}
               </p>
@@ -57,10 +60,10 @@ function SessionsPartnerPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-tactile="true"
-                className="btn-brand shrink-0 whitespace-nowrap text-sm"
+                className="btn-brand group/cta shrink-0 whitespace-nowrap text-sm"
               >
                 انضم إلى قناة السشنات
-                <ArrowUpRight className="h-4 w-4" />
+                <ArrowUpRight className="arrow-nudge-diag h-4 w-4" />
               </a>
             )}
           </div>
@@ -240,10 +243,10 @@ function SessionsPartnerPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   data-tactile="true"
-                  className="btn-surface inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-secondary/70 px-5 py-2.5 text-sm font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
+                  className="btn-surface group inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-secondary/70 px-5 py-2.5 text-sm font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
                 >
                   فتح قناة السشنات على تليكرام
-                  <ArrowUpRight className="h-4 w-4" />
+                  <ArrowUpRight className="arrow-nudge-diag h-4 w-4" />
                 </a>
               )}
             </div>

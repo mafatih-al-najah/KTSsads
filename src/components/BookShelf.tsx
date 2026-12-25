@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { BookOpen, Search, X } from "lucide-react";
-import { ChristmasFrostCap } from "@/components/ChristmasDecor";
+import { Reveal } from "@/components/MotionEffects";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
+import { EditorialCardRule, WinterFrostRim } from "@/components/WinterAtmosphere";
 import { Button } from "@/components/ui/button";
 import { DownloadChoices } from "@/components/DownloadChoices";
 import type { StudyResource } from "@/lib/download-options";
@@ -10,13 +12,14 @@ import { sanitizeTextInput } from "@/lib/security";
 export function BookLinkContent({ book }: { book: StudyResource }) {
   return (
     <>
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
-        <BookOpen className="h-6 w-6" />
-      </span>
-      <div className="min-w-0">
+      <SoftDiamondBadge variant="secondary" size="lg">
+        <BookOpen className="h-5 w-5" />
+      </SoftDiamondBadge>
+      <div className="min-w-0 flex-1">
         <h3 className="font-display text-base font-extrabold leading-tight transition-colors group-hover:text-primary sm:text-lg">
           {book.label}
         </h3>
+        <EditorialCardRule className="mt-2 max-w-[10rem]" />
       </div>
     </>
   );
@@ -49,7 +52,7 @@ export function BookShelf({
           onChange={(e) => setQuery(sanitizeTextInput(e.target.value, 120, { trim: false }))}
           placeholder="ابحث عن كتاب..."
           aria-label="بحث عن كتاب"
-          className="w-full rounded-2xl border border-border/80 bg-card/90 py-3.5 pr-12 pl-12 text-base shadow-sm backdrop-blur-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+          className="studio-squircle studio-glass w-full border border-border/80 py-3.5 pr-12 pl-12 text-base shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
         />
         {query && (
           <Button
@@ -68,21 +71,32 @@ export function BookShelf({
         <div className="grid gap-4 sm:gap-5">
           {filtered.map((book) => {
             const index = books.indexOf(book);
+            const silhouette = index % 2 === 0 ? "studio-card-asym-a" : "studio-card-asym-b";
+            const delayMs = (index % 6) * 55;
             return (
-              <div
+              <Reveal
                 key={book.label}
+                delay={delayMs}
                 data-tactile="true"
-                className="card-lift card-glow rise group relative flex items-center justify-between gap-4 overflow-hidden rounded-3xl border border-border/80 bg-card/90 p-5 shadow-sm backdrop-blur-sm sm:p-6"
-                style={{ animationDelay: `${index * 45}ms` }}
+                className={`card-lift card-glow rise studio-glass ${silhouette} group relative flex items-center justify-between gap-4 border border-border/80 p-5 shadow-sm sm:p-6`}
+                style={{ animationDelay: `${delayMs}ms` }}
               >
-                <ChristmasFrostCap corner="left" className="opacity-60" />
+                <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -left-8 -top-8 h-28 w-28 rounded-full bg-primary/10 blur-2xl transition-opacity duration-300 group-hover:opacity-90"
+                  className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
+                >
+                  <div className="absolute -left-8 -top-8 h-28 w-28 rounded-full bg-primary/10 blur-2xl transition-opacity duration-300 group-hover:opacity-90" />
+                </div>
+                <div className="relative z-10 flex min-w-0 flex-1 items-center gap-4">
+                  {renderLink(book, index)}
+                </div>
+                <DownloadChoices
+                  title={book.label}
+                  parts={book.parts}
+                  className="relative z-10 shrink-0"
                 />
-                {renderLink(book, index)}
-                <DownloadChoices title={book.label} parts={book.parts} className="shrink-0" />
-              </div>
+              </Reveal>
             );
           })}
         </div>

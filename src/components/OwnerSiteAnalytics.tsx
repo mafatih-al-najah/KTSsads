@@ -265,13 +265,17 @@ export function OwnerControlPanel({
       {/* Top Owner Panel Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
         <div className="flex items-center gap-3">
-          <span
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white shadow-sm"
-            style={{
-              background: `linear-gradient(135deg, ${accentVar}, color-mix(in oklab, ${accentVar} 65%, ${secondaryAccentVar}))`,
-            }}
-          >
-            <ShieldCheck className="h-5 w-5" />
+          <span className="soft-diamond-slot relative inline-grid h-11 w-11 shrink-0 place-items-center">
+            <span
+              className="soft-diamond soft-diamond-custom rotate-45 h-[76%] w-[76%]"
+              style={{
+                background: `linear-gradient(135deg, ${accentVar}, color-mix(in oklab, ${accentVar} 65%, ${secondaryAccentVar}))`,
+              }}
+            >
+              <span className="soft-diamond-icon -rotate-45">
+                <ShieldCheck className="h-[18px] w-[18px]" />
+              </span>
+            </span>
           </span>
 
           <div>
@@ -316,9 +320,13 @@ export function OwnerControlPanel({
               type="button"
               onClick={onClose}
               aria-label="إغلاق لوحة المالك"
-              className="grid h-10 w-10 place-items-center rounded-xl border border-border/80 bg-background/85 text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+              className="soft-diamond-utility h-10 w-10 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <X className="h-4 w-4" />
+              <span className="soft-diamond soft-diamond-glass rotate-45 h-[72%] w-[72%]">
+                <span className="soft-diamond-icon -rotate-45">
+                  <X className="h-4 w-4" />
+                </span>
+              </span>
             </button>
           )}
         </div>
@@ -694,8 +702,12 @@ export function OwnerPortalProvider({
 
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
-                  <LockKeyhole className="h-4 w-4" />
+                <span className="soft-diamond-slot relative inline-grid h-10 w-10 shrink-0 place-items-center">
+                  <span className="soft-diamond soft-diamond-brand rotate-45 h-[74%] w-[74%]">
+                    <span className="soft-diamond-icon -rotate-45">
+                      <LockKeyhole className="h-4 w-4" />
+                    </span>
+                  </span>
                 </span>
                 <h2 className="font-display text-base font-black text-foreground sm:text-lg">
                   دخول المالك
@@ -706,9 +718,13 @@ export function OwnerPortalProvider({
                 type="button"
                 onClick={() => setLoginModalOpen(false)}
                 aria-label="إغلاق نافذة تسجيل الدخول"
-                className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                className="soft-diamond-utility h-9 w-9 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <X className="h-4 w-4" />
+                <span className="soft-diamond soft-diamond-glass rotate-45 h-[72%] w-[72%]">
+                  <span className="soft-diamond-icon -rotate-45">
+                    <X className="h-4 w-4" />
+                  </span>
+                </span>
               </button>
             </div>
 
@@ -830,13 +846,17 @@ export function OwnerFooterTrigger() {
       onClick={openFooterAction}
       aria-label={owner ? "فتح لوحة المالك" : "دخول المالك"}
       title={owner ? "لوحة المالك" : "دخول المالك"}
-      className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/15 bg-white/5 text-teal-foreground/60 opacity-60 transition-all duration-200 hover:border-white/40 hover:bg-white/10 hover:text-teal-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:h-9 sm:w-9"
+      className="soft-diamond-utility h-9 w-9 rounded-full text-teal-foreground/75 opacity-75 transition-opacity duration-200 hover:text-teal-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:h-10 sm:w-10"
     >
-      {owner ? (
-        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-      ) : (
-        <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
-      )}
+      <span className="soft-diamond soft-diamond-frost rotate-45 h-[70%] w-[70%]">
+        <span className="soft-diamond-icon -rotate-45">
+          {owner ? (
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+        </span>
+      </span>
     </button>
   );
 }

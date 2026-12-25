@@ -2,6 +2,8 @@ import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-rout
 import { ArrowLeft, BookOpen, ClipboardList } from "lucide-react";
 import { ResourceLibrary } from "@/components/ResourceLibrary";
 import { meta, PageHero } from "@/components/SiteShell";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
+import { EditorialCardRule, WinterFrostRim } from "@/components/WinterAtmosphere";
 import { findTeacherWithNotes, notesTracks } from "@/data/site";
 import { BackLink, NotFoundSection } from "@/components/NotesNav";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
@@ -35,9 +37,7 @@ function KindPage() {
     return <Outlet />;
   const track = notesTracks.find((t) => t.slug === trackSlug);
   const subject = track?.structure.find((s) => s.slug === subjectSlug);
-  const teacher = track
-    ? findTeacherWithNotes(track, subjectSlug, teacherSlug)
-    : undefined;
+  const teacher = track ? findTeacherWithNotes(track, subjectSlug, teacherSlug) : undefined;
   if (!track || !subject || !teacher) return <NotFoundSection />;
 
   if (subject.slug === "french") {
@@ -60,7 +60,7 @@ function KindPage() {
               params={{ track: track.slug, subject: subject.slug, teacher: teacher.slug }}
               label={`العودة إلى ${teacher.name}`}
             />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-3">
               {items.map((item, index) => (
                 <Link
                   key={item.slug}
@@ -74,16 +74,22 @@ function KindPage() {
                   }}
                   data-tactile="true"
                   onClick={smoothScrollToTop}
-                  className="card-lift card-glow rise group flex min-h-32 items-center gap-4 rounded-3xl border border-border/80 bg-card/90 p-5 shadow-sm backdrop-blur-sm"
+                  className="card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[10.5rem] flex-col items-start justify-between gap-4 border border-border/80 p-4 shadow-sm sm:min-h-[11.5rem] sm:p-5"
                   style={{ animationDelay: `${index * 45}ms` }}
                 >
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
-                    <BookOpen className="h-5 w-5" />
-                  </span>
-                  <span className="min-w-0 flex-1 font-display font-bold leading-relaxed transition-colors group-hover:text-primary">
-                    {item.label}
-                  </span>
-                  <ArrowLeft className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition duration-200 group-hover:-translate-x-1 group-hover:opacity-100" />
+                  <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <SoftDiamondBadge variant="secondary" size="lg">
+                      <BookOpen className="h-5 w-5" />
+                    </SoftDiamondBadge>
+                    <ArrowLeft className="arrow-nudge h-4 w-4 shrink-0 text-muted-foreground opacity-70 transition-opacity group-hover:text-primary group-hover:opacity-100" />
+                  </div>
+                  <div className="w-full min-w-0">
+                    <span className="block font-display text-sm font-bold leading-relaxed transition-colors group-hover:text-primary sm:text-base">
+                      {item.label}
+                    </span>
+                    <EditorialCardRule className="mt-2 max-w-[7rem]" delayMs={index * 45 + 40} />
+                  </div>
                 </Link>
               ))}
             </div>
@@ -129,7 +135,7 @@ function KindPage() {
           params={{ track: track.slug, subject: subject.slug, teacher: teacher.slug }}
           label={`العودة إلى ${teacher.name}`}
         />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-3">
           {subject.sections.map((s, index) => (
             <Link
               key={s.slug}
@@ -143,16 +149,22 @@ function KindPage() {
               }}
               data-tactile="true"
               onClick={smoothScrollToTop}
-              className="card-lift card-glow rise group flex min-h-32 items-center gap-4 rounded-3xl border border-border/80 bg-card/90 p-5 shadow-sm backdrop-blur-sm"
+              className="card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[10.5rem] flex-col items-start justify-between gap-4 border border-border/80 p-4 shadow-sm sm:min-h-[11.5rem] sm:p-5"
               style={{ animationDelay: `${index * 45}ms` }}
             >
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
-                <Icon className="h-5 w-5" />
-              </span>
-              <span className="min-w-0 flex-1 font-display font-bold leading-relaxed transition-colors group-hover:text-primary">
-                {s.label}
-              </span>
-              <ArrowLeft className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition duration-200 group-hover:-translate-x-1 group-hover:opacity-100" />
+              <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />
+              <div className="flex w-full items-center justify-between gap-2">
+                <SoftDiamondBadge variant="secondary" size="lg">
+                  <Icon className="h-5 w-5" />
+                </SoftDiamondBadge>
+                <ArrowLeft className="arrow-nudge h-4 w-4 shrink-0 text-muted-foreground opacity-70 transition-opacity group-hover:text-primary group-hover:opacity-100" />
+              </div>
+              <div className="w-full min-w-0">
+                <span className="block font-display text-sm font-bold leading-relaxed transition-colors group-hover:text-primary sm:text-base">
+                  {s.label}
+                </span>
+                <EditorialCardRule className="mt-2 max-w-[7rem]" delayMs={index * 45 + 40} />
+              </div>
             </Link>
           ))}
         </div>

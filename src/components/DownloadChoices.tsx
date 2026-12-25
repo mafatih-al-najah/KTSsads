@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
+import { useSlidingTabIndicator } from "@/components/MotionEffects";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,9 +40,11 @@ export function DownloadChoices({
   parts: ResourcePart[];
   className?: string;
 }) {
+  const [open, setOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState(0);
+  const partTabIndicator = useSlidingTabIndicator<HTMLDivElement>(`${open}-${selectedPart}`);
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button className={className}>
           <Download />
@@ -50,7 +53,7 @@ export function DownloadChoices({
       </DialogTrigger>
       <DialogContent
         dir="rtl"
-        className="w-[calc(100%-2rem)] max-w-md rounded-3xl border border-border/80 bg-card/95 p-6 shadow-glow backdrop-blur-xl"
+        className="studio-squircle w-[calc(100%-2rem)] max-w-md border border-border/80 bg-card/95 p-6 shadow-glow backdrop-blur-xl"
       >
         <DialogTitle className="pl-6 pr-5 text-right font-display text-xl font-extrabold">
           تحميل {title}
@@ -59,7 +62,12 @@ export function DownloadChoices({
           {parts[selectedPart]?.label ?? title}
         </DialogDescription>
         {parts.length > 1 && (
-          <div role="tablist" aria-label="أجزاء التحميل" className="flex flex-wrap gap-2">
+          <div
+            ref={partTabIndicator.listRef}
+            role="tablist"
+            aria-label="أجزاء التحميل"
+            className="relative flex flex-wrap gap-2 pb-1.5"
+          >
             {parts.map((part, i) => (
               <Button
                 key={part.label}
@@ -71,6 +79,11 @@ export function DownloadChoices({
                 {part.label}
               </Button>
             ))}
+            <span
+              aria-hidden="true"
+              className="sliding-tab-indicator pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-full bg-gradient-to-l from-primary via-accent to-primary transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              style={partTabIndicator.indicatorStyle}
+            />
           </div>
         )}
         <div className="grid gap-3">

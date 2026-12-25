@@ -1,6 +1,9 @@
 import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { ArrowLeft, BookOpen } from "lucide-react";
+import { Reveal } from "@/components/MotionEffects";
 import { meta, PageHero } from "@/components/SiteShell";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
+import { EditorialCardRule, WinterFrostRim } from "@/components/WinterAtmosphere";
 import { indicatedSectionsForSubject, indicatedTracks } from "@/data/site";
 import { BackLink, NotFoundSection } from "@/components/NotesNav";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
@@ -46,30 +49,40 @@ function IndicatedSubjectPage() {
           label={`العودة إلى ${track.title}`}
         />
         {visibleSections.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleSections.map((section, index) => (
-              <Link
-                key={section.slug}
-                to="/notes/indicated/$track/$subject/$chapter"
-                params={{
-                  track: track.slug,
-                  subject: subject.slug,
-                  chapter: section.slug,
-                }}
-                data-tactile="true"
-                onClick={smoothScrollToTop}
-                className="card-lift card-glow rise group flex min-h-32 items-center gap-4 rounded-3xl border border-border/80 bg-card/90 p-5 shadow-sm backdrop-blur-sm"
-                style={{ animationDelay: `${index * 45}ms` }}
-              >
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
-                  <BookOpen className="h-5 w-5" />
-                </span>
-                <span className="min-w-0 flex-1 font-display font-bold leading-relaxed transition-colors group-hover:text-primary">
-                  {section.label}
-                </span>
-                <ArrowLeft className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition duration-200 group-hover:-translate-x-1 group-hover:opacity-100" />
-              </Link>
-            ))}
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-3">
+            {visibleSections.map((section, index) => {
+              const delayMs = (index % 6) * 50;
+              return (
+                <Reveal key={section.slug} delay={delayMs} className="flex">
+                  <Link
+                    to="/notes/indicated/$track/$subject/$chapter"
+                    params={{
+                      track: track.slug,
+                      subject: subject.slug,
+                      chapter: section.slug,
+                    }}
+                    data-tactile="true"
+                    onClick={smoothScrollToTop}
+                    className="card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[10.5rem] w-full flex-col items-start justify-between gap-4 border border-border/80 p-4 shadow-sm sm:min-h-[11.5rem] sm:p-5"
+                    style={{ animationDelay: `${delayMs}ms` }}
+                  >
+                    <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <SoftDiamondBadge variant="secondary" size="lg">
+                        <BookOpen className="h-5 w-5" />
+                      </SoftDiamondBadge>
+                      <ArrowLeft className="arrow-nudge h-4 w-4 shrink-0 text-muted-foreground opacity-70 transition-opacity group-hover:text-primary group-hover:opacity-100" />
+                    </div>
+                    <div className="w-full min-w-0">
+                      <span className="block font-display text-sm font-bold leading-relaxed transition-colors group-hover:text-primary sm:text-base">
+                        {section.label}
+                      </span>
+                      <EditorialCardRule className="mt-2 max-w-[7rem]" delayMs={delayMs + 40} />
+                    </div>
+                  </Link>
+                </Reveal>
+              );
+            })}
           </div>
         ) : (
           <p className="py-10 text-center text-muted-foreground">

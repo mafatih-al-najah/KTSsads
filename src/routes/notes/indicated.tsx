@@ -1,7 +1,10 @@
 import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { ArrowLeft, BookOpen, NotebookPen } from "lucide-react";
+import { Reveal } from "@/components/MotionEffects";
 import { ResourceLibrary } from "@/components/ResourceLibrary";
 import { meta, PageHero } from "@/components/SiteShell";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
+import { EditorialCardRule, StudioDivider, WinterFrostRim } from "@/components/WinterAtmosphere";
 import { indicatedBooks, indicatedSubjectsForTrack, indicatedTracks } from "@/data/site";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
 
@@ -27,36 +30,36 @@ function IndicatedBooksPage() {
             {visibleTracks.map((track, index) => {
               const isExcellence = track.slug === "teachers";
               const Icon = isExcellence ? NotebookPen : BookOpen;
+              const delayMs = index * 85;
               return (
-                <Link
-                  key={track.slug}
-                  to="/notes/indicated/$track"
-                  params={{ track: track.slug }}
-                  data-tactile="true"
-                  onClick={smoothScrollToTop}
-                  className="card-lift card-glow rise group flex flex-col items-center rounded-3xl border border-border/80 bg-card/90 p-10 text-center shadow-sm backdrop-blur-sm"
-                  style={{ animationDelay: `${index * 80}ms` }}
-                >
-                  <span
-                    className={`grid h-16 w-16 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow transition-transform duration-300 group-hover:scale-110 ${
-                      isExcellence ? "group-hover:-rotate-3" : "group-hover:rotate-3"
-                    }`}
+                <Reveal key={track.slug} delay={delayMs} className="flex">
+                  <Link
+                    to="/notes/indicated/$track"
+                    params={{ track: track.slug }}
+                    data-tactile="true"
+                    onClick={smoothScrollToTop}
+                    className={`card-lift card-glow rise studio-glass ${index % 2 === 0 ? "studio-card-asym-a" : "studio-card-asym-b"} group relative flex w-full flex-col items-center border border-border/80 p-10 text-center shadow-sm`}
+                    style={{ animationDelay: `${delayMs}ms` }}
                   >
-                    <Icon className="h-7 w-7" />
-                  </span>
-                  <h3 className="mt-5 font-display text-2xl font-extrabold transition-colors group-hover:text-primary">
-                    {track.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {isExcellence
-                      ? "الكتب المؤشرة لطلاب مدارس المتميزين"
-                      : "الكتب المؤشرة لطلاب المنهج العربي"}
-                  </p>
-                  <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-primary">
-                    تصفّح المواد
-                    <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-1" />
-                  </span>
-                </Link>
+                    <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />
+                    <SoftDiamondBadge variant="brand" size="2xl">
+                      <Icon className="h-6 w-6" />
+                    </SoftDiamondBadge>
+                    <h3 className="mt-5 font-display text-2xl font-extrabold transition-colors group-hover:text-primary">
+                      {track.title}
+                    </h3>
+                    <EditorialCardRule className="mx-auto w-24" delayMs={delayMs + 55} />
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      {isExcellence
+                        ? "الكتب المؤشرة لطلاب مدارس المتميزين"
+                        : "الكتب المؤشرة لطلاب المنهج العربي"}
+                    </p>
+                    <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-primary">
+                      تصفّح المواد
+                      <ArrowLeft className="arrow-nudge h-3.5 w-3.5" />
+                    </span>
+                  </Link>
+                </Reveal>
               );
             })}
           </div>
@@ -64,7 +67,12 @@ function IndicatedBooksPage() {
           <p className="py-10 text-center text-muted-foreground">لا توجد كتب مؤشرة مضافة حالياً.</p>
         )}
       </div>
-      {indicatedBooks.length > 0 && <ResourceLibrary resources={indicatedBooks} emptyText="" />}
+      {indicatedBooks.length > 0 && (
+        <>
+          <StudioDivider className="mb-2" />
+          <ResourceLibrary resources={indicatedBooks} emptyText="" />
+        </>
+      )}
     </>
   );
 }

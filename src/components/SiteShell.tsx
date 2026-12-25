@@ -4,6 +4,7 @@ import {
   BookOpen,
   Check,
   ChevronDown,
+  Copy,
   Library,
   Mail,
   Menu,
@@ -13,23 +14,33 @@ import {
   Sparkles,
   Sun,
   Type,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { site, tg } from "@/data/site";
 import { PageNavigation } from "@/components/PageNavigation";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { GlobalSearch } from "@/components/GlobalSearch";
-import { MotionEffects } from "@/components/MotionEffects";
+import { MotionEffects, useSlidingTabIndicator } from "@/components/MotionEffects";
 import { OwnerFooterTrigger, OwnerPortalProvider } from "@/components/OwnerSiteAnalytics";
 import { PWAInstallButton } from "@/components/PWAInstallPrompt";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
+import { StudyAssistantWidget } from "@/components/StudyAssistantWidget";
 import {
-  CHRISTMAS_THEME_ENABLED,
-  ChristmasFrostCap,
-  ChristmasHeaderLights,
-  ChristmasHollyAccent,
-  ChristmasSnowfall,
-} from "@/components/ChristmasDecor";
+  HeadingBlueprintBackdrop,
+  HeroConnectorAccents,
+  WinterFrostRim,
+  WinterSnowfall,
+} from "@/components/WinterAtmosphere";
 import { Button } from "@/components/ui/button";
+import {
+  playSoundToggleCue,
+  playWorkspaceTick,
+  readSoundEnabled,
+  saveSoundEnabled,
+  subscribeToSoundChanges,
+} from "@/lib/action-sound";
 import {
   applySiteFont,
   DEFAULT_SITE_FONT,
@@ -134,7 +145,7 @@ function BrandMark({ size = "header" }: { size?: "header" | "footer" }) {
     <span
       className={`logo-ring relative grid ${dimensions} shrink-0 place-items-center overflow-hidden rounded-full p-[2px] transition-transform duration-300 group-hover:scale-105`}
     >
-      <span className="orbit-spin absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,var(--color-primary,#033030),var(--color-accent,#AC0EFF),var(--color-secondary,#1f6fd0),var(--color-primary,#033030))] opacity-90" />
+      <span className="orbit-spin absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,var(--color-primary,#0b1b36),var(--color-accent,#7fe8ff),var(--color-secondary,#1e56b6),var(--color-primary,#0b1b36))] opacity-90" />
       <span className="relative grid h-full w-full place-items-center overflow-hidden rounded-full bg-white/95 dark:bg-white/90">
         <img
           src={site.logoUrl || "/favicon.png"}
@@ -153,7 +164,7 @@ function BrandMark({ size = "header" }: { size?: "header" | "footer" }) {
   );
 }
 
-function ThemeToggle() {
+export function ThemeToggle() {
   const [dark, setDark] = useState(false);
   useEffect(() => {
     const d = localStorage.getItem("theme") === "dark";
@@ -176,13 +187,62 @@ function ThemeToggle() {
       onClick={toggle}
       aria-label="تغيير الوضع"
       title={dark ? "التبديل إلى الوضع النهاري" : "التبديل إلى الوضع الليلي"}
-      className="btn-surface grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border/80 bg-card/90 text-foreground shadow-sm hover:border-primary sm:h-10 sm:w-10"
+      className="soft-diamond-utility h-9 w-9 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:w-10"
     >
-      {dark ? (
-        <Sun className="h-[17px] w-[17px] text-accent transition-transform duration-300" />
-      ) : (
-        <Moon className="h-[17px] w-[17px] text-primary transition-transform duration-300" />
-      )}
+      <span className="soft-diamond soft-diamond-glass rotate-45 h-[72%] w-[72%]">
+        <span className="soft-diamond-icon -rotate-45">
+          {dark ? (
+            <Sun className="h-[16px] w-[16px] text-accent transition-transform duration-300" />
+          ) : (
+            <Moon className="h-[16px] w-[16px] text-primary transition-transform duration-300" />
+          )}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+export function SoundToggle() {
+  const [enabled, setEnabled] = useState(true);
+
+  useEffect(() => {
+    setEnabled(readSoundEnabled());
+    return subscribeToSoundChanges((next) => {
+      setEnabled(next);
+    });
+  }, []);
+
+  const toggle = () => {
+    const next = !enabled;
+    setEnabled(next);
+    saveSoundEnabled(next);
+    playSoundToggleCue(next);
+  };
+
+  return (
+    <button
+      type="button"
+      data-testid="sound-toggle"
+      data-sound-toggle="true"
+      onClick={toggle}
+      aria-pressed={!enabled}
+      aria-label={enabled ? "كتم صوت التفاعل" : "تفعيل صوت التفاعل"}
+      title={enabled ? "الصوت مفعّل — اضغط للكتم" : "الصوت مكتوم — اضغط للتفعيل"}
+      className="soft-diamond-utility h-9 w-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:w-9"
+    >
+      <span
+        className={`soft-diamond rotate-45 h-[72%] w-[72%] ${
+          enabled ? "soft-diamond-glass text-primary" : "soft-diamond-muted text-muted-foreground"
+        }`}
+      >
+        <span className="soft-diamond-icon -rotate-45">
+          {enabled ? (
+            <Volume2 className="h-[15px] w-[15px]" aria-hidden="true" />
+          ) : (
+            <VolumeX className="h-[15px] w-[15px]" aria-hidden="true" />
+          )}
+        </span>
+      </span>
     </button>
   );
 }
@@ -279,7 +339,7 @@ function MobileFontSelector() {
 }
 
 const palettes = [
-  { id: "default", name: "الأصلي", c: ["#033030", "#AC0EFF", "#EFFE00"] },
+  { id: "default", name: "شتوي (الأصلي)", c: ["#0B1B36", "#1E56B6", "#7FE8FF"] },
   { id: "ocean", name: "محيطي", c: ["#06263f", "#1f6fd0", "#7fdcff"] },
   { id: "sky", name: "سماوي", c: ["#0a3557", "#2f88d0", "#b8ecff"] },
   { id: "azure", name: "أزرق صافي", c: ["#083048", "#1d86b8", "#c4f0ff"] },
@@ -315,7 +375,7 @@ const palettes = [
   { id: "coffee", name: "قهوائي", c: ["#2a1e16", "#6a4529", "#f0dcc0"] },
 ];
 
-function PalettePicker() {
+export function PalettePicker() {
   const [open, setOpen] = useState(false);
   const [cur, setCur] = useState("default");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -359,23 +419,27 @@ function PalettePicker() {
   return (
     <div ref={containerRef} className="relative shrink-0">
       <Button
-        variant="outline"
+        variant="ghost"
         size="icon"
         onClick={() => setOpen((v) => !v)}
         aria-label="تغيير ثيم الألوان"
         aria-expanded={open}
         aria-haspopup="dialog"
-        title={`ثيم الألوان (${activePalette?.name ?? "الأصلي"})`}
-        className="relative h-9 w-9 shrink-0 rounded-full border-border/80 bg-card/90 shadow-sm hover:border-primary sm:h-10 sm:w-10"
+        title={`ثيم الألوان (${activePalette?.name ?? "شتوي"})`}
+        className="soft-diamond-utility h-9 w-9 p-0 hover:bg-transparent sm:h-10 sm:w-10"
       >
-        <Palette className="h-4 w-4 text-primary" />
+        <span className="soft-diamond soft-diamond-glass rotate-45 h-[72%] w-[72%]">
+          <span className="soft-diamond-icon -rotate-45">
+            <Palette className="h-[15px] w-[15px] text-primary" />
+          </span>
+        </span>
       </Button>
 
       {open && (
         <div
           role="dialog"
           aria-label="ثيم الألوان"
-          className="menu-pop absolute left-0 top-full z-50 mt-2.5 w-[min(21rem,calc(100vw-2rem))] rounded-2xl border border-border/80 bg-card/95 p-4 text-card-foreground shadow-glow backdrop-blur-xl"
+          className="menu-pop studio-squircle absolute left-0 top-full z-50 mt-2.5 w-[min(21rem,calc(100vw-2rem))] border border-border/80 bg-card/95 p-4 text-card-foreground shadow-glow backdrop-blur-xl"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
@@ -424,7 +488,22 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<"curricula" | "more" | null>(null);
-  const navAreaRef = useRef<HTMLElement>(null);
+  const [copiedFooterKey, setCopiedFooterKey] = useState<"telegram" | "email" | null>(null);
+  const navAreaRef = useRef<HTMLElement | null>(null);
+  const navIndicator = useSlidingTabIndicator<HTMLElement>(`${pathname}:${activeDropdown ?? ""}`);
+
+  const copyFooterContact = async (key: "telegram" | "email", value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedFooterKey(key);
+      playWorkspaceTick("tool");
+      window.setTimeout(() => {
+        setCopiedFooterKey((prev) => (prev === key ? null : prev));
+      }, 1800);
+    } catch {
+      /* Clipboard may be restricted in headless contexts. */
+    }
+  };
 
   const safeTelegramContact = sanitizeSafeUrl(tg(site.contactUsername), { allowRelative: false });
   const safeMailto = sanitizeSafeUrl(`mailto:${site.email}`, {
@@ -462,36 +541,52 @@ export function SiteShell({ children }: { children: ReactNode }) {
     pathname.startsWith("/partners") ||
     pathname.startsWith("/contact");
 
+  const isAiStudioRoute = pathname === "/ai" || pathname.startsWith("/ai/");
+
+  if (isAiStudioRoute) {
+    return (
+      <OwnerPortalProvider pathname={pathname}>
+        <div dir="rtl" className="relative flex min-h-[100dvh] flex-col overflow-x-clip">
+          <WinterSnowfall />
+          <MotionEffects />
+          <main className="flex flex-1 flex-col">{children}</main>
+        </div>
+      </OwnerPortalProvider>
+    );
+  }
+
   return (
     <OwnerPortalProvider pathname={pathname}>
-      <div
-        dir="rtl"
-        className={`relative flex min-h-screen flex-col overflow-x-clip ${
-          CHRISTMAS_THEME_ENABLED ? "christmas-season" : ""
-        }`.trim()}
-      >
-        <ChristmasSnowfall />
-        <header className="relative z-40 border-b border-border bg-card/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3.5 sm:gap-4 sm:px-6 lg:gap-6 lg:px-8">
-            <Link
-              to="/"
-              onClick={() => {
-                setMobileOpen(false);
-                setActiveDropdown(null);
-                smoothScrollToTop();
-              }}
-              className="group flex shrink-0 items-center gap-2.5 sm:gap-3"
-            >
-              <BrandMark />
-              <span className="whitespace-nowrap font-display text-base font-extrabold tracking-tight text-foreground sm:text-lg lg:text-xl">
-                {site.name}
-              </span>
-            </Link>
+      <div dir="rtl" className="relative flex min-h-screen flex-col overflow-x-clip">
+        <WinterSnowfall />
+
+        <header className="sticky top-0 z-40 border-b border-border/80 bg-card/85 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 lg:gap-6 lg:px-8">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+              <SoundToggle />
+              <Link
+                to="/"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setActiveDropdown(null);
+                  smoothScrollToTop();
+                }}
+                className="group flex shrink-0 items-center gap-2 sm:gap-3"
+              >
+                <BrandMark />
+                <span className="whitespace-nowrap font-display text-sm font-extrabold tracking-tight text-foreground sm:text-lg lg:text-xl">
+                  {site.name}
+                </span>
+              </Link>
+            </div>
 
             <nav
-              ref={navAreaRef}
+              ref={(node) => {
+                navAreaRef.current = node;
+                navIndicator.listRef.current = node;
+              }}
               aria-label="التنقل الرئيسي"
-              className="hidden items-center gap-1 lg:flex xl:gap-2"
+              className="relative hidden items-center gap-1 pb-0.5 lg:flex xl:gap-2"
             >
               <Link
                 to="/"
@@ -506,6 +601,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <div className="relative shrink-0">
                 <button
                   type="button"
+                  data-active-tab={
+                    isCurriculaActive || activeDropdown === "curricula" ? "true" : undefined
+                  }
                   onClick={() =>
                     setActiveDropdown((prev) => (prev === "curricula" ? null : "curricula"))
                   }
@@ -529,7 +627,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   <div
                     role="menu"
                     aria-label="قائمة المناهج والكتب"
-                    className="menu-pop absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-border/80 bg-card/95 p-2 text-card-foreground shadow-glow backdrop-blur-xl"
+                    className="menu-pop studio-squircle absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] border border-border/80 bg-card/95 p-2 text-card-foreground shadow-glow backdrop-blur-xl"
                   >
                     {curriculaMenuItems.map((item) => {
                       const ItemIcon = item.Icon;
@@ -547,9 +645,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
                           className="group flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-secondary/80"
                           activeProps={{ className: "!bg-secondary text-primary" }}
                         >
-                          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-secondary text-primary transition-transform duration-200 group-hover:scale-105">
-                            <ItemIcon className="h-4 w-4" />
-                          </span>
+                          <SoftDiamondBadge variant="secondary" size="sm" className="mt-0.5">
+                            <ItemIcon className="h-3.5 w-3.5" />
+                          </SoftDiamondBadge>
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-bold text-foreground group-hover:text-primary">
                               {item.label}
@@ -571,9 +669,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
                           className="group flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-secondary/80"
                           activeProps={{ className: "!bg-secondary text-primary" }}
                         >
-                          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-secondary text-primary transition-transform duration-200 group-hover:scale-105">
-                            <ItemIcon className="h-4 w-4" />
-                          </span>
+                          <SoftDiamondBadge variant="secondary" size="sm" className="mt-0.5">
+                            <ItemIcon className="h-3.5 w-3.5" />
+                          </SoftDiamondBadge>
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-bold text-foreground group-hover:text-primary">
                               {item.label}
@@ -619,6 +717,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <div className="relative shrink-0">
                 <button
                   type="button"
+                  data-active-tab={isMoreActive || activeDropdown === "more" ? "true" : undefined}
                   onClick={() => setActiveDropdown((prev) => (prev === "more" ? null : "more"))}
                   aria-expanded={activeDropdown === "more"}
                   aria-haspopup="menu"
@@ -640,7 +739,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   <div
                     role="menu"
                     aria-label="روابط إضافية"
-                    className="menu-pop absolute left-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-border/80 bg-card/95 p-2 text-card-foreground shadow-glow backdrop-blur-xl"
+                    className="menu-pop studio-squircle absolute left-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] border border-border/80 bg-card/95 p-2 text-card-foreground shadow-glow backdrop-blur-xl"
                   >
                     {moreMenuItems.map((item) => (
                       <Link
@@ -665,6 +764,12 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   </div>
                 )}
               </div>
+
+              <span
+                aria-hidden="true"
+                className="sliding-tab-indicator pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-full bg-gradient-to-l from-primary via-accent to-primary transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                style={navIndicator.indicatorStyle}
+              />
             </nav>
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -678,9 +783,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 onClick={() => setMobileOpen((prev) => !prev)}
                 aria-label="القائمة"
                 aria-expanded={mobileOpen}
-                className="btn-brand !p-0 grid h-9 w-9 shrink-0 place-items-center rounded-full shadow-glow sm:h-10 sm:w-10 lg:hidden"
+                className="soft-diamond-utility h-9 w-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:w-10 lg:hidden"
               >
-                {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                <span className="soft-diamond soft-diamond-brand rotate-45 h-[74%] w-[74%]">
+                  <span className="soft-diamond-icon -rotate-45">
+                    {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                  </span>
+                </span>
               </button>
             </div>
           </div>
@@ -706,7 +815,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                           "!border-primary !bg-primary !text-primary-foreground shadow-glow",
                       }}
                       style={{ animationDelay: `${index * 20}ms` }}
-                      className="rise ripple-surface tactile-card flex min-h-11 items-center rounded-2xl border border-border/70 bg-card/90 px-3.5 py-2.5 text-sm font-bold shadow-sm transition hover:border-primary"
+                      className="rise ripple-surface tactile-card studio-card-asym-a flex min-h-11 items-center border border-border/70 bg-card/90 px-3.5 py-2.5 text-sm font-bold shadow-sm transition hover:border-primary"
                     >
                       <span className="truncate">{n.label}</span>
                     </Link>
@@ -721,111 +830,173 @@ export function SiteShell({ children }: { children: ReactNode }) {
           )}
 
           <MotionEffects />
-          <ChristmasHeaderLights />
         </header>
 
         <PageNavigation />
 
         <main className="flex-1">{children}</main>
 
-        <footer className="grain relative mt-16 overflow-hidden bg-brand text-teal-foreground">
+        <footer className="grain relative mt-16 overflow-hidden rounded-t-[2.25rem] bg-brand text-teal-foreground sm:rounded-t-[3rem]">
           <div
             aria-hidden="true"
             className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-l from-transparent via-accent to-transparent opacity-90"
           />
           <div
             aria-hidden="true"
-            className="hero-blob aura-breathe -left-16 -bottom-24 h-56 w-56 bg-accent/35"
+            className="winter-morph-orb aura-breathe -left-16 -bottom-24 h-60 w-60 bg-accent/30 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="winter-morph-orb -right-20 -top-24 h-56 w-56 bg-primary/35 blur-3xl"
           />
 
-          <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-            <div className="grid gap-8 md:grid-cols-12 md:items-center">
-              <div className="md:col-span-5">
-                <div className="flex items-center gap-3">
+          <div className="relative mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
+            {/* Row 1: 2 Asymmetric Squircle Blocks */}
+            <div className="grid gap-4 lg:grid-cols-12 lg:items-stretch">
+              {/* Block A (wider): Brand + Headline + Geometric Hairlines */}
+              <div className="studio-squircle relative flex items-center overflow-hidden border border-white/15 bg-white/[0.06] px-5 py-6 backdrop-blur-md sm:px-7 sm:py-7 lg:col-span-7">
+                <WinterFrostRim align="right" />
+                <HeadingBlueprintBackdrop variant="brand" className="opacity-60" />
+                <div className="relative z-10 flex items-center gap-4">
                   <BrandMark size="footer" />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="font-display text-lg font-extrabold">{site.name}</p>
-                      <ChristmasHollyAccent className="h-4 w-6 opacity-85" />
-                    </div>
-                    <p className="text-xs opacity-85 sm:text-sm">{site.tagline}</p>
+                  <div className="min-w-0">
+                    <p className="font-display text-lg font-black tracking-tight sm:text-xl">
+                      {site.name}
+                    </p>
+                    <p className="mt-1 max-w-xl text-xs leading-relaxed opacity-85 sm:text-sm">
+                      {site.tagline}
+                    </p>
                   </div>
                 </div>
               </div>
 
+              {/* Block B (compact): Contact Cluster Pills */}
+              <div className="studio-squircle relative flex flex-col justify-between gap-4 overflow-hidden border border-white/15 bg-white/[0.06] px-5 py-6 backdrop-blur-md sm:px-6 sm:py-7 lg:col-span-5">
+                <WinterFrostRim align="left" />
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-display text-sm font-extrabold opacity-95">التواصل المباشر</p>
+                  <Link
+                    to="/contact"
+                    data-tactile="true"
+                    onClick={smoothScrollToTop}
+                    className="whitespace-nowrap text-xs font-bold text-accent underline-offset-4 transition hover:underline"
+                  >
+                    تواصل معنا
+                  </Link>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {safeTelegramContact && (
+                    <div className="inline-flex max-w-full items-center overflow-hidden rounded-full border border-white/18 bg-white/[0.08] text-xs font-bold text-teal-foreground shadow-sm transition hover:border-accent/65 hover:bg-white/[0.12]">
+                      <a
+                        href={safeTelegramContact}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-tactile="true"
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 transition hover:text-accent"
+                      >
+                        <Send className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                        <span dir="ltr">@{site.contactUsername}</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void copyFooterContact("telegram", `@${site.contactUsername}`)
+                        }
+                        aria-label={`نسخ معرف تيليكرام @${site.contactUsername}`}
+                        title="نسخ معرف التيليكرام"
+                        className="grid h-8 w-8 shrink-0 place-items-center border-r border-white/15 text-teal-foreground/80 transition hover:bg-white/10 hover:text-accent"
+                      >
+                        {copiedFooterKey === "telegram" ? (
+                          <Check className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  )}
+
+                  {safeMailto && (
+                    <div className="inline-flex max-w-full items-center overflow-hidden rounded-full border border-white/18 bg-white/[0.08] text-xs font-bold text-teal-foreground shadow-sm transition hover:border-accent/65 hover:bg-white/[0.12]">
+                      <a
+                        href={safeMailto}
+                        data-tactile="true"
+                        className="inline-flex min-w-0 items-center gap-1.5 px-3.5 py-2 transition hover:text-accent"
+                      >
+                        <Mail className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                        <span dir="ltr" className="truncate">
+                          {site.email}
+                        </span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => void copyFooterContact("email", site.email)}
+                        aria-label={`نسخ البريد الإلكتروني ${site.email}`}
+                        title="نسخ البريد الإلكتروني"
+                        className="grid h-8 w-8 shrink-0 place-items-center border-r border-white/15 text-teal-foreground/80 transition hover:bg-white/10 hover:text-accent"
+                      >
+                        {copiedFooterKey === "email" ? (
+                          <Check className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Row 2: Centered Floating Navigation Capsule */}
+            <div className="flex justify-center">
               <nav
                 aria-label="روابط سريعة"
-                className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm md:col-span-3 md:justify-center"
+                className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-3xl border border-white/18 bg-white/[0.08] p-1.5 shadow-sm backdrop-blur-md sm:gap-1.5 sm:rounded-full sm:px-3 sm:py-2"
               >
                 <Link
                   to="/notes"
+                  data-tactile="true"
                   onClick={smoothScrollToTop}
-                  className="opacity-85 transition hover:opacity-100 hover:underline"
+                  className="btn-surface whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold text-teal-foreground/90 transition duration-200 hover:-translate-y-0.5 hover:bg-white/15 hover:text-white sm:px-5 sm:text-sm"
                 >
                   الملازم
                 </Link>
                 <Link
                   to="/books"
+                  data-tactile="true"
                   onClick={smoothScrollToTop}
-                  className="opacity-85 transition hover:opacity-100 hover:underline"
+                  className="btn-surface whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold text-teal-foreground/90 transition duration-200 hover:-translate-y-0.5 hover:bg-white/15 hover:text-white sm:px-5 sm:text-sm"
                 >
                   الكتب
                 </Link>
                 <Link
                   to="/about"
+                  data-tactile="true"
                   onClick={smoothScrollToTop}
-                  className="opacity-85 transition hover:opacity-100 hover:underline"
+                  className="btn-surface whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold text-teal-foreground/90 transition duration-200 hover:-translate-y-0.5 hover:bg-white/15 hover:text-white sm:px-5 sm:text-sm"
                 >
                   من نحن
                 </Link>
                 <Link
                   to="/suggestions"
+                  data-tactile="true"
                   onClick={smoothScrollToTop}
-                  className="opacity-85 transition hover:opacity-100 hover:underline"
+                  className="btn-surface whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold text-teal-foreground/90 transition duration-200 hover:-translate-y-0.5 hover:bg-white/15 hover:text-white sm:px-5 sm:text-sm"
                 >
                   الاقتراحات
                 </Link>
               </nav>
-
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 text-sm md:col-span-4 md:justify-end">
-                <Link
-                  to="/contact"
-                  onClick={smoothScrollToTop}
-                  className="font-bold text-accent underline-offset-4 hover:underline"
-                >
-                  تواصل معنا
-                </Link>
-                {safeTelegramContact && (
-                  <a
-                    href={safeTelegramContact}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 opacity-90 transition hover:opacity-100 hover:underline"
-                  >
-                    <Send className="h-4 w-4" />
-                    <span dir="ltr">@{site.contactUsername}</span>
-                  </a>
-                )}
-                {safeMailto && (
-                  <a
-                    href={safeMailto}
-                    className="inline-flex min-w-0 items-center gap-1.5 opacity-90 transition hover:opacity-100 hover:underline"
-                  >
-                    <Mail className="h-4 w-4 shrink-0" />
-                    <span dir="ltr" className="break-all">
-                      {site.email}
-                    </span>
-                  </a>
-                )}
-              </div>
             </div>
 
-            <div className="mt-7 flex items-center justify-between gap-4 border-t border-white/10 pt-4 text-xs text-teal-foreground/65">
-              <p>{site.name} · جميع الحقوق محفوظة</p>
+            {/* Row 3: Bottom Micro-Bar */}
+            <div className="flex items-center justify-between gap-4 border-t border-white/12 pt-4 text-xs text-teal-foreground/75">
+              <p>{site.name} - جميع الحقوق محفوظة</p>
               <OwnerFooterTrigger />
             </div>
           </div>
         </footer>
+
+        <StudyAssistantWidget />
       </div>
     </OwnerPortalProvider>
   );
@@ -834,39 +1005,42 @@ export function SiteShell({ children }: { children: ReactNode }) {
 export function PageHero({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <section className="relative px-4 pt-5 sm:px-6 sm:pt-7 lg:px-8">
-      <div className="grain relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] border border-white/10 bg-brand px-5 py-11 text-center text-primary-foreground shadow-glow sm:px-8 md:py-16">
-        <ChristmasFrostCap corner="right" />
-        <ChristmasHollyAccent className="pointer-events-none absolute left-5 top-4 z-10 h-6 w-9 opacity-80 sm:left-7 sm:top-5" />
-        <div aria-hidden="true" className="hero-grid absolute inset-0" />
-        <div aria-hidden="true" className="hero-blob -right-16 -top-20 h-64 w-64 bg-primary" />
+      <div className="grain studio-shell group relative mx-auto max-w-7xl border border-white/15 bg-brand px-5 py-11 text-center text-primary-foreground shadow-glow sm:px-8 md:py-16">
+        <WinterFrostRim align="center" />
         <div
           aria-hidden="true"
-          className="hero-blob float-reverse -bottom-24 left-6 h-56 w-56 bg-accent opacity-40"
-        />
-        <div
-          aria-hidden="true"
-          className="orbit-spin pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full border border-white/10"
-        />
-        <div
-          aria-hidden="true"
-          className="orbit-spin pointer-events-none absolute -bottom-28 -right-24 h-72 w-72 rounded-full border border-dashed border-accent/25"
-          style={{ animationDirection: "reverse" }}
-        />
-        <h1 className="rise relative mx-auto max-w-4xl font-display text-[clamp(1.85rem,3.6vw,3.1rem)] font-black leading-[1.2] text-balance">
-          {title}
-        </h1>
-        <span
-          aria-hidden="true"
-          className="relative mx-auto mt-4 block h-1 w-16 rounded-full bg-accent/90"
-        />
-        {subtitle && (
-          <p
-            className="rise relative mx-auto mt-4 max-w-2xl text-sm leading-relaxed opacity-90 sm:text-base md:text-lg"
-            style={{ animationDelay: "90ms" }}
-          >
-            {subtitle}
-          </p>
-        )}
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
+        >
+          <HeroConnectorAccents variant="brand" />
+          <div className="hero-grid absolute inset-0" />
+          <div className="winter-morph-orb scroll-drift-accent -right-16 -top-20 h-64 w-64 bg-primary/45 blur-[76px]" />
+          <div className="winter-morph-orb scroll-drift-accent float-reverse -bottom-24 left-6 h-56 w-56 bg-accent/35 blur-[76px]" />
+          <div className="orbit-spin pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full border border-white/10" />
+          <div
+            className="orbit-spin pointer-events-none absolute -bottom-28 -right-24 h-72 w-72 rounded-full border border-dashed border-accent/25"
+            style={{ animationDirection: "reverse" }}
+          />
+        </div>
+        <div className="relative z-10 mx-auto max-w-3xl">
+          <HeadingBlueprintBackdrop variant="brand" />
+          <div className="relative z-10">
+            <h1 className="rise mx-auto max-w-4xl font-display text-[clamp(1.85rem,3.6vw,3.1rem)] font-black leading-[1.2] text-balance">
+              {title}
+            </h1>
+            <span
+              aria-hidden="true"
+              className="hero-accent-line mx-auto mt-4 block h-1 w-16 rounded-full bg-accent/90"
+            />
+            {subtitle && (
+              <p
+                className="rise mx-auto mt-4 max-w-2xl text-sm leading-relaxed opacity-90 sm:text-base md:text-lg"
+                style={{ animationDelay: "90ms" }}
+              >
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

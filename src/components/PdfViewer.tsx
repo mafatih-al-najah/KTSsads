@@ -3,6 +3,7 @@ import { Download, ExternalLink, FileText, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { driveViewerFallbackUrl, driveViewUrl, pdfLinks } from "@/lib/pdf-links";
 import { DownloadChoices } from "@/components/DownloadChoices";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
 
 export function PdfViewer({
   url,
@@ -40,12 +41,12 @@ export function PdfViewer({
   const iframeSrc = useFallbackViewer && fallbackViewerUrl ? fallbackViewerUrl : links.preview;
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-border/80 bg-card/95 shadow-glow backdrop-blur-sm">
+    <section className="studio-shell studio-glass overflow-hidden border border-border/80 shadow-glow">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b bg-secondary/50 px-5 py-4 md:px-7">
         <div className="flex items-center gap-3.5">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-sm">
-            <FileText className="h-5 w-5" />
-          </span>
+          <SoftDiamondBadge variant="brand" size="md">
+            <FileText className="h-[18px] w-[18px]" />
+          </SoftDiamondBadge>
           <div>
             <h2 className="font-display text-base font-extrabold sm:text-lg">{title}</h2>
             <p className="text-xs text-muted-foreground sm:text-sm">

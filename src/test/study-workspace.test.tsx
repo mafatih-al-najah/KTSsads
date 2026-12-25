@@ -1,0 +1,673 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { StudyWorkspaceModal } from "@/components/StudyWorkspaceModal";
+import { StudyWorkspaceNotes } from "@/components/StudyWorkspaceNotes";
+import { StudyWorkspaceWhiteboard } from "@/components/StudyWorkspaceWhiteboard";
+import { playWorkspaceTick, saveSoundEnabled } from "@/lib/action-sound";
+import {
+  countWordsAndChars,
+  readStudyNotes,
+  readWhiteboardState,
+  sortStudyNotes,
+} from "@/lib/study-workspace-storage";
+import {
+  applySmartAutoCorrect,
+  DEFAULT_STUDY_SHORTCUTS,
+  getWorkspaceFont,
+  readWorkspaceTextPrefs,
+} from "@/lib/study-workspace-text";
+
+describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspace)", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    saveSoundEnabled(true);
+    const mockCtx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
+      arc: vi.fn(),
+      ellipse: vi.fn(),
+      roundRect: vi.fn(),
+      stroke: vi.fn(),
+      fill: vi.fn(),
+      fillText: vi.fn(),
+      drawImage: vi.fn(),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      mockCtx as unknown as CanvasRenderingContext2D,
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+      "data:image/png;base64,stub",
+    );
+    if (typeof window.PointerEvent === "undefined") {
+      class MockPointerEvent extends MouseEvent {
+        pointerId: number;
+        pointerType: string;
+        width: number;
+        height: number;
+        pressure: number;
+        constructor(type: string, params: PointerEventInit = {}) {
+          super(type, params);
+          this.pointerId = params.pointerId ?? 0;
+          this.pointerType = params.pointerType ?? "mouse";
+          this.width = params.width ?? 1;
+          this.height = params.height ?? 1;
+          this.pressure = params.pressure ?? 0.5;
+        }
+      }
+      window.PointerEvent = MockPointerEvent as unknown as typeof PointerEvent;
+    }
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: false,
+      media: "(prefers-reduced-motion: reduce)",
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("switches whiteboard backgrounds, drawing tools, ink colors, stroke size preview, and persists background in localStorage", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    render(<StudyWorkspaceWhiteboard />);
+
+    const canvas = screen.getByTestId("whiteboard-canvas");
+    expect(canvas.className).toContain("touch-none");
+
+    // Switch background presets
+    fireEvent.click(screen.getByRole("button", { name: "منقطة" }));
+    expect(readWhiteboardState().background).toBe("dots");
+    fireEvent.click(screen.getByRole("button", { name: "مسطرة" }));
+    expect(readWhiteboardState().background).toBe("lined");
+
+    // Switch tools including Highlighter, Geometric Arrow, Eraser
+    const highlighterBtn = screen.getByRole("button", { name: "تظليل" });
+    fireEvent.click(highlighterBtn);
+    expect(highlighterBtn).toHaveAttribute("aria-pressed", "true");
+
+    const arrowBtn = screen.getByRole("button", { name: "سهم" });
+    fireEvent.click(arrowBtn);
+    expect(arrowBtn).toHaveAttribute("aria-pressed", "true");
+
+    // Select stroke size slider and verify live circular brush preview updates
+    const sizeSlider = screen.getByRole("slider", { name: "حجم القلم" });
+    fireEvent.change(sizeSlider, { target: { value: "12" } });
+    const previewDot = screen.getByTestId("brush-preview-dot");
+    expect(previewDot.style.width).toBe("13.8px");
+
+    // Select winter ink swatch (Icy Cyan)
+    const cyanSwatch = screen.getByRole("button", { name: "سماوي جليدي" });
+    fireEvent.click(cyanSwatch);
+    expect(cyanSwatch).toHaveAttribute("aria-pressed", "true");
+
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it("draws strokes, supports undo/redo and two-step clear, and stores strokes in localStorage", () => {
+    render(<StudyWorkspaceWhiteboard />);
+    const canvas = screen.getByTestId("whiteboard-canvas");
+
+    fireEvent.pointerDown(canvas, {
+      pointerId: 1,
+      button: 0,
+      pointerType: "mouse",
+      clientX: 20,
+      clientY: 20,
+    });
+    fireEvent.pointerMove(canvas, { pointerId: 1, pointerType: "mouse", clientX: 60, clientY: 50 });
+    fireEvent.pointerMove(canvas, {
+      pointerId: 1,
+      pointerType: "mouse",
+      clientX: 110,
+      clientY: 90,
+    });
+    fireEvent.pointerUp(canvas, { pointerId: 1, pointerType: "mouse", clientX: 110, clientY: 90 });
+
+    expect(readWhiteboardState().strokes).toHaveLength(1);
+
+    const undoBtn = screen.getByRole("button", { name: "تراجع" });
+    const redoBtn = screen.getByRole("button", { name: "إعادة" });
+    expect(undoBtn).not.toBeDisabled();
+    fireEvent.click(undoBtn);
+    expect(readWhiteboardState().strokes).toHaveLength(0);
+    expect(redoBtn).not.toBeDisabled();
+
+    fireEvent.click(redoBtn);
+    expect(readWhiteboardState().strokes).toHaveLength(1);
+
+    // 2-step Clear confirmation
+    fireEvent.click(screen.getByRole("button", { name: "مسح" }));
+    const confirmBtn = screen.getByRole("button", { name: "تأكيد المسح؟" });
+    fireEvent.click(confirmBtn);
+    expect(readWhiteboardState().strokes).toHaveLength(0);
+  });
+
+  it("supports creating, pinning, tagging, counting words/chars, saving to localStorage, and deleting multi-note cards", () => {
+    render(<StudyWorkspaceNotes />);
+
+    const titleInput = screen.getByLabelText("عنوان الملاحظة");
+    const bodyInput = screen.getByLabelText("نص الملاحظة");
+    const subjectSelect = screen.getByLabelText("المادة:");
+
+    fireEvent.change(titleInput, { target: { value: "ملخص المتسعات" } });
+    fireEvent.change(bodyInput, { target: { value: "السعة الكهربائية تتناسب طردياً مع المساحة" } });
+    fireEvent.change(subjectSelect, { target: { value: "physics" } });
+
+    expect(screen.getByText(/8 كلمة/)).toBeInTheDocument();
+    expect(screen.getByText("تم الحفظ محلياً")).toBeInTheDocument();
+
+    // Create a second note and pin the first one to top
+    fireEvent.click(screen.getByRole("button", { name: "ملاحظة جديدة" }));
+    fireEvent.change(screen.getByLabelText("عنوان الملاحظة"), {
+      target: { value: "ملاحظة ثانية" },
+    });
+
+    const storedAfterTwo = readStudyNotes();
+    expect(storedAfterTwo).toHaveLength(2);
+
+    const pinButtons = screen.getAllByRole("button", { name: "تثبيت الملاحظة" });
+    const targetPinButton = pinButtons[pinButtons.length - 1];
+    expect(targetPinButton).toBeDefined();
+    if (targetPinButton) fireEvent.click(targetPinButton);
+
+    const sorted = sortStudyNotes(readStudyNotes());
+    expect(sorted[0]?.pinned).toBe(true);
+    expect(sorted[0]?.title).toBe("ملخص المتسعات");
+
+    // Delete pinned note
+    fireEvent.click(screen.getByRole("button", { name: "حذف ملخص المتسعات" }));
+    expect(readStudyNotes()).toHaveLength(1);
+  });
+
+  it("switches smoothly between وايت بورد and نوتس tabs inside StudyWorkspaceModal", async () => {
+    render(<StudyWorkspaceModal open onOpenChange={vi.fn()} />);
+
+    expect(screen.getByRole("tab", { name: "وايت بورد" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("whiteboard-canvas")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "نوتس" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("عنوان الملاحظة")).toBeInTheDocument();
+    });
+  });
+
+  it("respects header mute preference for workspace Web Audio micro-ticks and counts Arabic words accurately", () => {
+    const createOscillator = vi.fn(() => ({
+      type: "sine",
+      frequency: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+      connect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+    }));
+    const createGain = vi.fn(() => ({
+      gain: {
+        setValueAtTime: vi.fn(),
+        linearRampToValueAtTime: vi.fn(),
+        exponentialRampToValueAtTime: vi.fn(),
+      },
+      connect: vi.fn(),
+    }));
+    class MockAudioContext {
+      state = "running";
+      currentTime = 0;
+      sampleRate = 44100;
+      destination = {};
+      resume = vi.fn().mockResolvedValue(undefined);
+      createOscillator = createOscillator;
+      createGain = createGain;
+    }
+    vi.stubGlobal("AudioContext", MockAudioContext);
+
+    saveSoundEnabled(false);
+    playWorkspaceTick("tool");
+    playWorkspaceTick("pin");
+    playWorkspaceTick("export");
+    expect(createOscillator).not.toHaveBeenCalled();
+
+    saveSoundEnabled(true);
+    playWorkspaceTick("export");
+    expect(createOscillator).toHaveBeenCalledTimes(3);
+
+    expect(countWordsAndChars("قوانين الحركة", "القانون الأول لنيوتن")).toEqual({
+      words: 5,
+      chars: 33,
+    });
+  });
+
+  it("enforces 3-layer Palm Rejection (pen priority + 250ms cooldown, Stylus-Only dock toggle, and touch contact-area filtering)", () => {
+    let now = 10_000;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => now);
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    render(<StudyWorkspaceWhiteboard />);
+    const canvas = screen.getByTestId("whiteboard-canvas");
+    expect(canvas.className).toContain("touch-none");
+
+    // Layer 3 (Stylus-Only OFF): large palm contact (width > 35 / height > 35) is rejected
+    fireEvent.pointerDown(canvas, {
+      pointerId: 10,
+      pointerType: "touch",
+      width: 48,
+      height: 44,
+      clientX: 40,
+      clientY: 40,
+    });
+    fireEvent.pointerMove(canvas, {
+      pointerId: 10,
+      pointerType: "touch",
+      width: 48,
+      height: 44,
+      clientX: 90,
+      clientY: 90,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 10,
+      pointerType: "touch",
+      clientX: 90,
+      clientY: 90,
+    });
+    expect(readWhiteboardState().strokes).toHaveLength(0);
+
+    // Normal finger contact draws cleanly when Stylus-Only is OFF
+    fireEvent.pointerDown(canvas, {
+      pointerId: 11,
+      pointerType: "touch",
+      width: 14,
+      height: 14,
+      clientX: 25,
+      clientY: 25,
+    });
+    fireEvent.pointerMove(canvas, {
+      pointerId: 11,
+      pointerType: "touch",
+      width: 14,
+      height: 14,
+      clientX: 70,
+      clientY: 70,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 11,
+      pointerType: "touch",
+      clientX: 70,
+      clientY: 70,
+    });
+    expect(readWhiteboardState().strokes).toHaveLength(1);
+
+    // Layer 1: Active pen ignores simultaneous touch AND blocks touch during 250ms post-pen cooldown
+    fireEvent.pointerDown(canvas, {
+      pointerId: 20,
+      pointerType: "pen",
+      clientX: 10,
+      clientY: 10,
+    });
+    // Simultaneous palm/finger touch while pen is down must be ignored
+    fireEvent.pointerDown(canvas, {
+      pointerId: 21,
+      pointerType: "touch",
+      width: 12,
+      height: 12,
+      clientX: 120,
+      clientY: 120,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 21,
+      pointerType: "touch",
+      clientX: 120,
+      clientY: 120,
+    });
+    // Finish pen stroke at t = 10_100
+    now = 10_100;
+    fireEvent.pointerMove(canvas, {
+      pointerId: 20,
+      pointerType: "pen",
+      clientX: 85,
+      clientY: 55,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 20,
+      pointerType: "pen",
+      clientX: 85,
+      clientY: 55,
+    });
+    expect(readWhiteboardState().strokes).toHaveLength(2);
+
+    // Touch within 250ms cool-down window (at t = 10_220) is rejected
+    now = 10_220;
+    fireEvent.pointerDown(canvas, {
+      pointerId: 22,
+      pointerType: "touch",
+      width: 12,
+      height: 12,
+      clientX: 15,
+      clientY: 15,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 22,
+      pointerType: "touch",
+      clientX: 15,
+      clientY: 15,
+    });
+    expect(readWhiteboardState().strokes).toHaveLength(2);
+
+    // Touch after cool-down window expires (at t = 10_400) draws normally
+    now = 10_400;
+    fireEvent.pointerDown(canvas, {
+      pointerId: 23,
+      pointerType: "touch",
+      width: 12,
+      height: 12,
+      clientX: 30,
+      clientY: 30,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 23,
+      pointerType: "touch",
+      clientX: 30,
+      clientY: 30,
+    });
+    expect(readWhiteboardState().strokes).toHaveLength(3);
+
+    // Layer 2: Stylus-Only toggle button persists in localStorage, blocks touch, allows pen & mouse
+    const palmToggle = screen.getByRole("button", { name: "رفض راحة اليد / القلم فقط" });
+    expect(palmToggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(palmToggle);
+    expect(palmToggle).toHaveAttribute("aria-pressed", "true");
+    expect(readWhiteboardState().stylusOnly).toBe(true);
+
+    // Normal finger touch must be blocked when Stylus-Only is ON
+    fireEvent.pointerDown(canvas, {
+      pointerId: 30,
+      pointerType: "touch",
+      width: 10,
+      height: 10,
+      clientX: 50,
+      clientY: 50,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 30,
+      pointerType: "touch",
+      clientX: 50,
+      clientY: 50,
+    });
+    expect(readWhiteboardState().strokes).toHaveLength(3);
+
+    // Pen and Mouse still work cleanly (including Highlighter)
+    fireEvent.click(screen.getByRole("button", { name: "تظليل" }));
+    fireEvent.pointerDown(canvas, {
+      pointerId: 31,
+      pointerType: "pen",
+      clientX: 60,
+      clientY: 60,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 31,
+      pointerType: "pen",
+      clientX: 95,
+      clientY: 95,
+    });
+    expect(readWhiteboardState().strokes).toHaveLength(4);
+
+    // PNG Export still works cleanly
+    fireEvent.click(screen.getByRole("button", { name: "تصدير PNG" }));
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+
+    nowSpy.mockRestore();
+  });
+
+  it("supports opt-in Smart Auto-Correct, editable local dictionary, instant Undo hint, and multi-font selector across Notes & Whiteboard Text Tool", () => {
+    // 1. Unit checks for Smart Auto-Correct engine
+    expect(applySmartAutoCorrect("ف1", "ف1 ", DEFAULT_STUDY_SHORTCUTS, false).corrected).toBe(
+      false,
+    );
+
+    const expanded = applySmartAutoCorrect("ف1", "ف1 ", DEFAULT_STUDY_SHORTCUTS, true);
+    expect(expanded.corrected).toBe(true);
+    expect(expanded.value).toBe("الفصل الأول ");
+    expect(expanded.undoValue).toBe("ف1 ");
+
+    const arabicPunct = applySmartAutoCorrect(
+      "كيف حالك",
+      "كيف حالك?",
+      DEFAULT_STUDY_SHORTCUTS,
+      true,
+    );
+    expect(arabicPunct.corrected).toBe(true);
+    expect(arabicPunct.value).toBe("كيف حالك؟");
+
+    const deletion = applySmartAutoCorrect(
+      "الفصل الأول ",
+      "الفصل الأول",
+      DEFAULT_STUDY_SHORTCUTS,
+      true,
+    );
+    expect(deletion.corrected).toBe(false);
+
+    // 2. Notes editor attributes, font pairing, opt-in Smart Auto-Correct & Undo hint, and editable dictionary
+    render(<StudyWorkspaceNotes />);
+
+    const titleInput = screen.getByLabelText("عنوان الملاحظة");
+    const bodyInput = screen.getByLabelText("نص الملاحظة");
+    expect(titleInput).toHaveAttribute("dir", "auto");
+    expect(bodyInput).toHaveAttribute("dir", "auto");
+    expect(bodyInput).toHaveAttribute("spellcheck", "true");
+    expect(bodyInput).toHaveAttribute("autocorrect", "on");
+    expect(bodyInput).toHaveAttribute("autocapitalize", "sentences");
+
+    // Multi-font selector updates editor font & persists in localStorage
+    const fontSelect = screen.getByLabelText("خط الملاحظات");
+    fireEvent.change(fontSelect, { target: { value: "jetbrains-formula" } });
+    expect(readWorkspaceTextPrefs().fontId).toBe("jetbrains-formula");
+    expect((bodyInput as HTMLTextAreaElement).style.fontFamily).toContain("JetBrains Mono");
+    expect(getWorkspaceFont("jetbrains-formula").cssFamily).toContain("IBM Plex Sans Arabic");
+
+    // Add custom shortcut in Dictionary & enable Smart Auto-Correct
+    fireEvent.click(screen.getByRole("button", { name: "قاموس الاختصارات" }));
+    fireEvent.change(screen.getByLabelText("الاختصار"), { target: { value: "ط/" } });
+    fireEvent.change(screen.getByLabelText("النص الكامل"), { target: { value: "الطاقة:" } });
+    fireEvent.click(screen.getByRole("button", { name: "إضافة اختصار" }));
+
+    const autoCorrectBtn = screen.getByRole("button", { name: "التصحيح الذكي" });
+    expect(autoCorrectBtn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(autoCorrectBtn);
+    expect(readWorkspaceTextPrefs().smartAutoCorrect).toBe(true);
+
+    fireEvent.change(bodyInput, { target: { value: "ط/ " } });
+    expect((bodyInput as HTMLTextAreaElement).value).toBe("الطاقة: ");
+
+    // Instant Undo hint restores original pre-correction text
+    const undoAutoCorrectBtn = screen.getByRole("button", { name: "تراجع عن التصحيح" });
+    fireEvent.click(undoAutoCorrectBtn);
+    expect((bodyInput as HTMLTextAreaElement).value).toBe("ط/ ");
+
+    cleanup();
+
+    // 3. Whiteboard Canvas Text Tool (dock icon + toolbar + font size/color + Enter/outside commit)
+    render(<StudyWorkspaceWhiteboard />);
+    fireEvent.click(screen.getByTestId("dock-text-tool"));
+    expect(screen.getByTestId("whiteboard-text-toolbar")).toBeInTheDocument();
+
+    const canvas = screen.getByTestId("whiteboard-canvas");
+    fireEvent.pointerDown(canvas, {
+      pointerId: 1,
+      pointerType: "mouse",
+      button: 0,
+      clientX: 120,
+      clientY: 100,
+    });
+
+    const canvasTextBox = screen.getByTestId("canvas-text-box");
+    expect(canvasTextBox).toBeInTheDocument();
+    const canvasTextarea = screen.getByLabelText("نص على السبورة");
+    expect(canvasTextarea).toHaveAttribute("dir", "auto");
+    expect(canvasTextarea).toHaveAttribute("spellcheck", "true");
+    expect(canvasTextarea).toHaveAttribute("autocorrect", "on");
+
+    // Pick classic/handwriting font & adjust font size + ink color via floating dock controls
+    fireEvent.change(screen.getByLabelText("خط نص السبورة"), {
+      target: { value: "amiri-caveat" },
+    });
+    expect(readWorkspaceTextPrefs().fontId).toBe("amiri-caveat");
+
+    fireEvent.change(screen.getByRole("slider", { name: "حجم القلم" }), {
+      target: { value: "28" },
+    });
+    expect(readWorkspaceTextPrefs().canvasFontSize).toBe(28);
+    expect((canvasTextarea as HTMLTextAreaElement).style.fontSize).toBe("28px");
+
+    fireEvent.click(screen.getByRole("button", { name: "زمردي هادئ" }));
+    expect(screen.getByTestId("canvas-text-box")).toBeInTheDocument();
+
+    fireEvent.change(canvasTextarea, { target: { value: "ف1 " } });
+    expect((canvasTextarea as HTMLTextAreaElement).value).toBe("الفصل الأول ");
+
+    // Commit by pressing Enter
+    fireEvent.keyDown(canvasTextarea, { key: "Enter" });
+    const savedBoard = readWhiteboardState();
+    expect(savedBoard.strokes).toHaveLength(1);
+    expect(savedBoard.strokes[0]?.tool).toBe("text");
+    expect(savedBoard.strokes[0]?.text).toBe("الفصل الأول");
+    expect(savedBoard.strokes[0]?.fontId).toBe("amiri-caveat");
+    expect(savedBoard.strokes[0]?.size).toBe(28);
+    expect(savedBoard.strokes[0]?.colorId).toBe("emerald");
+
+    // Open a second text box, toggle Smart Auto-Correct OFF to verify native attrs, then commit by clicking outside
+    fireEvent.pointerDown(canvas, {
+      pointerId: 1,
+      pointerType: "mouse",
+      button: 0,
+      clientX: 160,
+      clientY: 140,
+    });
+    const wbAutoCorrectBtn = screen.getByRole("button", { name: "التصحيح الذكي للسبورة" });
+    fireEvent.click(wbAutoCorrectBtn);
+    expect(readWorkspaceTextPrefs().smartAutoCorrect).toBe(false);
+    const secondTextarea = screen.getByLabelText("نص على السبورة");
+    expect(secondTextarea).toHaveAttribute("spellcheck", "false");
+    expect(secondTextarea).toHaveAttribute("autocorrect", "off");
+
+    fireEvent.change(screen.getByLabelText("خط نص السبورة"), {
+      target: { value: "almarai-inter" },
+    });
+    fireEvent.change(secondTextarea, { target: { value: "Newton Law" } });
+    fireEvent.pointerDown(document.body);
+    expect(readWhiteboardState().strokes).toHaveLength(2);
+    expect(readWhiteboardState().strokes[1]?.fontId).toBe("almarai-inter");
+
+    // Undo / Redo works for canvas text items too
+    fireEvent.click(screen.getByRole("button", { name: "تراجع" }));
+    expect(readWhiteboardState().strokes).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "إعادة" }));
+    expect(readWhiteboardState().strokes).toHaveLength(2);
+
+    // 4. Optional Smart Smoothing / Straighten snaps near-straight freehand stroke cleanly
+    fireEvent.click(screen.getByRole("button", { name: "قلم حبر" }));
+    const smoothToggle = screen.getByTestId("smart-smoothing-toggle");
+    expect(smoothToggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(smoothToggle);
+    expect(readWhiteboardState().smartSmoothing).toBe(true);
+
+    fireEvent.pointerDown(canvas, {
+      pointerId: 2,
+      pointerType: "mouse",
+      button: 0,
+      clientX: 20,
+      clientY: 20,
+    });
+    fireEvent.pointerMove(canvas, { pointerId: 2, pointerType: "mouse", clientX: 60, clientY: 22 });
+    fireEvent.pointerMove(canvas, {
+      pointerId: 2,
+      pointerType: "mouse",
+      clientX: 110,
+      clientY: 19,
+    });
+    fireEvent.pointerMove(canvas, {
+      pointerId: 2,
+      pointerType: "mouse",
+      clientX: 170,
+      clientY: 21,
+    });
+    fireEvent.pointerUp(canvas, { pointerId: 2, pointerType: "mouse", clientX: 170, clientY: 21 });
+
+    const smoothedStroke = readWhiteboardState().strokes[2];
+    expect(smoothedStroke?.tool).toBe("pen");
+    expect(smoothedStroke?.points).toHaveLength(2);
+  });
+
+  it("keeps canvas text textarea focused inside StudyWorkspaceModal even when stylusOnly is active or tapping with touch", () => {
+    render(<StudyWorkspaceModal open onOpenChange={vi.fn()} />);
+
+    // Enable Stylus-Only mode, then select Text tool from upper ribbon
+    fireEvent.click(screen.getByRole("button", { name: "رفض راحة اليد / القلم فقط" }));
+    expect(readWhiteboardState().stylusOnly).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "نص" }));
+
+    const canvas = screen.getByTestId("whiteboard-canvas");
+
+    // Wide palm touch must still be rejected even in Text mode
+    fireEvent.pointerDown(canvas, {
+      pointerId: 40,
+      pointerType: "touch",
+      width: 48,
+      height: 44,
+      clientX: 100,
+      clientY: 100,
+    });
+    expect(screen.queryByTestId("canvas-text-box")).not.toBeInTheDocument();
+
+    // Normal finger touch tap opens the text box even when Stylus-Only is active
+    fireEvent.pointerDown(canvas, {
+      pointerId: 41,
+      pointerType: "touch",
+      width: 12,
+      height: 12,
+      clientX: 120,
+      clientY: 90,
+    });
+    expect(screen.getByTestId("canvas-text-box")).toBeInTheDocument();
+    const textareaAfterTouch = screen.getByLabelText("نص على السبورة");
+    expect(document.activeElement).toBe(textareaAfterTouch);
+
+    // Repositioning an empty draft moves it cleanly to the new spot
+    const firstTop = screen.getByTestId("canvas-text-box").style.top;
+    fireEvent.pointerDown(canvas, {
+      pointerId: 42,
+      pointerType: "mouse",
+      button: 0,
+      clientX: 200,
+      clientY: 180,
+    });
+    const mouseDownEvt = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    canvas.dispatchEvent(mouseDownEvt);
+    expect(mouseDownEvt.defaultPrevented).toBe(true);
+    fireEvent.click(canvas);
+
+    const movedBox = screen.getByTestId("canvas-text-box");
+    expect(movedBox.style.top).not.toBe(firstTop);
+    const activeTextarea = screen.getByLabelText("نص على السبورة");
+    expect(document.activeElement).toBe(activeTextarea);
+
+    // Clicking inside the floating text box card keeps it open and focused
+    fireEvent.pointerDown(movedBox);
+    fireEvent.click(movedBox);
+    expect(document.activeElement).toBe(activeTextarea);
+
+    fireEvent.change(activeTextarea, { target: { value: "فيزياء السادس" } });
+    fireEvent.keyDown(activeTextarea, { key: "Enter" });
+    expect(readWhiteboardState().strokes).toHaveLength(1);
+    expect(readWhiteboardState().strokes[0]?.text).toBe("فيزياء السادس");
+  });
+});

@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-rout
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { ResourceLibrary } from "@/components/ResourceLibrary";
 import { meta, PageHero } from "@/components/SiteShell";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
 import {
   indicatedChildrenForSection,
   indicatedDisplaySections,
@@ -68,12 +69,12 @@ function IndicatedChapterPage() {
                   }}
                   data-tactile="true"
                   onClick={smoothScrollToTop}
-                  className="card-lift card-glow rise group flex min-h-32 items-center gap-4 rounded-3xl border border-border/80 bg-card/90 p-6 shadow-sm backdrop-blur-sm"
+                  className="card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-32 items-center gap-4 border border-border/80 p-6 shadow-sm"
                   style={{ animationDelay: `${index * 60}ms` }}
                 >
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
-                    <BookOpen className="h-6 w-6" />
-                  </span>
+                  <SoftDiamondBadge variant="secondary" size="lg">
+                    <BookOpen className="h-5 w-5" />
+                  </SoftDiamondBadge>
                   <h2 className="flex-1 font-display text-lg font-extrabold transition-colors group-hover:text-primary">
                     {child.label}
                   </h2>

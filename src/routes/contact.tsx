@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Send, Mail, Megaphone, Users, ArrowUpRight, type LucideIcon } from "lucide-react";
-import { ChristmasFrostCap } from "@/components/ChristmasDecor";
+import { Reveal } from "@/components/MotionEffects";
 import { meta, PageHero } from "@/components/SiteShell";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
+import { EditorialCardRule, WinterFrostRim } from "@/components/WinterAtmosphere";
 import { site, tg } from "@/data/site";
 import { sanitizeSafeUrl } from "@/lib/security";
 
@@ -29,7 +31,11 @@ const items: ContactItem[] = [
 
 export const Route = createFileRoute("/contact")({
   head: () => meta("تواصل معنا"),
-  component: () => (
+  component: ContactPage,
+});
+
+function ContactPage() {
+  return (
     <>
       <PageHero title="تواصل معنا" subtitle="نحن هنا للإجابة على أسئلتك" />
       <div className="mx-auto grid max-w-5xl gap-5 px-4 py-14 sm:grid-cols-2 lg:grid-cols-3">
@@ -39,17 +45,26 @@ export const Route = createFileRoute("/contact")({
             allowRelative: false,
           });
           if (!safeHref) return null;
+          const silhouette =
+            index % 3 === 0
+              ? "studio-card-asym-a"
+              : index % 3 === 1
+                ? "studio-squircle"
+                : "studio-card-asym-b";
+          const delayMs = index * 65;
           return (
-            <div
+            <Reveal
               key={title}
-              className="card-lift card-glow rise group relative flex flex-col items-center overflow-hidden rounded-3xl border border-border/80 bg-card/90 p-7 text-center shadow-sm backdrop-blur-sm"
-              style={{ animationDelay: `${index * 60}ms` }}
+              delay={delayMs}
+              className={`card-lift card-glow rise studio-glass ${silhouette} group relative flex flex-col items-center border border-border/80 p-7 text-center shadow-sm`}
+              style={{ animationDelay: `${delayMs}ms` }}
             >
-              <ChristmasFrostCap corner="left" className="opacity-60" />
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-brand text-primary-foreground shadow-glow transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
+              <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />
+              <SoftDiamondBadge variant="brand" size="xl">
                 <I className="h-6 w-6" />
-              </span>
+              </SoftDiamondBadge>
               <h3 className="mt-4 font-display text-lg font-extrabold">{title}</h3>
+              <EditorialCardRule className="mx-auto w-20" delayMs={delayMs + 50} />
               <a
                 href={safeHref}
                 target={allowMailto ? undefined : "_blank"}
@@ -58,12 +73,12 @@ export const Route = createFileRoute("/contact")({
                 className="btn-brand mt-6 w-full text-sm"
               >
                 {action}
-                <ArrowUpRight className="h-4 w-4" />
+                <ArrowUpRight className="arrow-nudge-diag h-4 w-4" />
               </a>
-            </div>
+            </Reveal>
           );
         })}
       </div>
     </>
-  ),
-});
+  );
+}

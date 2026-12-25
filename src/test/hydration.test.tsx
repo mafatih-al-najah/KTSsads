@@ -91,6 +91,7 @@ describe("SSR hydration", () => {
       "/partners/study",
       "/partners/strategic",
       "/about",
+      "/ai",
       "/search",
       "/suggestions",
       "/contact",

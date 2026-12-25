@@ -1,5 +1,6 @@
 {
   "name": "مفاتيح النجاح",
   "description": "قناة مفاتيح النجاح التعليمية لطلاب العراق",
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"],
   "requestFramePermissions": []
 }

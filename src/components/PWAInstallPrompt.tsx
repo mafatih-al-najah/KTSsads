@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download, Share, Smartphone, WifiOff, X } from "lucide-react";
+import { SoftDiamondBadge } from "@/components/SoftDiamond";
 import { registerServiceWorker, useOnlineStatus, usePWAInstall } from "@/lib/pwa";
 
 export function ServiceWorkerRegistrar() {
@@ -70,9 +71,9 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
             <div className="w-full max-w-sm rounded-3xl border border-border/80 bg-card p-6 text-card-foreground shadow-glow">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/15 text-primary">
-                    <Smartphone className="h-5 w-5" aria-hidden="true" />
-                  </span>
+                  <SoftDiamondBadge variant="primary-soft" size="md">
+                    <Smartphone className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </SoftDiamondBadge>
                   <h3
                     id="ios-install-guide-title"
                     className="font-display text-base font-extrabold"
@@ -84,27 +85,31 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
                   aria-label="إغلاق تعليمات التثبيت"
-                  className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                  className="soft-diamond-utility h-8 w-8 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  <span className="soft-diamond soft-diamond-glass rotate-45 h-[72%] w-[72%]">
+                    <span className="soft-diamond-icon -rotate-45">
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                  </span>
                 </button>
               </div>
 
               <ol className="mt-4 space-y-2.5 text-sm leading-relaxed text-muted-foreground">
-                <li className="flex items-center gap-2">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-secondary text-xs font-bold text-primary">
-                    1
-                  </span>
+                <li className="flex items-center gap-2.5">
+                  <SoftDiamondBadge variant="secondary" size="xs">
+                    <span className="text-[11px] font-bold tabular-nums">1</span>
+                  </SoftDiamondBadge>
                   <span>
                     اضغط على أيقونة <strong className="text-foreground">المشاركة</strong>{" "}
                     <Share className="inline h-4 w-4 text-primary" aria-hidden="true" /> في شريط
                     متصفح Safari.
                   </span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-secondary text-xs font-bold text-primary">
-                    2
-                  </span>
+                <li className="flex items-center gap-2.5">
+                  <SoftDiamondBadge variant="secondary" size="xs">
+                    <span className="text-[11px] font-bold tabular-nums">2</span>
+                  </SoftDiamondBadge>
                   <span>
                     مرّر للأسفل واختر{" "}
                     <strong className="text-foreground">إضافة إلى الشاشة الرئيسية</strong>.
