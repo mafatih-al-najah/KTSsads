@@ -56,6 +56,7 @@ export const nav = [
   { to: "/", label: "الرئيسية" },
   { to: "/notes", label: "الملازم" },
   { to: "/books", label: "الكتب" },
+  { to: "/partners/study/ministerial", label: "قنوات الوزاريات" },
   { to: "/excellence", label: "امتيازات المتميزين 2026" },
   { to: "/minimums", label: "الحدود الدنيا 2026" },
   { to: "/tips", label: "نصائح الطلاب" },

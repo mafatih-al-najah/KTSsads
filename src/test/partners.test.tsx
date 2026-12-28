@@ -51,6 +51,12 @@ describe("Partners section (شركاؤنا)", () => {
 
   it("includes شركاؤنا in site navigation and global search index", () => {
     expect(nav.some((item) => item.to === "/partners" && item.label === "شركاؤنا")).toBe(true);
+    const booksIndex = nav.findIndex((item) => item.to === "/books");
+    const ministerialIndex = nav.findIndex(
+      (item) => item.to === "/partners/study/ministerial" && item.label === "قنوات الوزاريات",
+    );
+    expect(booksIndex).toBeGreaterThan(-1);
+    expect(ministerialIndex).toBe(booksIndex + 1);
     expect(searchContent("شركاؤنا", "guides").some((item) => item.to === "/partners")).toBe(true);
     expect(searchContent("السشنات").some((item) => item.to === "/partners/study/sessions")).toBe(
       true,

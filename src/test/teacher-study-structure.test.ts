@@ -136,8 +136,14 @@ describe("teacher study structure", () => {
     expect(findTeacherWithNotes(arabic, "math", "hayder-abdulaimma")).toBeUndefined();
     expect(findTeacherWithNotes(arabic, "math", "yousif-aljafari")).toBeUndefined();
     expect(chapterNotes["math"]?.["chapter-4"]?.some((r) => r.teacher === "حيدر وليد")).toBe(true);
+    expect(chapterNotes["math"]?.["chapter-4"]?.some((r) => r.teacher === "قصي العميري")).toBe(
+      true,
+    );
     expect(chapterNotes["math"]?.["chapter-5"]?.map((r) => r.label)).toEqual([
       "ملزمة الفصل الخامس (متميزين)",
+      "الملزمة الأساسية — الفصل الخامس (متميزين)",
+      "ثنائية الوزاريات — الفصل الخامس (متميزين)",
+      "ثنائية الإثرائيات — الفصل الخامس (متميزين)",
     ]);
     expect(chapterNotes["math"]?.["chapter-6"]?.map((r) => r.label)).toEqual([
       "ملزمة الفصل السادس — الهندسة الفضائية (متميزين)",
@@ -149,8 +155,33 @@ describe("teacher study structure", () => {
     expect(
       arabicCurriculumChapterNotes["math"]?.["chapter-5"]?.some((r) => r.teacher === "حيدر وليد"),
     ).toBe(true);
-    expect(findTeacherWithNotes(excellence, "physics", "dalir-alkhalidi")).toBeUndefined();
+    expect(findTeacherWithNotes(excellence, "physics", "dalir-alkhalidi")?.name).toBe(
+      "دلير الخالدي",
+    );
     expect(findTeacherWithNotes(arabic, "physics", "dalir-alkhalidi")?.name).toBe("دلير الخالدي");
+    for (let ch = 1; ch <= 9; ch += 1) {
+      expect(
+        chapterNotes["physics"]?.[`chapter-${ch}`]?.filter((r) => r.teacher === "دلير الخالدي"),
+      ).toHaveLength(2);
+    }
+    expect(
+      arabicCurriculumChapterNotes["physics"]?.["chapter-3"]?.some(
+        (r) => r.teacher === "محمد زياد",
+      ),
+    ).toBe(true);
+    expect(findTeacherWithNotes(excellence, "english", "sajjad-alobaidi")?.name).toBe(
+      "سجاد العبيدي",
+    );
+    expect(findTeacherWithNotes(arabic, "english", "sajjad-alobaidi")?.name).toBe("سجاد العبيدي");
+    for (const notesBySubject of [chapterNotes, arabicCurriculumChapterNotes]) {
+      for (let unit = 1; unit <= 8; unit += 1) {
+        expect(
+          notesBySubject["english"]?.[`unit-${unit}`]?.some(
+            (r) => r.teacher === "سجاد العبيدي" && r.label === `Unit ${unit}`,
+          ),
+        ).toBe(true);
+      }
+    }
     expect(findTeacherWithNotes(excellence, "chemistry", "ahmed-alnadawi")?.name).toBe(
       "احمد النداوي",
     );

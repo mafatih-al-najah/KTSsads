@@ -6,6 +6,7 @@ import {
   BarChart3,
   BookMarked,
   BookOpen,
+  FileCheck2,
   GraduationCap,
   Handshake,
   Info,
@@ -40,6 +41,7 @@ export const Route = createFileRoute("/")({
 const icons: Record<string, LucideIcon> = {
   "/notes": BookOpen,
   "/books": Library,
+  "/partners/study/ministerial": BookMarked,
   "/excellence": Trophy,
   "/minimums": BarChart3,
   "/tips": Lightbulb,
@@ -54,11 +56,13 @@ function SectionCardLink({
   label,
   Icon,
   index,
+  className = "",
 }: {
   to: (typeof nav)[number]["to"];
   label: string;
   Icon: LucideIcon;
   index: number;
+  className?: string;
 }) {
   const delayMs = (index % 3) * 75;
   const {
@@ -81,7 +85,7 @@ function SectionCardLink({
         animationDelay: `${index * 45}ms`,
         ...revealStyle,
       }}
-      className={`diamond-frame-card card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[11rem] flex-col items-start justify-between gap-5 border border-border/80 p-5 text-right shadow-sm sm:min-h-[12.25rem] sm:p-6 ${revealClassName}`.trim()}
+      className={`diamond-frame-card card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[11rem] flex-col items-start justify-between gap-5 border border-border/80 p-5 text-right shadow-sm sm:min-h-[12.25rem] sm:p-6 ${className} ${revealClassName}`.trim()}
     >
       <WinterFrostRim align={index % 2 === 0 ? "right" : "left"} />
       <div className="flex w-full items-center justify-between gap-3">
@@ -156,6 +160,46 @@ function FeaturedCurriculumCard({
 }
 
 const LazyStudyWorkspaceModal = lazy(() => import("@/components/StudyWorkspaceModal"));
+const LazyMinisterialModal = lazy(() => import("@/components/MinisterialModal"));
+
+function MinisterialEntryCard({ onOpen }: { onOpen: () => void }) {
+  const reveal = useScrollReveal<HTMLButtonElement>({ delayMs: 40 });
+
+  return (
+    <button
+      ref={reveal.ref}
+      type="button"
+      data-testid="ministerial-entry-card"
+      data-tactile="true"
+      data-card-trace="true"
+      data-reveal-state={reveal["data-reveal-state"]}
+      data-revealed={reveal["data-revealed"]}
+      onClick={onOpen}
+      style={reveal.revealStyle}
+      className={`diamond-frame-card card-lift card-glow rise studio-glass studio-squircle group relative flex min-h-[11.5rem] w-full flex-col items-start justify-between gap-4 border border-border/80 p-5 text-right shadow-sm sm:min-h-[12.25rem] sm:p-6 ${reveal.revealClassName}`.trim()}
+    >
+      <WinterFrostRim align="right" />
+      <div className="flex w-full items-center justify-between gap-3">
+        <SoftDiamondBadge variant="brand" size="lg">
+          <FileCheck2 className="h-5 w-5" aria-hidden="true" />
+        </SoftDiamondBadge>
+        <ArrowLeft className="arrow-nudge h-4 w-4 shrink-0 text-muted-foreground opacity-65 group-hover:text-primary group-hover:opacity-100" />
+      </div>
+      <div className="w-full min-w-0">
+        <h3
+          data-card-title
+          className="font-display text-base font-extrabold leading-snug text-foreground transition-colors group-hover:text-primary sm:text-lg"
+        >
+          الوزاريات
+        </h3>
+        <EditorialCardRule className="mt-2.5 max-w-[7.5rem]" delayMs={60} />
+        <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
+          دليل من أي سنة تقرأ الوزاريات والانتقال المباشر لقنوات الوزاريات
+        </p>
+      </div>
+    </button>
+  );
+}
 
 function StudyWorkspaceEntryCard({ onOpen }: { onOpen: () => void }) {
   const reveal = useScrollReveal<HTMLButtonElement>({ delayMs: 80 });
@@ -239,6 +283,8 @@ function Index() {
   const { triggerGate } = useGeometricGate();
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [workspaceMounted, setWorkspaceMounted] = useState(false);
+  const [ministerialOpen, setMinisterialOpen] = useState(false);
+  const [ministerialMounted, setMinisterialMounted] = useState(false);
 
   const openWorkspace = () => {
     triggerGate({
@@ -250,6 +296,11 @@ function Index() {
         setWorkspaceOpen(true);
       },
     });
+  };
+
+  const openMinisterial = () => {
+    setMinisterialMounted(true);
+    setMinisterialOpen(true);
   };
 
   useEffect(() => {
@@ -417,18 +468,34 @@ function Index() {
         </Reveal>
 
         <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-3">
-          {nav.slice(1).map((n, i) => {
+          {nav.slice(1).map((n, i, list) => {
             const Icon = icons[n.to];
             if (!Icon) return null;
-            return <SectionCardLink key={n.to} to={n.to} label={n.label} Icon={Icon} index={i} />;
+            return (
+              <SectionCardLink
+                key={n.to}
+                to={n.to}
+                label={n.label}
+                Icon={Icon}
+                index={i}
+                className={list.length % 3 === 1 && i === list.length - 1 ? "lg:col-start-2" : ""}
+              />
+            );
           })}
         </div>
 
-        <div className="mx-auto mt-8 grid max-w-3xl grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2">
+        <div className="mx-auto mt-8 grid max-w-5xl grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
+          <MinisterialEntryCard onOpen={openMinisterial} />
           <StudyWorkspaceEntryCard onOpen={openWorkspace} />
           <StudyAssistantEntryCard />
         </div>
       </section>
+
+      {ministerialMounted && (
+        <Suspense fallback={null}>
+          <LazyMinisterialModal open={ministerialOpen} onOpenChange={setMinisterialOpen} />
+        </Suspense>
+      )}
 
       {workspaceMounted && (
         <Suspense fallback={null}>

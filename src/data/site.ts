@@ -403,6 +403,7 @@ export const subjectTeachers: SubjectTeachers = {
     { slug: "rafl-alzubaidi", name: "رفل الزبيدي", photo: "" },
   ],
   english: [
+    { slug: "sajjad-alobaidi", name: "سجاد العبيدي", photo: "" },
     { slug: "mohammed-alobaidi", name: "محمد العبيدي", photo: "" },
     { slug: "mohammed-hussein", name: "محمد حسين", photo: "" },
     { slug: "ali-alhashimi", name: "علي الهاشمي", photo: "" },
@@ -835,6 +836,39 @@ export const chapterNotes: NotesBySection = {
           },
         ],
       },
+      {
+        label: "الملزمة الأساسية — الفصل الرابع (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1ugaJwD7uvPdTIM_ydfaq2eg1rycXCF3B/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ثنائية الوزاريات — الفصل الرابع (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1lFj3FKUfNSl0bSygewV6K3gSee3OjsF9/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ثنائية الإثرائيات — الفصل الرابع (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1tIi-bZB7PvU32KC1vu89T3HhVG2-VXRd/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
     ],
     "chapter-5": [
       {
@@ -844,6 +878,39 @@ export const chapterNotes: NotesBySection = {
           {
             label: "الملزمة كاملة",
             url: "https://drive.google.com/file/d/1jX50ful9feltSMJukgDMKc06-PPCVKnl/view?usp=sharing",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "الملزمة الأساسية — الفصل الخامس (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1ITt_AtPKl6ogYDS1xjEPepUe2Lg9eYZ3/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ثنائية الوزاريات — الفصل الخامس (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/13OlbJzNR92b89E6O4xFTuAIdGYIFWZWF/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "ثنائية الإثرائيات — الفصل الخامس (متميزين)",
+        teacher: "قصي العميري",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1r9imSEZRKkqEvGnWTLeRTDOeFhDhW1o3/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
@@ -863,7 +930,123 @@ export const chapterNotes: NotesBySection = {
       },
     ],
   },
-  english: {},
+  english: {
+    "unit-1": [
+      {
+        label: "Unit 1",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 1",
+            url: "https://drive.google.com/file/d/1fQyZrqlx2Kv2q-sslab0eZ3iLJucB1dp/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "English Literature — Part 1",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Part 1",
+            url: "https://drive.google.com/file/d/1qLAx8QPaohtOleKsN46BkPjHhauBLG6N/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-2": [
+      {
+        label: "Unit 2",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 2",
+            url: "https://drive.google.com/file/d/1Ds7yH9XnSh-9M015JfBjSxe8kfPr9JND/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-3": [
+      {
+        label: "Unit 3",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 3",
+            url: "https://drive.google.com/file/d/15n1BarYDgUaf5piwY2_54cir7Xhk_eNm/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-4": [
+      {
+        label: "Unit 4",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 4",
+            url: "https://drive.google.com/file/d/1gmtx8uQXBqFI4UxBHpvb_x2Tgaygkl9s/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-5": [
+      {
+        label: "Unit 5",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 5",
+            url: "https://drive.google.com/file/d/1LfP9E_m6xa3D-s_Q2Oqkmqp_miQO7irc/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-6": [
+      {
+        label: "Unit 6",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 6",
+            url: "https://drive.google.com/file/d/13jWPf6LoxfIj6Jb1owDGLYdCQV_uAEFL/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-7": [
+      {
+        label: "Unit 7",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 7",
+            url: "https://drive.google.com/file/d/1UGQr24sirYv8K0AfLzFU1W6gN06VuNsq/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-8": [
+      {
+        label: "Unit 8",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 8",
+            url: "https://drive.google.com/file/d/1XCFKKToSoSUlWbG4oN58UuQ3lokIzrL-/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
   chemistry: {
     "chapter-1": [
       {
@@ -1083,6 +1266,28 @@ export const chapterNotes: NotesBySection = {
           },
         ],
       },
+      {
+        label: "كلاميات الفصل الأول (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/11egz_FNZnReJRx4Dg6L_6bzDDxOYjEc7/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الأول (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/11EYEE6I-gvhWL71oMMV-fjfbH9SAmZn9/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
     ],
     "chapter-2": [
       {
@@ -1108,6 +1313,28 @@ export const chapterNotes: NotesBySection = {
           },
         ],
       },
+      {
+        label: "كلاميات الفصل الثاني (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1Z8SQtQuv6ZgVwOI0aEp-tgq2KhwkamYu/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الثاني (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1oxuIKAhqGQNvRR4pdmeKHqZ_zDjloBFw/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
     ],
     "chapter-3": [
       {
@@ -1119,6 +1346,172 @@ export const chapterNotes: NotesBySection = {
             label: "الملزمة كاملة",
             url: "https://drive.google.com/file/d/1mm8eO8fC7pXT9VnRUEBfuC-KLEJdLuzp/view?usp=sharing",
             telegramUrl: "https://telegram.me/mafatee7_test_bot?start=9242938591",
+          },
+        ],
+      },
+      {
+        label: "كلاميات الفصل الثالث (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1ULgLbacjXNGVQCYspmyj6ndl9S3e6v2G/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الثالث (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1Eb3dSdYGG-IwMvE9B2VhTe7rUdY7mGK4/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-4": [
+      {
+        label: "كلاميات الفصل الرابع (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1ODzyXp18xAfrO6JfDDghbFurBI3dDffd/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الرابع (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1XOb1YF--Fzr32QZz4K1IYbH9E75nW9k7/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-5": [
+      {
+        label: "كلاميات الفصل الخامس (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1jMzQLKrI4k9bgmd7YkwtyWCUSbJgrAMR/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الخامس (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1-qhb4DjssTGRjcdSXtMAo7sioCly-2QZ/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-6": [
+      {
+        label: "كلاميات الفصل السادس (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1CNZ4zln8PLp2gDhCydxrNFO-dvEMWUDc/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل السادس (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/12y9kpy2TDejZQ3lt2c6EfaIBqFe4IzEg/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-7": [
+      {
+        label: "كلاميات الفصل السابع (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1hNYLm9XA2392zn1nNEG5apA6GI8ti-Xw/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل السابع (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1BGO9shCXXdqK9OQjAt5FIiXkAah0LT_l/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-8": [
+      {
+        label: "كلاميات الفصل الثامن (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1DgiGb7DGtZqpcGyjyS8L8F8uoziIItfa/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل الثامن (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1tc2NjGv6YpXGs4xIveWyiEL8vUoMGGlw/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "chapter-9": [
+      {
+        label: "كلاميات الفصل التاسع (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1vpKvPPhBxgJ-ec3_-qHo8y2hn1TysLYe/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "مسائل الفصل التاسع (متميزين)",
+        teacher: "دلير الخالدي",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/1GHxFIgeiqLZrjjVgzkBYdB9KEPtmB1bb/view?usp=drivesdk",
+            telegramUrl: "",
           },
         ],
       },
@@ -1592,6 +1985,123 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
       },
     ],
   },
+  english: {
+    "unit-1": [
+      {
+        label: "Unit 1",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 1",
+            url: "https://drive.google.com/file/d/1fQyZrqlx2Kv2q-sslab0eZ3iLJucB1dp/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "English Literature — Part 1",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Part 1",
+            url: "https://drive.google.com/file/d/1qLAx8QPaohtOleKsN46BkPjHhauBLG6N/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-2": [
+      {
+        label: "Unit 2",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 2",
+            url: "https://drive.google.com/file/d/1Ds7yH9XnSh-9M015JfBjSxe8kfPr9JND/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-3": [
+      {
+        label: "Unit 3",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 3",
+            url: "https://drive.google.com/file/d/15n1BarYDgUaf5piwY2_54cir7Xhk_eNm/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-4": [
+      {
+        label: "Unit 4",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 4",
+            url: "https://drive.google.com/file/d/1gmtx8uQXBqFI4UxBHpvb_x2Tgaygkl9s/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-5": [
+      {
+        label: "Unit 5",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 5",
+            url: "https://drive.google.com/file/d/1LfP9E_m6xa3D-s_Q2Oqkmqp_miQO7irc/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-6": [
+      {
+        label: "Unit 6",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 6",
+            url: "https://drive.google.com/file/d/13jWPf6LoxfIj6Jb1owDGLYdCQV_uAEFL/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-7": [
+      {
+        label: "Unit 7",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 7",
+            url: "https://drive.google.com/file/d/1UGQr24sirYv8K0AfLzFU1W6gN06VuNsq/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+    "unit-8": [
+      {
+        label: "Unit 8",
+        teacher: "سجاد العبيدي",
+        parts: [
+          {
+            label: "Unit 8",
+            url: "https://drive.google.com/file/d/1XCFKKToSoSUlWbG4oN58UuQ3lokIzrL-/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+    ],
+  },
   chemistry: {
     "chapter-1": [
       {
@@ -1914,6 +2424,17 @@ export const arabicCurriculumChapterNotes: NotesBySection = {
           {
             label: "الملزمة كاملة",
             url: "https://drive.google.com/file/d/13PnjE1oh3S265KZBKzINVXCGonRqtGQV/view?usp=drivesdk",
+            telegramUrl: "",
+          },
+        ],
+      },
+      {
+        label: "فيزياء الفصل الثالث (عربي)",
+        teacher: "محمد زياد",
+        parts: [
+          {
+            label: "الملزمة كاملة",
+            url: "https://drive.google.com/file/d/14UKws0V5WCwDKsHDXk-FjYtQ7bRUdvMQ/view?usp=drivesdk",
             telegramUrl: "",
           },
         ],
