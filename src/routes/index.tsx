@@ -24,6 +24,7 @@ import { Reveal, usePointerTilt, useScrollReveal } from "@/components/MotionEffe
 import { meta, nav } from "@/components/SiteShell";
 import { SoftDiamondBadge } from "@/components/SoftDiamond";
 import { WelcomeHero } from "@/components/WelcomeHero";
+import { WelcomeOverlay } from "@/components/WelcomeOverlay";
 import {
   EditorialCardRule,
   HeadingBlueprintBackdrop,
@@ -32,6 +33,11 @@ import {
   WinterFrostRim,
 } from "@/components/WinterAtmosphere";
 import { smoothScrollToId, smoothScrollToTop } from "@/lib/smooth-scroll";
+import {
+  consumePendingWelcomeReopen,
+  shouldShowWelcomeOnHomeMount,
+  subscribeReopenWelcomeOverlay,
+} from "@/lib/welcome-overlay";
 
 export const Route = createFileRoute("/")({
   head: () => meta("الرئيسية"),
@@ -285,6 +291,7 @@ function Index() {
   const [workspaceMounted, setWorkspaceMounted] = useState(false);
   const [ministerialOpen, setMinisterialOpen] = useState(false);
   const [ministerialMounted, setMinisterialMounted] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(() => shouldShowWelcomeOnHomeMount());
 
   const openWorkspace = () => {
     triggerGate({
@@ -304,6 +311,16 @@ function Index() {
   };
 
   useEffect(() => {
+    if (consumePendingWelcomeReopen()) {
+      setShowWelcome(true);
+    }
+    return subscribeReopenWelcomeOverlay(() => {
+      consumePendingWelcomeReopen();
+      setShowWelcome(true);
+    });
+  }, []);
+
+  useEffect(() => {
     const hash = window.location.hash.replace(/^#/, "");
     if (hash) {
       smoothScrollToId(hash);
@@ -312,6 +329,8 @@ function Index() {
 
   return (
     <>
+      <WelcomeOverlay open={showWelcome} onDismissed={() => setShowWelcome(false)} />
+
       <WelcomeHero />
 
       <EditorialMarquee className="mt-6 sm:mt-8" />

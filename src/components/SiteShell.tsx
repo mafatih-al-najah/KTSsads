@@ -51,6 +51,7 @@ import {
 } from "@/lib/font-preference";
 import { sanitizeSafeUrl } from "@/lib/security";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
+import { requestReopenWelcomeOverlay } from "@/lib/welcome-overlay";
 
 export const nav = [
   { to: "/", label: "الرئيسية" },
@@ -990,9 +991,33 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </div>
 
             {/* Row 3: Bottom Micro-Bar */}
-            <div className="flex items-center justify-between gap-4 border-t border-white/12 pt-4 text-xs text-teal-foreground/75">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/12 pt-4 text-xs text-teal-foreground/75">
               <p>{site.name} - جميع الحقوق محفوظة</p>
-              <OwnerFooterTrigger />
+              <div className="flex items-center gap-4">
+                {pathname === "/" ? (
+                  <button
+                    type="button"
+                    data-testid="footer-reopen-welcome"
+                    onClick={() => requestReopenWelcomeOverlay()}
+                    className="whitespace-nowrap font-medium text-teal-foreground/70 underline-offset-4 transition-colors hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    إعادة عرض الترحيب
+                  </button>
+                ) : (
+                  <Link
+                    to="/"
+                    data-testid="footer-reopen-welcome"
+                    onClick={() => {
+                      requestReopenWelcomeOverlay();
+                      smoothScrollToTop();
+                    }}
+                    className="whitespace-nowrap font-medium text-teal-foreground/70 underline-offset-4 transition-colors hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    إعادة عرض الترحيب
+                  </Link>
+                )}
+                <OwnerFooterTrigger />
+              </div>
             </div>
           </div>
         </footer>
