@@ -16,6 +16,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  CalendarDays,
   Check,
   Copy,
   Eraser,
@@ -36,6 +37,7 @@ import {
 } from "lucide-react";
 import { PalettePicker, SoundToggle, ThemeToggle } from "@/components/SiteShell";
 import { SoftDiamondBadge } from "@/components/SoftDiamond";
+import { StudyScheduleCard, StudyScheduleWizard } from "@/components/StudyScheduleWizard";
 import { WinterFrostRim } from "@/components/WinterAtmosphere";
 import { playWorkspaceTick } from "@/lib/action-sound";
 import { smoothScrollToTop } from "@/lib/smooth-scroll";
@@ -56,15 +58,36 @@ import {
   type AssistantSession,
   type CompressedStudyImage,
 } from "@/lib/study-assistant-client";
+import {
+  buildScheduleUserSummary,
+  parseScheduleFromMessageContent,
+  serializeScheduleMessageContent,
+  type StudyScheduleInput,
+  type StudySchedulePlan,
+} from "@/lib/study-schedule";
 
 const IMAGE_NOTE_TEXT = "الصور لا تُحفظ في السجل لتوفير مساحة جهازك";
 
 const STARTER_CHIP_ICONS: Record<string, typeof BookOpen> = {
-  law: Sparkles,
-  solve: RotateCcw,
-  quiz: GraduationCap,
-  booklet: BookOpen,
+  schedule: CalendarDays,
 };
+
+function formatSchedulePlainText(plan: StudySchedulePlan): string {
+  const header = [
+    `جدول الدراسة الأسبوعي (${plan.trackLabel})`,
+    `الوقت اليومي: ${plan.dailyWindowLabel} (${plan.dailyHours} ساعة تقريباً)`,
+    `الموعد المستهدف: ${plan.targetLabel}`,
+    `المواد: ${plan.subjectsSummary}`,
+    plan.chaptersNote ? `الفصول: ${plan.chaptersNote}` : "",
+    plan.restAndClasses ? `الراحة والدروس: ${plan.restAndClasses}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const blocks = plan.dailyBlocks.map((b) => `- ${b.timeRange}: ${b.label}`).join("\n");
+  const weekly = plan.weeklyPlan.map((d) => `- ${d.day}: ${d.focus} (${d.note})`).join("\n");
+  return `${header}\n\nالتوزيع اليومي:\n${blocks}\n\nالخطة الأسبوعية:\n${weekly}\n\n${plan.motivation}`;
+}
 
 const LATEX_MACRO_RE = /\\[a-zA-Z]+|[{}]|_\{|\^\{/;
 
@@ -291,13 +314,19 @@ const AssistantMessageItem = memo(function AssistantMessageItem({
   onExpandImage: (url: string) => void;
 }) {
   const isUser = msg.role === "user";
+  const schedulePlan = useMemo(
+    () => (isUser ? null : parseScheduleFromMessageContent(msg.content)),
+    [isUser, msg.content],
+  );
   return (
     <article
       data-testid={`assistant-message-${msg.role}`}
       className={`ai-bubble-in flex flex-col ${isUser ? "items-start" : "items-end"}`}
     >
       <div
-        className={`studio-squircle max-w-[94%] border px-4 py-3 shadow-sm sm:max-w-[85%] ${
+        className={`studio-squircle max-w-[94%] border px-4 py-3 shadow-sm ${
+          schedulePlan ? "w-full sm:max-w-[96%]" : "sm:max-w-[85%]"
+        } ${
           isUser
             ? "border-primary/35 bg-primary/10 text-foreground"
             : "border-border/80 bg-card/95 text-card-foreground"
@@ -359,6 +388,8 @@ const AssistantMessageItem = memo(function AssistantMessageItem({
           >
             {msg.content}
           </p>
+        ) : schedulePlan ? (
+          <StudyScheduleCard plan={schedulePlan} />
         ) : (
           <FormattedAssistantBody content={msg.content} />
         )}
@@ -433,6 +464,7 @@ export function StudyAssistantStudio() {
   const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
+  const [scheduleWizardOpen, setScheduleWizardOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [shareToast, setShareToast] = useState<string | null>(null);
@@ -468,7 +500,7 @@ export function StudyAssistantStudio() {
       listEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [activeMessages.length, loading, activeSessionId]);
+  }, [activeMessages.length, loading, activeSessionId, scheduleWizardOpen]);
 
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
@@ -605,6 +637,7 @@ export function StudyAssistantStudio() {
   const handleStartNewChat = () => {
     abortRef.current?.abort();
     setLoading(false);
+    setScheduleWizardOpen(false);
     setErrorMessage(null);
     setPendingImage(null);
     setInputValue("");
@@ -619,6 +652,7 @@ export function StudyAssistantStudio() {
       abortRef.current?.abort();
       setLoading(false);
     }
+    setScheduleWizardOpen(false);
     setErrorMessage(null);
     setActiveSessionId(sessionId);
     setMobileSidebarOpen(false);
@@ -630,6 +664,7 @@ export function StudyAssistantStudio() {
     if (activeSessionId === sessionId) {
       abortRef.current?.abort();
       setLoading(false);
+      setScheduleWizardOpen(false);
       setErrorMessage(null);
       setActiveSessionId(null);
     }
@@ -639,6 +674,7 @@ export function StudyAssistantStudio() {
   const handleClearAllSessions = () => {
     abortRef.current?.abort();
     setLoading(false);
+    setScheduleWizardOpen(false);
     setErrorMessage(null);
     setPendingImage(null);
     setSessions([]);
@@ -648,10 +684,69 @@ export function StudyAssistantStudio() {
     playWorkspaceTick("tool");
   };
 
+  const handleOpenScheduleWizard = useCallback(() => {
+    setErrorMessage(null);
+    setScheduleWizardOpen(true);
+    playWorkspaceTick("tool");
+  }, []);
+
+  const handleScheduleGenerated = useCallback(
+    (input: StudyScheduleInput, plan: StudySchedulePlan) => {
+      const now = Date.now();
+      const targetSessionId = activeSession?.id ?? createAssistantSessionId();
+      const userMsg: AssistantRuntimeMessage = {
+        id: createAssistantMessageId(),
+        role: "user",
+        content: buildScheduleUserSummary(input),
+        createdAt: now,
+      };
+      const assistantMsg: AssistantRuntimeMessage = {
+        id: createAssistantMessageId(),
+        role: "assistant",
+        content: serializeScheduleMessageContent(plan),
+        createdAt: now + 1,
+      };
+      const added = [userMsg, assistantMsg];
+
+      setSessions((prev) => {
+        const existing = prev.find((s) => s.id === targetSessionId);
+        if (existing) {
+          const updatedMessages = [...existing.messages, ...added];
+          return prev
+            .map((s) =>
+              s.id === targetSessionId
+                ? {
+                    ...s,
+                    updatedAt: now + 1,
+                    title: s.title === "محادثة دراسية جديدة" ? "جدول دراسي مخصّص" : s.title,
+                    messages: updatedMessages,
+                  }
+                : s,
+            )
+            .sort((a, b) => b.updatedAt - a.updatedAt);
+        }
+        const created: AssistantSession = {
+          id: targetSessionId,
+          title: "جدول دراسي مخصّص",
+          createdAt: now,
+          updatedAt: now + 1,
+          messages: added,
+        };
+        return [created, ...prev];
+      });
+      setActiveSessionId(targetSessionId);
+      setScheduleWizardOpen(false);
+      setErrorMessage(null);
+      playWorkspaceTick("pin");
+    },
+    [activeSession?.id],
+  );
+
   const sendPrompt = async (rawPrompt: string, explicitImage?: CompressedStudyImage | null) => {
     const trimmed = rawPrompt.trim();
     const attached = explicitImage !== undefined ? explicitImage : pendingImage;
     if ((!trimmed && !attached) || loading || compressingImage) return;
+    setScheduleWizardOpen(false);
 
     setErrorMessage(null);
     const now = Date.now();
@@ -802,7 +897,9 @@ export function StudyAssistantStudio() {
 
   const handleCopyReply = useCallback(async (msg: AssistantRuntimeMessage) => {
     try {
-      await navigator.clipboard.writeText(msg.content);
+      const parsedPlan = parseScheduleFromMessageContent(msg.content);
+      const copyText = parsedPlan ? formatSchedulePlainText(parsedPlan) : msg.content;
+      await navigator.clipboard.writeText(copyText);
       setCopiedId(msg.id);
       playWorkspaceTick("tool");
       window.setTimeout(() => {
@@ -1088,75 +1185,83 @@ export function StudyAssistantStudio() {
             className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6"
           >
             {activeMessages.length === 0 ? (
-              <div className="mx-auto flex max-w-2xl flex-col items-center justify-center py-4 text-center sm:py-10">
-                <div style={{ "--ai-delay": "30ms" } as CSSProperties} className="ai-stagger-in">
-                  <SoftDiamondBadge
-                    variant="primary-soft"
-                    size="2xl"
-                    className="soft-diamond-trigger"
-                  >
-                    <Sparkles className="h-6 w-6" aria-hidden="true" />
-                  </SoftDiamondBadge>
+              scheduleWizardOpen ? (
+                <div className="mx-auto max-w-3xl py-2 sm:py-4">
+                  <StudyScheduleWizard
+                    onCancel={() => setScheduleWizardOpen(false)}
+                    onGenerate={handleScheduleGenerated}
+                  />
                 </div>
+              ) : (
+                <div className="mx-auto flex max-w-2xl flex-col items-center justify-center py-4 text-center sm:py-10">
+                  <div style={{ "--ai-delay": "30ms" } as CSSProperties} className="ai-stagger-in">
+                    <SoftDiamondBadge
+                      variant="primary-soft"
+                      size="2xl"
+                      className="soft-diamond-trigger"
+                    >
+                      <Sparkles className="h-6 w-6" aria-hidden="true" />
+                    </SoftDiamondBadge>
+                  </div>
 
-                <h2
-                  style={{ "--ai-delay": "90ms" } as CSSProperties}
-                  className="ai-stagger-in mt-4 max-w-xl font-display text-xl font-black text-balance text-foreground sm:text-2xl"
-                >
-                  مرحباً بك في مساعد مفاتيح النجاح الذكي
-                </h2>
+                  <h2
+                    style={{ "--ai-delay": "90ms" } as CSSProperties}
+                    className="ai-stagger-in mt-4 max-w-xl font-display text-xl font-black text-balance text-foreground sm:text-2xl"
+                  >
+                    مرحباً بك في مساعد مفاتيح النجاح الذكي
+                  </h2>
 
-                <p
-                  style={{ "--ai-delay": "150ms" } as CSSProperties}
-                  className="ai-stagger-in mt-2.5 max-w-lg text-xs leading-relaxed text-muted-foreground sm:text-sm"
-                >
-                  اسأل عن أي قانون أو اشتقاق أو مسألة وزارية في السادس الإعدادي (المنهج العربي
-                  ومدارس المتميزين)، أرفق صورة سؤال، أو استفسر عن الملازم والكتب الرسمية المتوفرة في
-                  المنصة.
-                </p>
+                  <p
+                    style={{ "--ai-delay": "150ms" } as CSSProperties}
+                    className="ai-stagger-in mt-2.5 max-w-lg text-xs leading-relaxed text-muted-foreground sm:text-sm"
+                  >
+                    مساعد مخصّص حصرياً لمنهج السادس العلمي العراقي (المنهج العربي ومنهج المتميزين /
+                    الإنكليزي). اسأل عن أي مادة وزارية أو ابدأ بإنشاء جدولك الدراسي المخصّص مجاناً.
+                  </p>
 
-                <div
-                  style={{ "--ai-delay": "210ms" } as CSSProperties}
-                  className="ai-stagger-in mt-6 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2"
-                >
-                  {STUDY_STARTER_CHIPS.map((chip, idx) => {
-                    const ChipIcon = STARTER_CHIP_ICONS[chip.id] ?? Sparkles;
-                    return (
-                      <button
-                        key={chip.id}
-                        type="button"
-                        data-testid={`starter-chip-${chip.id}`}
-                        data-tactile="true"
-                        data-card-trace="true"
-                        onClick={() => void sendPrompt(chip.prompt)}
-                        style={{ "--ai-delay": `${230 + idx * 45}ms` } as CSSProperties}
-                        className="ai-stagger-in diamond-frame-card diamond-frame-card-sm card-lift card-glow studio-squircle group flex items-center justify-between gap-3 border border-border/80 bg-card/90 px-4 py-3 text-right shadow-sm transition hover:border-primary"
-                      >
-                        <span className="flex min-w-0 items-center gap-3">
-                          <SoftDiamondBadge variant="secondary" size="md">
-                            <ChipIcon className="h-4 w-4" aria-hidden="true" />
-                          </SoftDiamondBadge>
-                          <span className="min-w-0">
-                            <span
-                              data-card-title
-                              className="block truncate font-display text-sm font-extrabold text-foreground group-hover:text-primary"
-                            >
-                              {chip.label}
-                            </span>
-                            <span className="mt-0.5 block truncate text-[11px] font-medium text-muted-foreground">
-                              {chip.subtitle}
+                  <div
+                    style={{ "--ai-delay": "210ms" } as CSSProperties}
+                    className="ai-stagger-in mt-6 mx-auto w-full max-w-sm"
+                  >
+                    {STUDY_STARTER_CHIPS.map((chip, idx) => {
+                      const ChipIcon = STARTER_CHIP_ICONS[chip.id] ?? CalendarDays;
+                      return (
+                        <button
+                          key={chip.id}
+                          type="button"
+                          data-testid={`starter-chip-${chip.id}`}
+                          data-tactile="true"
+                          data-card-trace="true"
+                          onClick={handleOpenScheduleWizard}
+                          style={{ "--ai-delay": `${230 + idx * 45}ms` } as CSSProperties}
+                          className="ai-stagger-in diamond-frame-card diamond-frame-card-sm card-lift card-glow studio-squircle group flex w-full items-center justify-between gap-3 border border-primary/40 bg-card/95 px-4 py-3.5 text-right shadow-sm transition hover:border-primary"
+                        >
+                          <span className="flex min-w-0 items-center gap-3">
+                            <SoftDiamondBadge variant="brand" size="md">
+                              <ChipIcon className="h-4 w-4" aria-hidden="true" />
+                            </SoftDiamondBadge>
+                            <span className="min-w-0">
+                              <span
+                                data-card-title
+                                className="block truncate font-display text-sm font-extrabold text-foreground group-hover:text-primary"
+                              >
+                                {chip.label}
+                              </span>
+                              <span className="mt-0.5 block truncate text-[11px] font-medium text-muted-foreground">
+                                {chip.subtitle}
+                              </span>
                             </span>
                           </span>
-                        </span>
-                        <ArrowLeft
-                          className="arrow-nudge h-4 w-4 shrink-0 text-primary/75"
-                          aria-hidden="true"
-                        />
-                      </button>
-                    );
-                  })}
+                          <ArrowLeft
+                            className="arrow-nudge h-4 w-4 shrink-0 text-primary"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )
             ) : (
               <div className="mx-auto max-w-3xl space-y-4">
                 {activeMessages.map((msg) => (
@@ -1168,6 +1273,13 @@ export function StudyAssistantStudio() {
                     onExpandImage={handleExpandImage}
                   />
                 ))}
+
+                {scheduleWizardOpen && (
+                  <StudyScheduleWizard
+                    onCancel={() => setScheduleWizardOpen(false)}
+                    onGenerate={handleScheduleGenerated}
+                  />
+                )}
 
                 {loading && (
                   <div className="ai-bubble-in flex justify-end">
@@ -1221,11 +1333,13 @@ export function StudyAssistantStudio() {
                   <button
                     key={chip.id}
                     type="button"
+                    data-testid={`composer-chip-${chip.id}`}
                     disabled={loading}
-                    onClick={() => void sendPrompt(chip.prompt)}
-                    className="shrink-0 whitespace-nowrap rounded-xl border border-border/75 bg-background/85 px-2.5 py-1 text-[11px] font-bold text-muted-foreground transition hover:border-primary hover:text-primary disabled:opacity-45"
+                    onClick={handleOpenScheduleWizard}
+                    className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-primary/35 bg-primary/10 px-3 py-1 text-[11px] font-bold text-primary transition hover:border-primary hover:bg-primary/15 disabled:opacity-45"
                   >
-                    {chip.label}
+                    <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{chip.label}</span>
                   </button>
                 ))}
               </div>

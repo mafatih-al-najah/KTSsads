@@ -686,19 +686,21 @@ export function StudyWorkspaceWhiteboard() {
       const { width: viewW, height: viewH } = viewportSizeRef.current;
       const { width: sheetW, height: sheetH } = sheetSizeRef.current;
       const { zoom, panX, panY } = viewRef.current;
-      const dpr = getEffectiveDpr(viewW, viewH);
+      const fallbackDpr = getEffectiveDpr(viewW, viewH);
       const currentBoard = boardStateRef.current;
 
       const bgCanvas = bgCanvasRef.current;
       if (bgCanvas) {
         const bgCtx = bgCanvas.getContext("2d");
         if (bgCtx) {
+          const dprX = viewW > 0 && bgCanvas.width > 0 ? bgCanvas.width / viewW : fallbackDpr;
+          const dprY = viewH > 0 && bgCanvas.height > 0 ? bgCanvas.height / viewH : fallbackDpr;
           bgCtx.save();
-          bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          bgCtx.setTransform(dprX, 0, 0, dprY, 0, 0);
           bgCtx.fillStyle = isDark ? "#070E1A" : "#E3ECF6";
           bgCtx.fillRect(0, 0, viewW, viewH);
 
-          bgCtx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * panX, dpr * panY);
+          bgCtx.setTransform(dprX * zoom, 0, 0, dprY * zoom, dprX * panX, dprY * panY);
           // Subtle sheet border when zoomed out or panned
           if (Math.abs(zoom - 1) > 0.01 || Math.abs(panX) > 1 || Math.abs(panY) > 1) {
             bgCtx.fillStyle = isDark ? "rgba(0, 0, 0, 0.35)" : "rgba(15, 23, 42, 0.1)";
@@ -712,7 +714,7 @@ export function StudyWorkspaceWhiteboard() {
 
           if (Math.abs(zoom - 1) > 0.01 || Math.abs(panX) > 1 || Math.abs(panY) > 1) {
             bgCtx.save();
-            bgCtx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * panX, dpr * panY);
+            bgCtx.setTransform(dprX * zoom, 0, 0, dprY * zoom, dprX * panX, dprY * panY);
             bgCtx.strokeStyle = isDark ? "rgba(127, 232, 255, 0.28)" : "rgba(30, 86, 182, 0.25)";
             bgCtx.lineWidth = 1.25 / zoom;
             bgCtx.strokeRect?.(0, 0, sheetW, sheetH);
@@ -725,10 +727,12 @@ export function StudyWorkspaceWhiteboard() {
       if (inkCanvas) {
         const inkCtx = inkCanvas.getContext("2d");
         if (inkCtx) {
+          const dprX = viewW > 0 && inkCanvas.width > 0 ? inkCanvas.width / viewW : fallbackDpr;
+          const dprY = viewH > 0 && inkCanvas.height > 0 ? inkCanvas.height / viewH : fallbackDpr;
           inkCtx.save();
-          inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          inkCtx.setTransform(dprX, 0, 0, dprY, 0, 0);
           inkCtx.clearRect(0, 0, viewW, viewH);
-          inkCtx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * panX, dpr * panY);
+          inkCtx.setTransform(dprX * zoom, 0, 0, dprY * zoom, dprX * panX, dprY * panY);
           inkCtx.beginPath();
           inkCtx.rect?.(0, 0, sheetW, sheetH);
           inkCtx.clip?.();
@@ -835,18 +839,59 @@ export function StudyWorkspaceWhiteboard() {
     playWorkspaceTick("tool");
   }, [applyViewport]);
 
-  // Measure high-DPI canvas on mount & resize
+  const clientToViewportPoint = useCallback((clientX: number, clientY: number) => {
+    const canvas = inkCanvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    const { width: viewW, height: viewH } = viewportSizeRef.current;
+    const rawBorderLeft = canvas.clientLeft || 0;
+    const rawBorderTop = canvas.clientTop || 0;
+
+    let originX = rect.left + rawBorderLeft;
+    let originY = rect.top + rawBorderTop;
+    let contentW = Math.max(0, rect.width - rawBorderLeft * 2);
+    let contentH = Math.max(0, rect.height - rawBorderTop * 2);
+
+    if (canvas.offsetWidth > 0 && canvas.clientWidth > 0 && rect.width > 0) {
+      const transformScaleX = rect.width / canvas.offsetWidth;
+      originX = rect.left + rawBorderLeft * transformScaleX;
+      contentW = Math.max(0, canvas.clientWidth * transformScaleX);
+    }
+    if (canvas.offsetHeight > 0 && canvas.clientHeight > 0 && rect.height > 0) {
+      const transformScaleY = rect.height / canvas.offsetHeight;
+      originY = rect.top + rawBorderTop * transformScaleY;
+      contentH = Math.max(0, canvas.clientHeight * transformScaleY);
+    }
+
+    const scaleX = viewW > 0 && contentW > 0 ? viewW / contentW : 1;
+    const scaleY = viewH > 0 && contentH > 0 ? viewH / contentH : 1;
+    return {
+      x: Number.isFinite(clientX) ? (clientX - originX) * scaleX : 0,
+      y: Number.isFinite(clientY) ? (clientY - originY) * scaleY : 0,
+    };
+  }, []);
+
+  // Measure high-DPI canvas directly from ink canvas padding box on mount, resize & visualViewport shifts
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    const inkCanvas = inkCanvasRef.current;
+    if (!stage || !inkCanvas) return;
 
     const syncDimensions = () => {
-      const rect = stage.getBoundingClientRect();
-      const w = Math.max(280, Math.round(rect.width));
-      const h = Math.max(280, Math.round(rect.height));
+      const rect = inkCanvas.getBoundingClientRect();
+      const rawW =
+        inkCanvas.clientWidth > 0
+          ? inkCanvas.clientWidth
+          : Math.max(0, rect.width - (inkCanvas.clientLeft || 0) * 2);
+      const rawH =
+        inkCanvas.clientHeight > 0
+          ? inkCanvas.clientHeight
+          : Math.max(0, rect.height - (inkCanvas.clientTop || 0) * 2);
+      const w = Math.max(280, Math.round(rawW));
+      const h = Math.max(280, Math.round(rawH));
       const dpr = getEffectiveDpr(w, h);
       viewportSizeRef.current = { width: w, height: h };
-      if (!sheetSizeRef.current.initialized) {
+      if (rawW > 0 && rawH > 0 && !sheetSizeRef.current.initialized) {
         sheetSizeRef.current = { width: w, height: h, initialized: true };
       }
 
@@ -860,14 +905,31 @@ export function StudyWorkspaceWhiteboard() {
     };
 
     syncDimensions();
+    const mountRaf = window.requestAnimationFrame(syncDimensions);
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", syncDimensions);
+    window.addEventListener("resize", syncDimensions);
+    window.addEventListener("orientationchange", syncDimensions);
+
     if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", syncDimensions);
-      return () => window.removeEventListener("resize", syncDimensions);
+      return () => {
+        window.cancelAnimationFrame(mountRaf);
+        vv?.removeEventListener("resize", syncDimensions);
+        window.removeEventListener("orientationchange", syncDimensions);
+        window.removeEventListener("resize", syncDimensions);
+      };
     }
 
     const observer = new ResizeObserver(syncDimensions);
     observer.observe(stage);
-    return () => observer.disconnect();
+    observer.observe(inkCanvas);
+    return () => {
+      window.cancelAnimationFrame(mountRaf);
+      vv?.removeEventListener("resize", syncDimensions);
+      window.removeEventListener("orientationchange", syncDimensions);
+      window.removeEventListener("resize", syncDimensions);
+      observer.disconnect();
+    };
   }, [clampViewport, redrawCanvases]);
 
   // Trackpad / mouse wheel zoom (Ctrl/Meta + wheel) and pan when zoomed in
@@ -876,15 +938,11 @@ export function StudyWorkspaceWhiteboard() {
     if (!canvas) return;
 
     const onWheel = (ev: WheelEvent) => {
-      const rect = canvas.getBoundingClientRect();
       if (ev.ctrlKey || ev.metaKey) {
         ev.preventDefault();
         const factor = ev.deltaY < 0 ? 1.12 : 1 / 1.12;
-        zoomAroundScreenPoint(
-          viewRef.current.zoom * factor,
-          ev.clientX - rect.left,
-          ev.clientY - rect.top,
-        );
+        const pivot = clientToViewportPoint(ev.clientX, ev.clientY);
+        zoomAroundScreenPoint(viewRef.current.zoom * factor, pivot.x, pivot.y);
         return;
       }
       if (viewRef.current.zoom > 1.01) {
@@ -902,7 +960,7 @@ export function StudyWorkspaceWhiteboard() {
 
     canvas.addEventListener("wheel", onWheel, { passive: false });
     return () => canvas.removeEventListener("wheel", onWheel);
-  }, [applyViewport, zoomAroundScreenPoint]);
+  }, [applyViewport, clientToViewportPoint, zoomAroundScreenPoint]);
 
   useEffect(() => {
     redrawCanvases(activeStrokeRef.current);
@@ -1078,15 +1136,11 @@ export function StudyWorkspaceWhiteboard() {
   }, [handleUndo, handleRedo, handleZoomIn, handleZoomOut, handleResetZoom]);
 
   const getRelativePoint = (clientX: number, clientY: number): StrokePoint => {
-    const canvas = inkCanvasRef.current;
-    if (!canvas) return { x: 0, y: 0, t: Date.now() };
-    const rect = canvas.getBoundingClientRect();
-    const screenX = Number.isFinite(clientX) ? clientX - rect.left : 0;
-    const screenY = Number.isFinite(clientY) ? clientY - rect.top : 0;
+    const screenPt = clientToViewportPoint(clientX, clientY);
     const { zoom, panX, panY } = viewRef.current;
     return {
-      x: (screenX - panX) / zoom,
-      y: (screenY - panY) / zoom,
+      x: (screenPt.x - panX) / zoom,
+      y: (screenPt.y - panY) / zoom,
       t: Date.now(),
     };
   };
@@ -1396,16 +1450,18 @@ export function StudyWorkspaceWhiteboard() {
         const t2 = touches[1];
         const canvas = inkCanvasRef.current;
         if (t1 && t2 && canvas) {
-          const rect = canvas.getBoundingClientRect();
           const dist = Math.max(12, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
-          const midX = (t1.clientX + t2.clientX) / 2;
-          const midY = (t1.clientY + t2.clientY) / 2;
+          const midPt = clientToViewportPoint(
+            (t1.clientX + t2.clientX) / 2,
+            (t1.clientY + t2.clientY) / 2,
+          );
           const { dist0, midX0, midY0, view0 } = pinchRef.current;
+          const midPt0 = clientToViewportPoint(midX0, midY0);
           const nextZoom = clampZoom(view0.zoom * (dist / dist0));
-          const sheetMidX = (midX0 - rect.left - view0.panX) / view0.zoom;
-          const sheetMidY = (midY0 - rect.top - view0.panY) / view0.zoom;
-          const nextPanX = midX - rect.left - sheetMidX * nextZoom;
-          const nextPanY = midY - rect.top - sheetMidY * nextZoom;
+          const sheetMidX = (midPt0.x - view0.panX) / view0.zoom;
+          const sheetMidY = (midPt0.y - view0.panY) / view0.zoom;
+          const nextPanX = midPt.x - sheetMidX * nextZoom;
+          const nextPanY = midPt.y - sheetMidY * nextZoom;
           applyViewport({ zoom: nextZoom, panX: nextPanX, panY: nextPanY }, true);
         }
         return;
@@ -1913,7 +1969,7 @@ export function StudyWorkspaceWhiteboard() {
               textAreaRef.current?.focus({ preventScroll: true });
             }
           }}
-          className={`whiteboard-canvas-surface relative z-10 block h-full w-full touch-none select-none ${
+          className={`whiteboard-canvas-surface absolute inset-0 z-10 block h-full w-full touch-none select-none ${
             activeTool === "text" ? "cursor-text" : "cursor-crosshair"
           }`}
         />

@@ -949,4 +949,143 @@ describe("السبورة والملاحظات (Whiteboard & Notes Studio Workspa
     fireEvent.click(screen.getByTestId("whiteboard-delete-page"));
     expect(readWhiteboardState().pages).toHaveLength(2);
   });
+
+  it("aligns mouse, touch, and Apple Pencil ink accurately at 100%, 150%, and 200% zoom with border and CSS scale offsets", () => {
+    let now = 80_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    vi.spyOn(window, "devicePixelRatio", "get").mockReturnValue(2.5);
+
+    // Simulate a canvas whose layout box is 800x460 with 5px borders (offset=810x470),
+    // rendered inside a CSS scale(0.8) ancestor transform starting at (50, 70).
+    // (5 * 0.8 = 4.0 exact integer so jsdom PointerEvent does not truncate clientX/clientY.)
+    const transformScale = 0.8;
+    const border = 5;
+    const clientW = 800;
+    const clientH = 460;
+    const rectLeft = 50;
+    const rectTop = 70;
+    const scaledBorder = border * transformScale;
+    const scaledContentW = clientW * transformScale;
+    const scaledContentH = clientH * transformScale;
+
+    render(<StudyWorkspaceWhiteboard />);
+    const canvas = screen.getByTestId("whiteboard-canvas") as HTMLCanvasElement;
+    expect(canvas.className).toContain("absolute");
+    expect(canvas.className).toContain("inset-0");
+    expect(canvas.className).toContain("touch-none");
+
+    Object.defineProperty(canvas, "clientWidth", { value: clientW, configurable: true });
+    Object.defineProperty(canvas, "clientHeight", { value: clientH, configurable: true });
+    Object.defineProperty(canvas, "offsetWidth", {
+      value: clientW + border * 2,
+      configurable: true,
+    });
+    Object.defineProperty(canvas, "offsetHeight", {
+      value: clientH + border * 2,
+      configurable: true,
+    });
+    Object.defineProperty(canvas, "clientLeft", { value: border, configurable: true });
+    Object.defineProperty(canvas, "clientTop", { value: border, configurable: true });
+
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
+      left: rectLeft,
+      top: rectTop,
+      right: rectLeft + (clientW + border * 2) * transformScale,
+      bottom: rectTop + (clientH + border * 2) * transformScale,
+      width: (clientW + border * 2) * transformScale,
+      height: (clientH + border * 2) * transformScale,
+      x: rectLeft,
+      y: rectTop,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    // Re-sync dimensions after mocking canvas box metrics
+    fireEvent(window, new Event("resize"));
+    if (window.visualViewport) {
+      window.visualViewport.dispatchEvent(new Event("resize"));
+    }
+
+    const toClient = (contentX: number, contentY: number) => ({
+      clientX: rectLeft + scaledBorder + (contentX / clientW) * scaledContentW,
+      clientY: rectTop + scaledBorder + (contentY / clientH) * scaledContentH,
+    });
+
+    const zoomIn = screen.getByTestId("whiteboard-zoom-in");
+    const zoomReset = screen.getByTestId("whiteboard-zoom-reset");
+    const cases: Array<{
+      pointerType: "mouse" | "touch" | "pen";
+      clicks: number;
+      expectedZoom: number;
+      pointerId: number;
+      targetContentX: number;
+      targetContentY: number;
+    }> = [
+      {
+        pointerType: "mouse",
+        clicks: 0,
+        expectedZoom: 1,
+        pointerId: 101,
+        targetContentX: 200,
+        targetContentY: 120,
+      },
+      {
+        pointerType: "touch",
+        clicks: 2,
+        expectedZoom: 1.5,
+        pointerId: 102,
+        targetContentX: 460,
+        targetContentY: 290,
+      },
+      {
+        pointerType: "pen",
+        clicks: 2,
+        expectedZoom: 2,
+        pointerId: 103,
+        targetContentX: 520,
+        targetContentY: 310,
+      },
+    ];
+
+    for (const c of cases) {
+      for (let i = 0; i < c.clicks; i += 1) {
+        fireEvent.click(zoomIn);
+      }
+      expect(zoomReset).toHaveTextContent(`${Math.round(c.expectedZoom * 100)}%`);
+      now += 400; // clear post-pen cooldown
+
+      const pos = toClient(c.targetContentX, c.targetContentY);
+      fireEvent.pointerDown(canvas, {
+        pointerId: c.pointerId,
+        button: 0,
+        pointerType: c.pointerType,
+        width: c.pointerType === "touch" ? 28 : 2,
+        height: c.pointerType === "touch" ? 28 : 2,
+        clientX: pos.clientX,
+        clientY: pos.clientY,
+      });
+      fireEvent.pointerUp(canvas, {
+        pointerId: c.pointerId,
+        pointerType: c.pointerType,
+        clientX: pos.clientX,
+        clientY: pos.clientY,
+      });
+    }
+
+    const strokes = readWhiteboardState().strokes;
+    expect(strokes).toHaveLength(3);
+
+    // At 100% zoom: sheet === content
+    expect(strokes[0]?.points[0]?.x).toBeCloseTo(200, 1);
+    expect(strokes[0]?.points[0]?.y).toBeCloseTo(120, 1);
+
+    // At 150% zoom centered around viewport center (400, 230):
+    // sheet = 400 + (content - 400) / 1.5
+    expect(strokes[1]?.points[0]?.x).toBeCloseTo(400 + (460 - 400) / 1.5, 1);
+    expect(strokes[1]?.points[0]?.y).toBeCloseTo(230 + (290 - 230) / 1.5, 1);
+
+    // At 200% zoom centered around viewport center (400, 230):
+    // sheet = 400 + (content - 400) / 2.0
+    expect(strokes[2]?.points[0]?.x).toBeCloseTo(400 + (520 - 400) / 2, 1);
+    expect(strokes[2]?.points[0]?.y).toBeCloseTo(230 + (310 - 230) / 2, 1);
+  });
 });

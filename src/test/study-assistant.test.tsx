@@ -43,6 +43,7 @@ import {
   saveAssistantHistory,
   STUDY_ASSISTANT_SESSIONS_KEY,
   STUDY_ASSISTANT_STORAGE_KEY,
+  STUDY_STARTER_CHIPS,
 } from "@/lib/study-assistant-client";
 import {
   executeStudyAssistantFailover,
@@ -88,9 +89,11 @@ describe("مساعد مفاتيح النجاح الذكي — /ai Frosted Studio
 
     const systemPrompt = buildStudyAssistantSystemPrompt();
     expect(systemPrompt).toContain("السادس الإعدادي");
-    expect(systemPrompt).toContain("عند إرفاق الطالب صورة لمسألة");
-    expect(systemPrompt).toContain("منع الاختلاق تماماً");
-    expect(systemPrompt).toContain("ارفض بأسلوب لطيف ومهذب أي طلب غير دراسي");
+    expect(systemPrompt).toContain("عند إرفاق صورة لمسألة");
+    expect(systemPrompt).toContain("لا تخترع ملازم أو أساتذة أو روابط غير موجودة");
+    expect(systemPrompt).toContain(
+      "اعتذر بلطف وأخبره أن هذا المساعد مخصص حصرياً لمنهج السادس الإعدادي في العراق",
+    );
   });
 
   it("validates multimodal vision payloads and routes images to Gemini free primary while keeping text failover across Gemini -> Groq -> OpenRouter", async () => {
@@ -241,12 +244,21 @@ describe("مساعد مفاتيح النجاح الذكي — /ai Frosted Studio
       expect(screen.getByTestId("share-link-toast")).toHaveTextContent("تم نسخ رابط المساعد");
     });
 
-    // Start a fresh session and run a starter chip
+    // Start a fresh session and submit a curriculum question via the composer
     fireEvent.click(screen.getByTestId("studio-new-chat"));
     const textarea = screen.getByLabelText("اكتب سؤالك الدراسي هنا");
     expect(textarea).toHaveAttribute("dir", "auto");
 
-    fireEvent.click(screen.getByTestId("starter-chip-law"));
+    // Verify ONLY ONE starter suggestion chip exists: "إنشاء جدول دراسي"
+    expect(STUDY_STARTER_CHIPS).toHaveLength(1);
+    expect(screen.getByTestId("starter-chip-schedule")).toHaveTextContent("إنشاء جدول دراسي");
+    expect(screen.queryByTestId("starter-chip-law")).toBeNull();
+    expect(screen.queryByTestId("starter-chip-solve")).toBeNull();
+    expect(screen.queryByTestId("starter-chip-quiz")).toBeNull();
+    expect(screen.queryByTestId("starter-chip-booklet")).toBeNull();
+
+    fireEvent.change(textarea, { target: { value: "اشرح قانون كولوم مع المثال" } });
+    fireEvent.click(screen.getByTestId("send-study-prompt-btn"));
 
     await waitFor(() => {
       expect(screen.getByTestId("assistant-message-assistant")).toBeInTheDocument();
@@ -337,7 +349,9 @@ describe("مساعد مفاتيح النجاح الذكي — /ai Frosted Studio
     vi.stubGlobal("fetch", fetchMock);
 
     render(<StudyAssistantStudio />);
-    fireEvent.click(screen.getByTestId("starter-chip-law"));
+    const promptInput = screen.getByLabelText("اكتب سؤالك الدراسي هنا");
+    fireEvent.change(promptInput, { target: { value: "اشرح قانون الحث الكهرومغناطيسي" } });
+    fireEvent.click(screen.getByTestId("send-study-prompt-btn"));
 
     await waitFor(() => {
       expect(screen.getByTestId("assistant-message-assistant")).toBeInTheDocument();
@@ -354,5 +368,64 @@ describe("مساعد مفاتيح النجاح الذكي — /ai Frosted Studio
     expect(inlineMath?.querySelector(".katex")).toBeInTheDocument();
     const linkChip = msgEl.querySelector('a.ai-internal-link[href="/notes/teachers"]');
     expect(linkChip).toBeInTheDocument();
+  });
+
+  it("enforces strict Iraqi 6th Preparatory curriculum lock for both tracks and runs the 5-step client-side schedule wizard with PNG download", async () => {
+    const compactPrompt = buildCompactStudyAssistantSystemPrompt();
+    const fullPrompt = buildStudyAssistantSystemPrompt();
+    for (const prompt of [compactPrompt, fullPrompt]) {
+      expect(prompt).toContain("السادس العلمي");
+      expect(prompt).toContain("المنهج العربي");
+      expect(prompt).toContain("المتميزين");
+      expect(prompt).toContain("التربية الإسلامية");
+      expect(prompt).toContain("اللغة العربية");
+      expect(prompt).toContain("اللغة الإنكليزية");
+      expect(prompt).toContain("الفيزياء");
+      expect(prompt).toContain("الكيمياء");
+      expect(prompt).toContain("الأحياء");
+      expect(prompt).toContain("الرياضيات");
+      expect(prompt).toContain("الفرنسية");
+    }
+
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<StudyAssistantStudio />);
+    fireEvent.click(screen.getByTestId("starter-chip-schedule"));
+    expect(screen.getByTestId("study-schedule-wizard")).toBeInTheDocument();
+
+    // Step 1: pick Excellence/English track
+    expect(screen.getByTestId("schedule-step-1")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("schedule-track-excellence"));
+    fireEvent.click(screen.getByTestId("schedule-next-btn"));
+
+    // Step 2: subjects
+    expect(screen.getByTestId("schedule-step-2")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("schedule-next-btn"));
+
+    // Step 3: daily window
+    expect(screen.getByTestId("schedule-step-3")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("schedule-next-btn"));
+
+    // Step 4: target completion date
+    expect(screen.getByTestId("schedule-step-4")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("schedule-next-btn"));
+
+    // Step 5: optional rest days/classes & generate
+    expect(screen.getByTestId("schedule-step-5")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("schedule-generate-btn"));
+
+    // Zero network/API calls needed (100% free client-side schedule generation)
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const card = await screen.findByTestId("study-schedule-card");
+    expect(card).toBeInTheDocument();
+    expect(card).toHaveTextContent("منهج المتميزين");
+    expect(screen.getByTestId("download-schedule-png-btn")).toHaveTextContent(
+      "تحميل الجدول كصورة (PNG)",
+    );
+
+    // Compact chip above composer also remains strictly the single schedule chip
+    expect(screen.getByTestId("composer-chip-schedule")).toHaveTextContent("إنشاء جدول دراسي");
   });
 });

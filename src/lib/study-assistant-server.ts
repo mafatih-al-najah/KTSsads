@@ -347,7 +347,7 @@ async function callOpenAICompatibleProvider(options: {
         { role: "system", content: options.systemInstruction },
         ...options.messages.map((m) => ({ role: m.role, content: m.content })),
       ],
-      temperature: 0.3,
+      temperature: 0.2,
       max_tokens: 1200,
     }),
     signal: AbortSignal.timeout(options.timeoutMs ?? GROQ_TIMEOUT_MS),
